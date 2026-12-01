@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 // [data-mat], [data-tiles]) and context-driven SVG illustrators.
 
 export type EnvironmentId = 'chinoiserie' | 'palm-springs' | 'storybook';
+export type UiSkinId = 'chinoiserie' | 'palm-springs' | 'storybook' | 'classic';
 
 export interface EnvironmentOption {
     id: EnvironmentId;
@@ -12,7 +13,57 @@ export interface EnvironmentOption {
     description: string;
     mat: string;
     tiles: string;
+    uiSkin: UiSkinId;
 }
+
+export interface UiSkinOption {
+    id: UiSkinId;
+    name: string;
+    subtitle: string;
+    description: string;
+    rackBg: string;
+    rackAccent: string;
+    btnColor: string;
+}
+
+export const UI_SKINS: UiSkinOption[] = [
+    {
+        id: 'chinoiserie',
+        name: 'Coral Acrylic & Brass',
+        subtitle: 'Boutique Porcelain UI',
+        description: 'Translucent coral rack with brass pusher rod, marigold Hold ring & medallion',
+        rackBg: 'linear-gradient(180deg, #ffadb6, #dc4c60)',
+        rackAccent: '#e8b648',
+        btnColor: '#fbf7ed',
+    },
+    {
+        id: 'palm-springs',
+        name: 'Mint Lucite & Arcade',
+        subtitle: 'Resort Pop UI',
+        description: 'Crystal-mint Lucite rack, retro sunglasses portraits, dealer coin & 3D keycaps',
+        rackBg: 'linear-gradient(180deg, #b8f6f2, #4ec6c0)',
+        rackAccent: '#ffffff',
+        btnColor: '#22c55e',
+    },
+    {
+        id: 'storybook',
+        name: 'Honey Oak & Brass',
+        subtitle: 'Storybook Folk UI',
+        description: 'Carved oak rack with riveted brass corners, animal portraits & parchment scroll',
+        rackBg: 'linear-gradient(180deg, #d89652, #7d4716)',
+        rackAccent: '#ecc672',
+        btnColor: '#d84b2c',
+    },
+    {
+        id: 'classic',
+        name: 'Carved Mahogany',
+        subtitle: 'Traditional Card Room',
+        description: 'Dark carved mahogany rack & classic brass parlor controls',
+        rackBg: 'linear-gradient(180deg, #744c26, #3d220e)',
+        rackAccent: '#d4af37',
+        btnColor: '#2a3430',
+    },
+];
 
 export interface MatOption {
     id: string;
@@ -58,14 +109,16 @@ export const ENVIRONMENTS: EnvironmentOption[] = [
         description: 'Stitched cream linen with peony corners, turquoise porcelain tiles & coral acrylic rack',
         mat: 'chinoiserie',
         tiles: 'chinoiserie',
+        uiSkin: 'chinoiserie',
     },
     {
         id: 'palm-springs',
         name: 'Palm Springs Resort Pop',
         subtitle: 'Mid-Century Candy Acrylic',
-        description: 'Aqua & terracotta geometric mat, citrus/flamingo tiles, tangerine acrylic & playful buttons',
+        description: 'Aqua & terracotta geometric mat, citrus/flamingo tiles, crystal-mint Lucite & dealer coin',
         mat: 'palm-springs',
         tiles: 'palm-springs',
+        uiSkin: 'palm-springs',
     },
     {
         id: 'storybook',
@@ -74,6 +127,7 @@ export const ENVIRONMENTS: EnvironmentOption[] = [
         description: 'Embroidered indigo linen, crane/koi/fox tiles, honey-oak rack & animal portraits',
         mat: 'storybook',
         tiles: 'storybook',
+        uiSkin: 'storybook',
     },
 ];
 
@@ -257,6 +311,7 @@ export interface ThemeSelection {
     environment: EnvironmentId | 'custom';
     mat: string;
     tiles: string;
+    uiSkin: UiSkinId;
 }
 
 const STORAGE_KEY = 'amj-theme';
@@ -265,10 +320,11 @@ const DEFAULT_THEME: ThemeSelection = {
     environment: 'chinoiserie',
     mat: 'chinoiserie',
     tiles: 'chinoiserie',
+    uiSkin: 'chinoiserie',
 };
 
-function resolveEnvironment(mat: string, tiles: string): EnvironmentId | 'custom' {
-    const match = ENVIRONMENTS.find(e => e.mat === mat && e.tiles === tiles);
+function resolveEnvironment(mat: string, tiles: string, uiSkin: UiSkinId): EnvironmentId | 'custom' {
+    const match = ENVIRONMENTS.find(e => e.mat === mat && e.tiles === tiles && e.uiSkin === uiSkin);
     return match ? match.id : 'custom';
 }
 
@@ -281,10 +337,16 @@ function loadTheme(): ThemeSelection {
         if (!parsed.environment) return DEFAULT_THEME;
         const mat = MATS.some(m => m.id === parsed.mat) ? parsed.mat! : DEFAULT_THEME.mat;
         const tiles = TILE_SETS.some(t => t.id === parsed.tiles) ? parsed.tiles! : DEFAULT_THEME.tiles;
+        const validSkin = UI_SKINS.some(s => s.id === parsed.uiSkin)
+            ? parsed.uiSkin!
+            : (parsed.environment !== 'custom' && UI_SKINS.some(s => s.id === parsed.environment)
+                ? (parsed.environment as UiSkinId)
+                : 'classic');
         return {
-            environment: resolveEnvironment(mat, tiles),
+            environment: resolveEnvironment(mat, tiles, validSkin),
             mat,
             tiles,
+            uiSkin: validSkin,
         };
     } catch {
         return DEFAULT_THEME;
@@ -307,17 +369,30 @@ export function useTheme() {
         setEnvironment: (envId: EnvironmentId) => {
             const found = ENVIRONMENTS.find(e => e.id === envId);
             if (!found) return;
-            setTheme({ environment: found.id, mat: found.mat, tiles: found.tiles });
+            setTheme({
+                environment: found.id,
+                mat: found.mat,
+                tiles: found.tiles,
+                uiSkin: found.uiSkin,
+            });
         },
         setMat: (mat: string) => setTheme(t => ({
-            environment: resolveEnvironment(mat, t.tiles),
+            environment: resolveEnvironment(mat, t.tiles, t.uiSkin),
             mat,
             tiles: t.tiles,
+            uiSkin: t.uiSkin,
         })),
         setTiles: (tiles: string) => setTheme(t => ({
-            environment: resolveEnvironment(t.mat, tiles),
+            environment: resolveEnvironment(t.mat, tiles, t.uiSkin),
             mat: t.mat,
             tiles,
+            uiSkin: t.uiSkin,
+        })),
+        setUiSkin: (uiSkin: UiSkinId) => setTheme(t => ({
+            environment: resolveEnvironment(t.mat, t.tiles, uiSkin),
+            mat: t.mat,
+            tiles: t.tiles,
+            uiSkin,
         })),
     };
 }

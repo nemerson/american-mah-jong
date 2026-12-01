@@ -120,18 +120,19 @@
 
 .settings-tab {
     flex: 1;
-    padding: 7px 0;
+    padding: 7px 2px;
     border: none;
     border-radius: 6px;
     background: transparent;
     color: rgba(255, 255, 255, 0.55);
     font-family: inherit;
-    font-size: 0.72rem;
+    font-size: 0.66rem;
     font-weight: 700;
-    letter-spacing: 1.2px;
+    letter-spacing: 0.7px;
     text-transform: uppercase;
     cursor: pointer;
     transition: all 0.15s;
+    white-space: nowrap;
 }
 
 .settings-tab:hover {
@@ -375,6 +376,35 @@
     font-size: 0.66rem;
     line-height: 1.35;
     color: rgba(255, 255, 255, 0.62);
+}
+
+.ui-skin-preview {
+    position: relative;
+    width: 64px;
+    height: 40px;
+    border-radius: 8px;
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 5px;
+    gap: 5px;
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.ui-skin-pill {
+    width: 24px;
+    height: 10px;
+    border-radius: 999px;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+
+.ui-skin-rod {
+    width: 52px;
+    height: 4px;
+    border-radius: 999px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 /* Harmonize top-left settings pill on bright light mats */

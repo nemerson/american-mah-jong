@@ -15,8 +15,8 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    perspective: 1050px;
-    perspective-origin: 50% 42%;
+    perspective: 920px;
+    perspective-origin: 50% 40%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -26,9 +26,9 @@
 .table-mat-surface {
     pointer-events: auto;
     position: relative;
-    width: min(94vw, 1340px);
-    height: min(86dvh, 760px);
-    transform: rotateX(23deg) translateY(-3.5%);
+    width: min(92vw, 1320px);
+    height: min(85dvh, 750px);
+    transform: rotateX(25deg) translateY(-3%);
     transform-style: preserve-3d;
     transform-origin: 50% 54%;
     border-radius: 18px;
@@ -149,15 +149,91 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 10px;
+    padding: 4px 10px 4px 5px;
     border-radius: 999px;
     background: var(--surface-glass);
     border: 1px solid rgba(255, 255, 255, 0.14);
     backdrop-filter: blur(6px);
     box-shadow: 0 5px 14px rgba(0, 0, 0, 0.36);
-    transform: rotateX(-22deg) translateZ(16px);
+    transform: rotateX(-24deg) translateZ(18px);
     transform-origin: center bottom;
     transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.opponent-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.opponent-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+@media (min-width: 640px) {
+    .seat-across {
+        gap: 0;
+    }
+
+    .seat-across .opponent-header {
+        order: 2;
+        margin-top: -15px;
+        z-index: 6;
+    }
+
+    .seat-across .opponent-rack {
+        order: 1;
+    }
+
+    .seat-across .exposures-row {
+        order: 3;
+        margin-top: 6px;
+    }
+
+    .seat-left {
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        max-width: clamp(148px, 21vw, 260px);
+    }
+
+    .seat-right {
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 6px;
+        max-width: clamp(148px, 21vw, 260px);
+    }
+
+    .seat-left .opponent-header,
+    .seat-right .opponent-header {
+        flex-direction: column;
+        padding: 6px 8px;
+        border-radius: 16px;
+    }
+
+    .seat-left .opponent-meta,
+    .seat-right .opponent-meta {
+        align-items: center;
+    }
+}
+
+.dealer-coin-wrap {
+    position: absolute;
+    top: clamp(16px, 3.6dvh, 42px);
+    right: clamp(72px, 9vw, 130px);
+    width: clamp(44px, 4.8vw, 62px);
+    height: clamp(44px, 4.8vw, 62px);
+    pointer-events: none;
+    z-index: 8;
+}
+
+.dealer-coin-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
 }
 
 .opponent-seat.is-active-seat .opponent-header {
@@ -1435,7 +1511,7 @@
         inset 0 4px 0 rgba(255, 255, 255, 0.52),
         inset -2px 0 0 rgba(0, 0, 0, 0.16),
         2px 7px 8px rgba(0, 0, 0, 0.42);
-    transform: rotateX(-22deg);
+    transform: rotateX(-24deg);
     transform-origin: bottom center;
 }
 
@@ -1533,10 +1609,10 @@
     box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45);
 }
 
-/* ---- Sculpted Environment Action Buttons ------------------------------- */
+/* ---- Sculpted UI Skin Action Buttons & Medallions ----------------------- */
 
 /* 1. Chinoiserie Garden Party buttons */
-[data-env='chinoiserie'] .action-btn {
+[data-ui='chinoiserie'] .action-btn {
     background: linear-gradient(180deg, #fcfaf3 0%, #efe9d8 100%);
     color: #24332a;
     border: 1.5px solid #6b9e84;
@@ -1547,154 +1623,165 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-[data-env='chinoiserie'] .action-btn:hover:not(:disabled) {
+[data-ui='chinoiserie'] .action-btn:hover:not(:disabled) {
     background: linear-gradient(180deg, #ffffff 0%, #f6f0e0 100%);
     border-color: #3e7058;
     color: #16241b;
 }
 
-[data-env='chinoiserie'] .action-btn.discard-ready {
+[data-ui='chinoiserie'] .action-btn.discard-ready {
     background: linear-gradient(180deg, #3f8a67, #27694b);
     border-color: #84c5a5;
     color: #ffffff;
     box-shadow: 0 4px 0 #194732, 0 7px 14px rgba(25, 71, 50, 0.3);
 }
 
-[data-env='chinoiserie'] .action-btn.call-ready {
+[data-ui='chinoiserie'] .action-btn.call-ready {
     background: linear-gradient(180deg, #d85040, #b33223);
     border-color: #f6aba2;
     color: #ffffff;
     box-shadow: 0 4px 0 #7f1e13, 0 0 16px rgba(216, 80, 64, 0.45);
 }
 
-[data-env='chinoiserie'] .action-btn.pause-btn.hold-ready {
-    background: linear-gradient(180deg, #fffcf2, #f8eccb);
-    border: 3px solid #eab308;
+[data-ui='chinoiserie'] .action-btn.pause-btn,
+[data-ui='chinoiserie'] .action-btn.pause-btn.hold-ready {
+    background: linear-gradient(180deg, #fffdf5, #f9edc8);
+    border: 3.5px solid #eab308;
     color: #3a2705;
-    box-shadow: 0 4px 0 #b8870b, 0 0 14px rgba(234, 179, 8, 0.45);
+    box-shadow: 0 4px 0 #b8870b, 0 0 14px rgba(234, 179, 8, 0.55);
 }
 
-[data-env='chinoiserie'] .action-btn.mahjong-btn {
-    background: radial-gradient(circle at 35% 28%, #f8df8c 0%, #d4a336 62%, #a67818 100%);
-    border: 2px solid #fae8aa;
+[data-ui='chinoiserie'] .action-btn.mahjong-btn {
+    background: radial-gradient(circle at 35% 25%, #fff5c4 0%, #e0b03c 58%, #9e6d12 100%);
+    border: 2.5px solid #fff2bd;
     color: #2d1e04;
     font-family: var(--font-display);
     font-weight: 800;
-    box-shadow: 0 4px 0 #7b550b, 0 8px 18px rgba(138, 97, 16, 0.4);
+    letter-spacing: 0.8px;
+    padding-left: clamp(14px, 1.8vw, 22px);
+    padding-right: clamp(14px, 1.8vw, 22px);
+    box-shadow:
+        0 5px 0 #704b08,
+        0 10px 20px rgba(138, 97, 16, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.75);
 }
 
-[data-env='chinoiserie'] .reference-btn {
+[data-ui='chinoiserie'] .reference-btn {
     background: linear-gradient(180deg, #fcfaf2, #f1e6d2);
-    border: 2px solid #d9796c;
+    border: 2.5px solid #d9796c;
     color: #4a2822;
     box-shadow: 0 4px 0 #b8584b, 0 6px 14px rgba(0, 0, 0, 0.22);
 }
 
 /* 2. Palm Springs Resort Pop buttons */
-[data-env='palm-springs'] .action-btn {
+[data-ui='palm-springs'] .action-btn {
     background: linear-gradient(180deg, #ffffff, #e6eff6);
     color: #0f172a;
     border: 1.5px solid #cbd5e1;
-    border-radius: 12px;
-    font-weight: 700;
-    box-shadow: 0 4px 0 #94a3b8, 0 7px 14px rgba(15, 23, 42, 0.22);
-}
-
-[data-env='palm-springs'] .action-btn.discard-btn {
-    background: linear-gradient(180deg, #22c55e, #16a34a);
-    border-color: #86efac;
-    color: #ffffff;
-    box-shadow: 0 4px 0 #15803d, 0 7px 14px rgba(21, 128, 61, 0.28);
-}
-
-[data-env='palm-springs'] .action-btn.call-btn {
-    background: linear-gradient(180deg, #fb7185, #ef4444);
-    border-color: #fda4af;
-    color: #ffffff;
-    box-shadow: 0 4px 0 #b91c1c, 0 7px 14px rgba(185, 28, 28, 0.28);
-}
-
-[data-env='palm-springs'] .action-btn.pause-btn.hold-ready,
-[data-env='palm-springs'] .action-btn.pause-btn {
-    background: linear-gradient(180deg, #fde047, #eab308);
-    border-color: #fef08a;
-    color: #422006;
-    box-shadow: 0 4px 0 #ca8a04, 0 7px 14px rgba(202, 138, 4, 0.28);
-}
-
-[data-env='palm-springs'] .action-btn.pass-btn {
-    background: linear-gradient(180deg, #60a5fa, #3b82f6);
-    border-color: #bfdbfe;
-    color: #ffffff;
-    box-shadow: 0 4px 0 #1d4ed8, 0 7px 14px rgba(29, 78, 216, 0.28);
-}
-
-[data-env='palm-springs'] .action-btn.mahjong-btn {
-    background: linear-gradient(180deg, #facc15, #d97706);
-    border-color: #fef08a;
-    color: #361c02;
+    border-radius: 13px;
     font-weight: 800;
-    box-shadow: 0 4px 0 #92400e, 0 8px 16px rgba(146, 64, 14, 0.35);
+    box-shadow: 0 5px 0 #94a3b8, 0 8px 16px rgba(15, 23, 42, 0.22), inset 0 1px 0 #ffffff;
 }
 
-[data-env='palm-springs'] .reference-btn {
-    background: linear-gradient(180deg, #a5f3fc, #4fd1d6);
+[data-ui='palm-springs'] .action-btn.discard-btn {
+    background: linear-gradient(180deg, #2ee070, #16a34a);
+    border-color: #bbf7d0;
+    color: #ffffff;
+    box-shadow: 0 5px 0 #15803d, 0 8px 16px rgba(21, 128, 61, 0.28);
+}
+
+[data-ui='palm-springs'] .action-btn.call-btn {
+    background: linear-gradient(180deg, #fb7185, #ef4444);
+    border-color: #fecdd3;
+    color: #ffffff;
+    box-shadow: 0 5px 0 #b91c1c, 0 8px 16px rgba(185, 28, 28, 0.28);
+}
+
+[data-ui='palm-springs'] .action-btn.pause-btn.hold-ready,
+[data-ui='palm-springs'] .action-btn.pause-btn {
+    background: linear-gradient(180deg, #fde047, #eab308);
+    border-color: #fef9c3;
+    color: #422006;
+    box-shadow: 0 5px 0 #b47804, 0 8px 16px rgba(180, 120, 4, 0.28);
+}
+
+[data-ui='palm-springs'] .action-btn.pass-btn {
+    background: linear-gradient(180deg, #60a5fa, #3b82f6);
+    border-color: #dbeafe;
+    color: #ffffff;
+    box-shadow: 0 5px 0 #1d4ed8, 0 8px 16px rgba(29, 78, 216, 0.28);
+}
+
+[data-ui='palm-springs'] .action-btn.mahjong-btn {
+    background: linear-gradient(180deg, #fde047 0%, #eab308 55%, #ca8a04 100%);
+    border: 2px solid #fef9c3;
+    color: #361c02;
+    font-weight: 900;
+    box-shadow: 0 5px 0 #854d0e, 0 9px 18px rgba(133, 77, 14, 0.36);
+}
+
+[data-ui='palm-springs'] .reference-btn {
+    background: linear-gradient(180deg, #cffafe, #67e8f9);
     border: 2px solid #ffffff;
     color: #083344;
-    box-shadow: 0 4px 0 #158086, 0 6px 14px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 5px 0 #0e7490, 0 6px 14px rgba(0, 0, 0, 0.22);
 }
 
 /* 3. Storybook Woodblock buttons */
-[data-env='storybook'] .action-btn {
+[data-ui='storybook'] .action-btn {
     border-radius: 999px;
-    border: 2px solid #d4af37;
-    box-shadow: 0 4px 0 #2b1a0a, 0 7px 16px rgba(0, 0, 0, 0.45);
+    border: 2.5px solid #deb65c;
+    box-shadow: 0 4px 0 #2b1a0a, 0 7px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
-[data-env='storybook'] .action-btn.discard-btn {
-    background: linear-gradient(180deg, #d84b2c, #a42c16);
+[data-ui='storybook'] .action-btn.discard-btn {
+    background: linear-gradient(180deg, #df4f2f, #a42c16);
     color: #fff7ee;
 }
 
-[data-env='storybook'] .action-btn.call-btn {
+[data-ui='storybook'] .action-btn.call-btn {
     background: linear-gradient(180deg, #328c56, #1d5d36);
     color: #f3fdf6;
 }
 
-[data-env='storybook'] .action-btn.pass-btn {
+[data-ui='storybook'] .action-btn.pass-btn {
     background: linear-gradient(180deg, #3576b8, #1d4c80);
     color: #f0f7ff;
 }
 
-[data-env='storybook'] .action-btn.pause-btn.hold-ready {
-    background: linear-gradient(180deg, #e7b84b, #b27b1a);
+[data-ui='storybook'] .action-btn.pause-btn,
+[data-ui='storybook'] .action-btn.pause-btn.hold-ready {
+    background: linear-gradient(180deg, #eec158, #b27b1a);
     border-color: #fff0bd;
     color: #281903;
 }
 
-[data-env='storybook'] .action-btn.mahjong-btn {
+[data-ui='storybook'] .action-btn.mahjong-btn {
     background: radial-gradient(circle at 35% 28%, #ffe799 0%, #e09c24 65%, #a15c0c 100%);
     border-color: #fff2c2;
     color: #291302;
     font-family: var(--font-display);
     font-weight: 800;
+    box-shadow: 0 5px 0 #592e04, 0 0 18px rgba(234, 179, 8, 0.5);
 }
 
-[data-env='storybook'] .reference-btn {
-    background: linear-gradient(180deg, #f6ead0, #dfc89c);
+[data-ui='storybook'] .reference-btn {
+    background: linear-gradient(180deg, #faf0d8 0%, #e5cfa3 80%, #c9ac78 100%);
     border: 2px solid #8a642c;
-    border-radius: 8px;
+    border-top: 4px solid #fff7e2;
+    border-bottom: 5px solid #b58d52;
+    border-radius: 6px;
     color: #36240c;
     font-family: var(--font-display);
-    box-shadow: 0 4px 0 #573d17, 0 6px 16px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 5px 0 #573d17, 0 8px 18px rgba(0, 0, 0, 0.48);
 }
 
-[data-env='chinoiserie'] .action-btn:active:not(:disabled),
-[data-env='palm-springs'] .action-btn:active:not(:disabled),
-[data-env='storybook'] .action-btn:active:not(:disabled),
-[data-env='chinoiserie'] .reference-btn:active:not(:disabled),
-[data-env='palm-springs'] .reference-btn:active:not(:disabled),
-[data-env='storybook'] .reference-btn:active:not(:disabled) {
+[data-ui='chinoiserie'] .action-btn:active:not(:disabled),
+[data-ui='palm-springs'] .action-btn:active:not(:disabled),
+[data-ui='storybook'] .action-btn:active:not(:disabled),
+[data-ui='chinoiserie'] .reference-btn:active:not(:disabled),
+[data-ui='palm-springs'] .reference-btn:active:not(:disabled),
+[data-ui='storybook'] .reference-btn:active:not(:disabled) {
     transform: translateY(3px);
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.38), 0 3px 6px rgba(0, 0, 0, 0.24);
 }

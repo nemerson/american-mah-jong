@@ -340,7 +340,19 @@ const CornerBadge: React.FC<{ label: string | number; color: string }> = ({ labe
 
 // ---- Environment-specific bespoke SVG tileset artwork ----------------------
 
-// 1. Chinoiserie Garden Party: painted porcelain floral rosettes, songbird, crowned Jester
+// 1. Chinoiserie Garden Party: painted porcelain floral rosettes, willow 1-dot, jade-gold bams, songbird, ornate craks, crowned Jester
+const ChinoiserieWillowOneDot: React.FC = () => (
+    <g transform="translate(30, 44)">
+        <circle r={21} fill="#eff6fc" stroke="#1d5794" strokeWidth={2} />
+        <circle r={17} fill="none" stroke="#1d5794" strokeWidth={1.1} strokeDasharray="3 2.2" />
+        {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(deg => (
+            <ellipse key={deg} cx={0} cy={-12} rx={2.5} ry={5} fill="#2563a8" opacity={0.78} transform={`rotate(${deg})`} />
+        ))}
+        <circle r={8} fill="#ffffff" stroke="#1d5794" strokeWidth={1.6} />
+        <circle r={4.2} fill="#eab54d" />
+    </g>
+);
+
 const ChinoiserieDot: React.FC<{ x: number; y: number; r: number; color: string }> = ({ x, y, r, color }) => (
     <g transform={`translate(${x},${y})`}>
         <circle r={r} fill="none" stroke={color} strokeWidth={Math.max(1.8, r * 0.28)} />
@@ -352,6 +364,21 @@ const ChinoiserieDot: React.FC<{ x: number; y: number; r: number; color: string 
         <circle r={r * 0.24} fill="var(--tile-face-flat)" stroke={color} strokeWidth={1.2} />
     </g>
 );
+
+const ChinoiserieBamStick: React.FC<{ x: number; y: number; h: number; accent?: boolean }> = ({ x, y, h, accent }) => {
+    const color = accent ? '#c43b2b' : '#236f4b';
+    const w = 7;
+    return (
+        <g transform={`translate(${x},${y})`}>
+            <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={w / 2} fill={color} />
+            <rect x={-w / 2 - 1.4} y={-h / 6 - 1.4} width={w + 2.8} height={2.8} rx={1.4} fill="#eab54d" />
+            <rect x={-w / 2 - 1.4} y={h / 6 - 1.4} width={w + 2.8} height={2.8} rx={1.4} fill="#eab54d" />
+            <path d={`M0 ${-h / 2} q-6 -3 -8 -8 q6 1 8 6z`} fill="#3b9467" />
+            <path d={`M0 ${-h / 2} q6 -3 8 -8 q-6 1 -8 6z`} fill="#3b9467" />
+            <line x1={0} y1={-h / 2 + 3.5} x2={0} y2={h / 2 - 3.5} stroke="#ffffff" strokeWidth={1.1} opacity={0.5} strokeLinecap="round" />
+        </g>
+    );
+};
 
 const ChinoiserieSongbird: React.FC = () => (
     <g>
@@ -370,6 +397,39 @@ const ChinoiserieSongbird: React.FC = () => (
         </g>
     </g>
 );
+
+const ChinoiserieFlower: React.FC<{ value: number }> = ({ value }) => {
+    const idx = (value - 1) % 4;
+    if (value <= 4) {
+        // Porcelain Peony, Cherry Blossom, Blue Lotus, Gardenia
+        const fills = ['#f08298', '#f9cdd5', '#5294c8', '#78b896'][idx];
+        const strokes = ['#b33852', '#c86b7f', '#1d5794', '#236f4b'][idx];
+        const count = [6, 5, 7, 8][idx];
+        return (
+            <g>
+                <g transform="translate(30, 40)">
+                    {Array.from({ length: count }).map((_, i) => (
+                        <ellipse key={i} cx={0} cy={-11} rx={6} ry={9.5}
+                            fill={fills} stroke={strokes} strokeWidth={1.1}
+                            transform={`rotate(${(360 / count) * i})`} />
+                    ))}
+                    <circle cx={0} cy={0} r={5.2} fill="#eab54d" stroke={strokes} strokeWidth={1} />
+                </g>
+                <path d="M30 56 Q29 66 31 73" stroke="#236f4b" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+                <path d="M30 64 q-9 -2 -11 -7 q9 -1 11 7z" fill="#3a8a63" />
+                <path d="M30 67 q9 -2 11 -7 q-9 -1 -11 7z" fill="#3a8a63" />
+            </g>
+        );
+    }
+    // Botanical Porcelain Sprays (Seasons 5–8)
+    const color = ['#236f4b', '#c43b2b', '#c78b24', '#1d5794'][idx];
+    return (
+        <g transform="translate(30, 44)">
+            <circle r={17} fill="none" stroke={color} strokeWidth={1.4} strokeDasharray="4 2.5" opacity={0.65} />
+            <Bloom idx={idx} />
+        </g>
+    );
+};
 
 const ChinoiserieJoker: React.FC = () => (
     <g>
@@ -393,7 +453,23 @@ const ChinoiserieJoker: React.FC = () => (
     </g>
 );
 
-// 2. Palm Springs Resort Pop: citrus slices, flamingo, retro coiled dragons, sunglasses sunburst
+// 2. Palm Springs Resort Pop: sunburst/citrus dots, striped rods, flamingo, geometric winds, coiled dragons, sunglasses sunburst
+const PalmSpringsSunburstOneDot: React.FC = () => (
+    <g transform="translate(30, 44)">
+        {Array.from({ length: 12 }).map((_, degIdx) => (
+            <polygon key={degIdx} points="-2.5,-13 2.5,-13 0,-22" fill="#f59e0b"
+                transform={`rotate(${degIdx * 30})`} />
+        ))}
+        <circle r={14} fill="#ff7324" stroke="#ffffff" strokeWidth={2.2} />
+        <circle r={10} fill="#ffffff" opacity={0.92} />
+        <circle r={8} fill="#ec4899" />
+        {[0, 60, 120].map(deg => (
+            <line key={deg} x1={0} y1={-8} x2={0} y2={8} stroke="#ffffff" strokeWidth={1.4} transform={`rotate(${deg})`} />
+        ))}
+        <circle r={2} fill="#ffffff" />
+    </g>
+);
+
 const PalmSpringsDot: React.FC<{ x: number; y: number; r: number; idx: number }> = ({ x, y, r, idx }) => {
     const pal = ['#ff7324', '#10b981', '#ec4899'];
     const fill = pal[idx % 3];
@@ -407,6 +483,20 @@ const PalmSpringsDot: React.FC<{ x: number; y: number; r: number; idx: number }>
                     stroke="#ffffff" strokeWidth={Math.max(1.1, r * 0.16)} transform={`rotate(${deg})`} />
             ))}
             <circle r={r * 0.16} fill="#ffffff" />
+        </g>
+    );
+};
+
+const PalmSpringsBamStick: React.FC<{ x: number; y: number; h: number; idx: number }> = ({ x, y, h, idx }) => {
+    const bodyColors = ['#0d9488', '#ff7324', '#ec4899', '#2563eb'];
+    const fill = bodyColors[idx % bodyColors.length];
+    const w = 7.8;
+    return (
+        <g transform={`translate(${x},${y})`}>
+            <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={w / 2} fill={fill} />
+            <rect x={-w / 2 - 0.8} y={-h / 6 - 1.5} width={w + 1.6} height={3} rx={1.5} fill="#ffffff" />
+            <rect x={-w / 2 - 0.8} y={h / 6 - 1.5} width={w + 1.6} height={3} rx={1.5} fill="#fbbf24" />
+            <circle cx={0} cy={0} r={1.8} fill="#ffffff" />
         </g>
     );
 };
@@ -440,6 +530,53 @@ const PalmSpringsCoiledDragon: React.FC<{ color: string; accent: string }> = ({ 
     </g>
 );
 
+const PalmSpringsFlower: React.FC<{ value: number }> = ({ value }) => {
+    const idx = (value - 1) % 4;
+    if (idx === 0) {
+        // Palm Tree
+        return (
+            <g transform="translate(30, 44)">
+                <path d="M-2 24 Q3 6 0 -8" stroke="#d97706" strokeWidth={4.2} fill="none" strokeLinecap="round" />
+                <path d="M0 -8 Q-16 -16 -20 -4 Q-10 -4 0 -8 Z" fill="#10b981" />
+                <path d="M0 -8 Q16 -16 20 -4 Q10 -4 0 -8 Z" fill="#0d9488" />
+                <path d="M0 -8 Q-12 -24 2 -22 Q3 -13 0 -8 Z" fill="#34d399" />
+                <path d="M0 -8 Q14 -22 18 -12 Q7 -10 0 -8 Z" fill="#10b981" />
+            </g>
+        );
+    }
+    if (idx === 1) {
+        // Pink Hibiscus
+        return (
+            <g transform="translate(30, 44)">
+                {[0, 72, 144, 216, 288].map(deg => (
+                    <ellipse key={deg} cx={0} cy={-11} rx={7} ry={10} fill="#ec4899" stroke="#ffffff" strokeWidth={1.2}
+                        transform={`rotate(${deg})`} />
+                ))}
+                <circle r={4.5} fill="#fbbf24" />
+            </g>
+        );
+    }
+    if (idx === 2) {
+        // Pool Umbrella
+        return (
+            <g transform="translate(30, 44)">
+                <line x1={0} y1={-16} x2={0} y2={24} stroke="#64748b" strokeWidth={2.6} strokeLinecap="round" />
+                <path d="M-20 4 A20 18 0 0 1 20 4 Z" fill="#ff7324" stroke="#ffffff" strokeWidth={1.5} />
+                <path d="M-8 4 A9 18 0 0 1 8 4 Z" fill="#ffffff" />
+                <path d="M-3 4 A4 18 0 0 1 3 4 Z" fill="#0d9488" />
+            </g>
+        );
+    }
+    // Resort Pool Ring / Golden Sunburst
+    return (
+        <g transform="translate(30, 44)">
+            <circle r={16} fill="none" stroke="#ff7324" strokeWidth={7} />
+            <circle r={16} fill="none" stroke="#ffffff" strokeWidth={7} strokeDasharray="9 9" />
+            <circle r={7} fill="#54c4c7" />
+        </g>
+    );
+};
+
 const PalmSpringsJoker: React.FC = () => (
     <g transform="translate(30, 39)">
         {/* Sunburst star */}
@@ -455,7 +592,7 @@ const PalmSpringsJoker: React.FC = () => (
     </g>
 );
 
-// 3. Storybook Woodblock: Koi Pond 1-Dot, Folk Blossom Dots, Flying Crane 1-Bam, Dragon Masks, Fox Joker
+// 3. Storybook Woodblock: Koi Pond 1-Dot, Folk Blossom Dots, Carved Bamboo, Flying Crane, Dragon Masks, Fox Joker
 const StorybookKoiPond: React.FC = () => (
     <g transform="translate(30, 44)">
         <circle r={20} fill="#9dd2ce" stroke="#25544e" strokeWidth={2} />
@@ -481,6 +618,63 @@ const StorybookBlossomDot: React.FC<{ x: number; y: number; r: number; color: st
         <circle r={r * 0.24} fill="#df9d2e" />
     </g>
 );
+
+const StorybookBamStick: React.FC<{ x: number; y: number; h: number; accent?: boolean }> = ({ x, y, h, accent }) => {
+    const color = accent ? '#b83221' : '#2a6e43';
+    const w = 7.4;
+    return (
+        <g transform={`translate(${x},${y})`}>
+            <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={3} fill={color} stroke="#221d18" strokeWidth={0.9} />
+            <rect x={-w / 2 - 1.2} y={-h / 6 - 1.5} width={w + 2.4} height={3} rx={1.2} fill="#fcf3dc" stroke="#221d18" strokeWidth={0.7} />
+            <rect x={-w / 2 - 1.2} y={h / 6 - 1.5} width={w + 2.4} height={3} rx={1.2} fill="#fcf3dc" stroke="#221d18" strokeWidth={0.7} />
+            <path d={`M0 ${-h / 2} q-6 -3 -8 -7 q6 1 8 5z`} fill={color} stroke="#221d18" strokeWidth={0.7} />
+            <path d={`M0 ${-h / 2} q6 -3 8 -7 q-6 1 -8 5z`} fill={color} stroke="#221d18" strokeWidth={0.7} />
+        </g>
+    );
+};
+
+const StorybookFlower: React.FC<{ value: number }> = ({ value }) => {
+    if (value <= 4) {
+        // Woodblock Plum / Pine / Chrysanthemum / Maple folk emblems
+        const idx = value - 1;
+        return (
+            <g>
+                <rect x={9} y={13} width={42} height={58} rx={4} fill="none" stroke="#8c5f14" strokeWidth={1.1} opacity={0.45} />
+                {idx === 0 || idx === 2 ? <Bloom idx={idx} /> : <Season idx={idx} />}
+            </g>
+        );
+    }
+    // Folk Moon, Wave Crest, Lantern, Snow
+    const idx = (value - 5) % 4;
+    if (idx === 0) {
+        return (
+            <g transform="translate(30, 44)">
+                <circle r={15} fill="#e9b949" stroke="#221d18" strokeWidth={1.5} />
+                <circle cx={6} cy={-3} r={12} fill="#fcf3dc" />
+            </g>
+        );
+    }
+    if (idx === 1) {
+        return (
+            <g transform="translate(30, 46)" stroke="#255780" fill="none" strokeWidth={2.5} strokeLinecap="round">
+                <path d="M-16 6 Q-8 -10 2 0 Q10 8 17 -4" />
+                <path d="M-14 14 Q-4 0 6 10 Q14 16 17 8" />
+                <circle cx={-1} cy={-9} r={2} fill="#255780" />
+            </g>
+        );
+    }
+    if (idx === 2) {
+        return (
+            <g transform="translate(30, 44)">
+                <line x1={0} y1={-20} x2={0} y2={22} stroke="#221d18" strokeWidth={1.8} />
+                <ellipse cx={0} cy={0} rx={12} ry={15} fill="#b83221" stroke="#221d18" strokeWidth={1.4} />
+                <line x1={-11} y1={-5} x2={11} y2={-5} stroke="#e9b949" strokeWidth={1.5} />
+                <line x1={-11} y1={5} x2={11} y2={5} stroke="#e9b949" strokeWidth={1.5} />
+            </g>
+        );
+    }
+    return <Season idx={3} />;
+};
 
 const StorybookFlyingCrane: React.FC = () => (
     <g>
@@ -566,22 +760,26 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
                 if (tile.suit === 'dots') {
                     const { r, pts } = DOT_LAYOUTS[tile.value];
                     if (style === 'chinoiserie') {
-                        suitArt = (
-                            <>
-                                {pts.map((p, i) => (
-                                    <ChinoiserieDot key={i} x={p.x} y={p.y} r={r}
-                                        color={pts.length >= 5 ? DOT_COLORS[i % 3] : BLUE} />
-                                ))}
-                            </>
-                        );
+                        suitArt = tile.value === 1
+                            ? <ChinoiserieWillowOneDot />
+                            : (
+                                <>
+                                    {pts.map((p, i) => (
+                                        <ChinoiserieDot key={i} x={p.x} y={p.y} r={r}
+                                            color={pts.length >= 5 ? DOT_COLORS[i % 3] : BLUE} />
+                                    ))}
+                                </>
+                            );
                     } else if (style === 'palm-springs') {
-                        suitArt = (
-                            <>
-                                {pts.map((p, i) => (
-                                    <PalmSpringsDot key={i} x={p.x} y={p.y} r={r} idx={i} />
-                                ))}
-                            </>
-                        );
+                        suitArt = tile.value === 1
+                            ? <PalmSpringsSunburstOneDot />
+                            : (
+                                <>
+                                    {pts.map((p, i) => (
+                                        <PalmSpringsDot key={i} x={p.x} y={p.y} r={r} idx={i} />
+                                    ))}
+                                </>
+                            );
                     } else {
                         suitArt = tile.value === 1
                             ? <StorybookKoiPond />
@@ -605,26 +803,57 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
                         const { h, pts } = BAM_LAYOUTS[tile.value];
                         suitArt = (
                             <>
-                                {pts.map((p, i) => (
-                                    <BambooStick key={i} x={p.x} y={p.y} h={h}
-                                        color={style === 'palm-springs'
-                                            ? (i % 2 === 0 ? BLUE : RED)
-                                            : (tile.value === 5 && i === 2 ? RED : GREEN)} />
+                                {pts.map((p, i) => style === 'chinoiserie' ? (
+                                    <ChinoiserieBamStick key={i} x={p.x} y={p.y} h={h} accent={tile.value === 5 && i === 2} />
+                                ) : style === 'palm-springs' ? (
+                                    <PalmSpringsBamStick key={i} x={p.x} y={p.y} h={h} idx={i} />
+                                ) : (
+                                    <StorybookBamStick key={i} x={p.x} y={p.y} h={h} accent={tile.value === 5 && i === 2} />
                                 ))}
                             </>
                         );
                     }
                 } else {
-                    suitArt = (
-                        <>
-                            <text x={30} y={40} textAnchor="middle" fontSize={32} fontWeight={800} fill={INK}>
-                                {CRAK_NUMERALS[tile.value]}
-                            </text>
-                            <text x={30} y={70} textAnchor="middle" fontSize={26} fontWeight={800} fill={RED}>
-                                萬
-                            </text>
-                        </>
-                    );
+                    if (style === 'chinoiserie') {
+                        suitArt = (
+                            <>
+                                <rect x={8} y={10} width={44} height={60} rx={6} fill="none" stroke="#1d5794" strokeWidth={1.1} opacity={0.28} />
+                                <text x={30} y={40} textAnchor="middle" fontSize={31} fontWeight={800}
+                                    fontFamily='"KaiTi", "STKaiti", Georgia, serif' fill={INK}>
+                                    {CRAK_NUMERALS[tile.value]}
+                                </text>
+                                <path d="M18 45 H42" stroke="#eab54d" strokeWidth={1.2} strokeLinecap="round" />
+                                <text x={30} y={70} textAnchor="middle" fontSize={26} fontWeight={800}
+                                    fontFamily='"KaiTi", "STKaiti", Georgia, serif' fill={RED}>
+                                    萬
+                                </text>
+                            </>
+                        );
+                    } else if (style === 'palm-springs') {
+                        suitArt = (
+                            <>
+                                <text x={30} y={39} textAnchor="middle" fontSize={32} fontWeight={900} fill="#0d9488">
+                                    {CRAK_NUMERALS[tile.value]}
+                                </text>
+                                <rect x={16} y={43} width={28} height={3} rx={1.5} fill="#ff7324" />
+                                <text x={30} y={70} textAnchor="middle" fontSize={25} fontWeight={900} fill="#ec4899">
+                                    萬
+                                </text>
+                            </>
+                        );
+                    } else {
+                        suitArt = (
+                            <>
+                                <rect x={8} y={11} width={44} height={58} rx={4} fill="none" stroke="#b83221" strokeWidth={1.3} opacity={0.38} />
+                                <text x={30} y={40} textAnchor="middle" fontSize={33} fontWeight={900} fill="#241d17">
+                                    {CRAK_NUMERALS[tile.value]}
+                                </text>
+                                <text x={30} y={69} textAnchor="middle" fontSize={26} fontWeight={900} fill="#b83221">
+                                    萬
+                                </text>
+                            </>
+                        );
+                    }
                 }
                 art = (
                     <>
@@ -644,6 +873,10 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
                 if (style === 'palm-springs') {
                     art = (
                         <>
+                            <text x={32} y={60} textAnchor="middle" fontSize={40} fontWeight={900}
+                                fill="#cbd5e1" opacity={0.75}>
+                                {WIND_LETTERS[tile.wind]}
+                            </text>
                             <text x={30} y={58} textAnchor="middle" fontSize={40} fontWeight={900}
                                 fill={windPalette[tile.wind]}>
                                 {WIND_LETTERS[tile.wind]}
@@ -651,14 +884,27 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
                             <CornerBadge label={WIND_CHARS[tile.wind]} color={windPalette[tile.wind]} />
                         </>
                     );
+                } else if (style === 'storybook') {
+                    art = (
+                        <>
+                            <circle cx={30} cy={43} r={22} fill="none" stroke="#8c5f14" strokeWidth={1.8} opacity={0.4} />
+                            <circle cx={30} cy={43} r={19} fill="none" stroke="#b83221" strokeWidth={1} opacity={0.25} />
+                            <text x={30} y={54} textAnchor="middle" fontSize={34} fontWeight={900} fill="#241d17">
+                                {WIND_CHARS[tile.wind]}
+                            </text>
+                            <CornerBadge label={WIND_LETTERS[tile.wind]} color="#b83221" />
+                        </>
+                    );
                 } else {
                     art = (
                         <>
-                            <circle cx={30} cy={42} r={22} fill="none" stroke={INK} strokeWidth={1.3} opacity={0.18} />
-                            <text x={30} y={53} textAnchor="middle" fontSize={34} fontWeight={800} fill={INK}>
+                            <circle cx={30} cy={42} r={22} fill="none" stroke={BLUE} strokeWidth={1.5} opacity={0.28} />
+                            <circle cx={30} cy={42} r={18} fill="none" stroke={INK} strokeWidth={0.9} opacity={0.2} />
+                            <text x={30} y={53} textAnchor="middle" fontSize={34} fontWeight={800}
+                                fontFamily='"KaiTi", "STKaiti", Georgia, serif' fill={INK}>
                                 {WIND_CHARS[tile.wind]}
                             </text>
-                            <CornerBadge label={WIND_LETTERS[tile.wind]} color={style === 'chinoiserie' ? BLUE : RED} />
+                            <CornerBadge label={WIND_LETTERS[tile.wind]} color={BLUE} />
                         </>
                     );
                 }
@@ -709,19 +955,14 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
                 break;
             }
             case 'flower': {
-                const isBloom = tile.value <= 4;
-                art = isBloom ? (
+                art = (
                     <>
-                        <Bloom idx={tile.value - 1} />
-                        <path d="M30 54 q-1.5 10 1 18" stroke={GREEN} strokeWidth={2.6} fill="none" strokeLinecap="round" />
-                        <path d="M30 62 q-7 -1 -9.5 -6.5 q7 -1 9.5 6.5z" fill={GREEN} opacity={0.9} />
-                        <path d="M30.5 66 q6.5 -0.5 8.5 -5.5 q-6.5 -1 -8.5 5.5z" fill={GREEN} opacity={0.9} />
-                        <CornerNum value={tile.value} color={GREEN} />
-                    </>
-                ) : (
-                    <>
-                        <Season idx={tile.value - 5} />
-                        <CornerNum value={tile.value} color={GREEN} />
+                        {style === 'chinoiserie'
+                            ? <ChinoiserieFlower value={tile.value} />
+                            : style === 'palm-springs'
+                                ? <PalmSpringsFlower value={tile.value} />
+                                : <StorybookFlower value={tile.value} />}
+                        <CornerNum value={tile.value} color={style === 'palm-springs' ? '#0d9488' : GREEN} />
                     </>
                 );
                 break;

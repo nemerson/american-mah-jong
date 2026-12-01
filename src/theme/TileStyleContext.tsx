@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { EnvironmentId, TileArtStyle } from './themes';
+import type { EnvironmentId, TileArtStyle, UiSkinId } from './themes';
 
 // The active tile set's art style, provided once at the app shell and read
 // by every TileFace. This avoids prop-drilling through GameBoard → PlayerHand →
@@ -15,3 +15,7 @@ export const useEnvironment = (): EnvironmentId | 'custom' => useContext(Environ
 export const MatContext = createContext<string>('chinoiserie');
 
 export const useMatId = (): string => useContext(MatContext);
+
+export const UiSkinContext = createContext<UiSkinId>('chinoiserie');
+
+export const useUiSkin = (): UiSkinId => useContext(UiSkinContext);

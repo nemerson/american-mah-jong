@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Reorder } from 'framer-motion';
 import type { Tile } from '../types/mahjong';
+import { useUiSkin } from '../theme/TileStyleContext';
+import { TileRackOverlay } from './EnvironmentArt';
 import { MahJongTile } from './Tile';
 import './PlayerHand.css';
 
@@ -43,6 +45,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     count
 }) => {
     const tiles = useMemo(() => hand ?? [], [hand]);
+    const uiSkin = useUiSkin();
     const isNarrow = useSyncExternalStore(subscribeNarrow, getIsNarrow, () => false);
     // Local state for smooth Reorder drag, syncs up to parent game state on drag end
     const [items, setItems] = useState(tiles);
@@ -85,9 +88,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     if (onReorder && !isNarrow) {
         return (
             <div className="player-hand-container">
-                <span className="rack-backwall" aria-hidden="true" />
-                <span className="rack-side-left" aria-hidden="true" />
-                <span className="rack-side-right" aria-hidden="true" />
+                <TileRackOverlay skin={uiSkin} layer="back" />
                 <Reorder.Group
                     axis="x"
                     values={items}
@@ -114,17 +115,14 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                         </Reorder.Item>
                     ))}
                 </Reorder.Group>
-                <span className="rack-front-lip" aria-hidden="true" />
-                <span className="rack-pusher-bar" aria-hidden="true" />
+                <TileRackOverlay skin={uiSkin} layer="front" />
             </div>
         );
     }
 
     return (
         <div className="player-hand-container">
-            <span className="rack-backwall" aria-hidden="true" />
-            <span className="rack-side-left" aria-hidden="true" />
-            <span className="rack-side-right" aria-hidden="true" />
+            <TileRackOverlay skin={uiSkin} layer="back" />
             <div className="tiles-row">
                 {tiles.map((tile, index) => (
                     <MahJongTile
@@ -139,8 +137,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                     />
                 ))}
             </div>
-            <span className="rack-front-lip" aria-hidden="true" />
-            <span className="rack-pusher-bar" aria-hidden="true" />
+            <TileRackOverlay skin={uiSkin} layer="front" />
         </div>
     );
 };

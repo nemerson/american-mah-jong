@@ -1,7 +1,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ENVIRONMENTS, MATS, TILE_SETS } from '../theme/themes';
-import type { EnvironmentId, EnvironmentOption, ThemeSelection, TileSetOption } from '../theme/themes';
+import { ENVIRONMENTS, MATS, TILE_SETS, UI_SKINS } from '../theme/themes';
+import type { EnvironmentId, EnvironmentOption, ThemeSelection, TileSetOption, UiSkinId } from '../theme/themes';
 import { TileStyleContext } from '../theme/TileStyleContext';
 import { TileFace } from './TileFace';
 import type { Tile } from '../types/mahjong';
@@ -14,9 +14,10 @@ interface SettingsPanelProps {
     onEnvironmentChange: (envId: EnvironmentId) => void;
     onMatChange: (mat: string) => void;
     onTilesChange: (tiles: string) => void;
+    onUiSkinChange: (skin: UiSkinId) => void;
 }
 
-type Tab = 'environments' | 'tiles' | 'table';
+type Tab = 'environments' | 'tiles' | 'table' | 'ui';
 
 // Representative tiles so pickers show real custom artwork at swatch scale.
 const PREVIEW_TILES: Tile[] = [
@@ -72,6 +73,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     onEnvironmentChange,
     onMatChange,
     onTilesChange,
+    onUiSkinChange,
 }) => {
     const [open, setOpen] = useState(false);
     const [tab, setTab] = useState<Tab>('environments');
@@ -153,6 +155,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                             >
                                 Mats
                             </button>
+                            <button
+                                className={`settings-tab ${tab === 'ui' ? 'settings-tab-active' : ''}`}
+                                role="tab"
+                                aria-selected={tab === 'ui'}
+                                onClick={() => setTab('ui')}
+                            >
+                                UI &amp; Rack
+                            </button>
                         </div>
 
                         {tab === 'environments' && (
@@ -212,6 +222,32 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                                             <MatPreview matId={mat.id} />
                                             <span className="option-name">{mat.name}</span>
                                             <span className="option-desc">{mat.description}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {tab === 'ui' && (
+                            <div className="settings-section" role="tabpanel" aria-label="UI and rack style">
+                                <div className="option-grid">
+                                    {UI_SKINS.map(skin => (
+                                        <button
+                                            key={skin.id}
+                                            className={`option-card ${theme.uiSkin === skin.id ? 'option-selected' : ''}`}
+                                            onClick={() => onUiSkinChange(skin.id)}
+                                            aria-pressed={theme.uiSkin === skin.id}
+                                        >
+                                            <span
+                                                className="ui-skin-preview"
+                                                style={{ background: skin.rackBg, borderColor: skin.rackAccent }}
+                                                aria-hidden="true"
+                                            >
+                                                <span className="ui-skin-rod" style={{ background: skin.rackAccent }} />
+                                                <span className="ui-skin-pill" style={{ background: skin.btnColor }} />
+                                            </span>
+                                            <span className="option-name">{skin.name}</span>
+                                            <span className="option-desc">{skin.description}</span>
                                         </button>
                                     ))}
                                 </div>

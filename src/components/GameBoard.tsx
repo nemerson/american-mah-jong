@@ -8,9 +8,9 @@ import { checkMahJong, getTileKey } from '../engine/rules';
 import { canCallDiscard, exposureKey, isValidExposure, resolveCallTiles } from '../engine/calls';
 import { BLIND_PASS_PHASES } from '../engine/charleston';
 import { soundEngine } from '../audio/soundEngine';
-import { useEnvironment, useMatId } from '../theme/TileStyleContext';
-import type { EnvironmentId } from '../theme/themes';
-import { ChinoiserieDiscardDish, MatDecorationLayer, OpponentAvatar } from './EnvironmentArt';
+import { useMatId, useUiSkin } from '../theme/TileStyleContext';
+import type { UiSkinId } from '../theme/themes';
+import { ChinoiserieDiscardDish, DealerCoin, MatDecorationLayer, OpponentAvatar } from './EnvironmentArt';
 import { PlayerHand } from './PlayerHand';
 import { MahJongTile } from './Tile';
 import { WinningHandsReference } from './WinningHandsReference';
@@ -98,26 +98,30 @@ const ExposureDisplay: React.FC<{
 const OpponentSeat: React.FC<{
     seat: PlayerSeatView;
     position: 'across' | 'left' | 'right';
-    env: EnvironmentId | 'custom';
+    skin: UiSkinId;
     isActive: boolean;
     isEast: boolean;
     score: number;
     swappableExposureIndices?: Set<number>;
-}> = ({ seat, position, env, isActive, isEast, score, swappableExposureIndices }) => (
+}> = ({ seat, position, skin, isActive, isEast, score, swappableExposureIndices }) => (
     <div className={`opponent-seat seat-${position}${isActive ? ' is-active-seat' : ''}`}>
         <div className="opponent-header">
-            <OpponentAvatar env={env} position={position} name={seat.name} />
-            <span className={`player-label${isActive ? ' is-active' : ''}`}>{seat.name}</span>
-            {isEast && (
-                <span className="east-pill" title="East (Dealer)">
-                    <span className="east-short">E</span>
-                    <span className="east-long">DEALER</span>
-                </span>
-            )}
-            <span className={`seat-score${scoreClass(score)}`} title="Session score">
-                {formatScore(score)}
-            </span>
-            <span className="opponent-count-badge" aria-hidden="true">{seat.handCount}</span>
+            <OpponentAvatar skin={skin} position={position} name={seat.name} />
+            <div className="opponent-meta">
+                <span className={`player-label${isActive ? ' is-active' : ''}`}>{seat.name}</span>
+                <div className="opponent-badges">
+                    {isEast && (
+                        <span className="east-pill" title="East (Dealer)">
+                            <span className="east-short">E</span>
+                            <span className="east-long">DEALER</span>
+                        </span>
+                    )}
+                    <span className={`seat-score${scoreClass(score)}`} title="Session score">
+                        {formatScore(score)}
+                    </span>
+                    <span className="opponent-count-badge" aria-hidden="true">{seat.handCount}</span>
+                </div>
+            </div>
         </div>
         <div className="opponent-rack" role="img" aria-label={`${seat.handCount} face-down tiles`}>
             {Array.from({ length: seat.handCount }).map((_, i) => (
@@ -169,7 +173,7 @@ interface GameBoardProps {
 }
 
 export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => {
-    const env = useEnvironment();
+    const uiSkin = useUiSkin();
     const matId = useMatId();
     // One stable transport for this board's lifetime (lazy init runs once). A
     // provided transport (multiplayer) is reused; otherwise we run locally.
@@ -727,10 +731,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                 <div className="table-mat-surface">
                     <MatDecorationLayer matId={matId} />
                     <div className="table-mat-grid">
+                        {uiSkin === 'palm-springs' && <DealerCoin />}
                         <OpponentSeat
                             seat={acrossSeat}
                             position="across"
-                            env={env}
+                            skin={uiSkin}
                             isActive={isAcrossActive}
                             isEast={view.eastPlayerIndex === (view.mySeat + 2) % 4}
                             score={view.scores[(view.mySeat + 2) % 4] ?? 0}
@@ -739,7 +744,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                         <OpponentSeat
                             seat={leftSeat}
                             position="left"
-                            env={env}
+                            skin={uiSkin}
                             isActive={isLeftActive}
                             isEast={view.eastPlayerIndex === (view.mySeat + 3) % 4}
                             score={view.scores[(view.mySeat + 3) % 4] ?? 0}
@@ -798,7 +803,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                         <OpponentSeat
                             seat={rightSeat}
                             position="right"
-                            env={env}
+                            skin={uiSkin}
                             isActive={isRightActive}
                             isEast={view.eastPlayerIndex === (view.mySeat + 1) % 4}
                             score={view.scores[(view.mySeat + 1) % 4] ?? 0}

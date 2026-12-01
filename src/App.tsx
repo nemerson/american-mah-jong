@@ -4,10 +4,10 @@ import { Lobby } from './components/Lobby';
 import { SettingsPanel } from './components/SettingsPanel';
 import { detectRemote } from './net/createTransport';
 import { useTheme, TILE_SETS } from './theme/themes';
-import { EnvironmentContext, MatContext, TileStyleContext } from './theme/TileStyleContext';
+import { EnvironmentContext, MatContext, TileStyleContext, UiSkinContext } from './theme/TileStyleContext';
 
 function App() {
-  const { theme, setEnvironment, setMat, setTiles } = useTheme();
+  const { theme, setEnvironment, setMat, setTiles, setUiSkin } = useTheme();
   // Multiplayer pages (served by the game server, or `?server`) boot into the
   // lobby; single-player / Electron drops straight into a local game.
   const remote = detectRemote().remote;
@@ -21,18 +21,22 @@ function App() {
         data-env={theme.environment}
         data-mat={theme.mat}
         data-tiles={theme.tiles}
+        data-ui={theme.uiSkin}
       >
         <EnvironmentContext.Provider value={theme.environment}>
           <MatContext.Provider value={theme.mat}>
-            <TileStyleContext.Provider value={artStyle}>
-              <SettingsPanel
-                theme={theme}
-                onEnvironmentChange={setEnvironment}
-                onMatChange={setMat}
-                onTilesChange={setTiles}
-              />
-              {remote ? <Lobby /> : <GameBoard />}
-            </TileStyleContext.Provider>
+            <UiSkinContext.Provider value={theme.uiSkin}>
+              <TileStyleContext.Provider value={artStyle}>
+                <SettingsPanel
+                  theme={theme}
+                  onEnvironmentChange={setEnvironment}
+                  onMatChange={setMat}
+                  onTilesChange={setTiles}
+                  onUiSkinChange={setUiSkin}
+                />
+                {remote ? <Lobby /> : <GameBoard />}
+              </TileStyleContext.Provider>
+            </UiSkinContext.Provider>
           </MatContext.Provider>
         </EnvironmentContext.Provider>
       </div>

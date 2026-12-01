@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import type { EnvironmentId } from '../theme/themes';
+import type { UiSkinId } from '../theme/themes';
 
 // Reusable botanical peony + cherry blossom branch SVG cluster positioned in a
 // 260x200 corner viewBox; rotated/mirrored cleanly across all 4 corners of the
@@ -91,14 +91,18 @@ const StorybookCornerArt: React.FC<{ className: string }> = ({ className }) => (
     </svg>
 );
 
-// Terracotta mid-century geometric border with inlaid diamond medallions for Palm Springs
+// Terracotta mid-century geometric border with inlaid diamond medallions wrapped
+// inside a stitched aqua-teal cloth outer binding for Palm Springs Resort Pop.
 const PalmSpringsMatOverlay: React.FC = () => (
     <div className="ps-mat-overlay" aria-hidden="true">
         <svg className="ps-border-svg" viewBox="0 0 1200 760" preserveAspectRatio="none">
-            {/* Terracotta outer woven carpet band */}
-            <rect x="16" y="16" width="1168" height="728" rx="18" fill="none" stroke="#d86c43" strokeWidth="92" />
-            <rect x="62" y="62" width="1076" height="636" rx="10" fill="none" stroke="#f7f1e1" strokeWidth="3.5" />
-            <rect x="16" y="16" width="1168" height="728" rx="18" fill="none" stroke="#3b979c" strokeWidth="3" strokeDasharray="6 4" opacity="0.7" />
+            {/* Stitched aqua-teal outer mat hem */}
+            <rect x="10" y="10" width="1180" height="740" rx="18" fill="none" stroke="#5cc6c7" strokeWidth="20" />
+            <rect x="6" y="6" width="1188" height="748" rx="19" fill="none" stroke="#368c90" strokeWidth="2.5" strokeDasharray="8 5" />
+            {/* Terracotta woven geometric band inside the aqua binding */}
+            <rect x="52" y="52" width="1096" height="656" rx="10" fill="none" stroke="#d86c43" strokeWidth="76" />
+            <rect x="90" y="90" width="1020" height="580" rx="8" fill="none" stroke="#f7f1e1" strokeWidth="3.5" />
+            <rect x="20" y="20" width="1160" height="720" rx="14" fill="none" stroke="#f7f1e1" strokeWidth="2.5" strokeDasharray="6 4" opacity="0.85" />
 
             {/* 4 Corner Sunburst Starbursts */}
             {[
@@ -119,7 +123,7 @@ const PalmSpringsMatOverlay: React.FC = () => (
             {/* Horizontal geometric diamonds along top & bottom bands */}
             {[170, 290, 410, 790, 910, 1030].map((x, idx) => (
                 <g key={`h-${x}`}>
-                    {[38, 722].map(y => (
+                    {[52, 708].map(y => (
                         <g key={y} transform={`translate(${x}, ${y})`}>
                             <polygon points="0,-19 32,0 0,19 -32,0"
                                 fill={idx % 2 === 0 ? '#3fa5a9' : '#f4cb58'} stroke="#f7f1e1" strokeWidth="2.5" />
@@ -133,7 +137,7 @@ const PalmSpringsMatOverlay: React.FC = () => (
             {/* Vertical geometric diamonds along left & right bands */}
             {[175, 295, 465, 585].map((y, idx) => (
                 <g key={`v-${y}`}>
-                    {[38, 1162].map(x => (
+                    {[52, 1148].map(x => (
                         <g key={x} transform={`translate(${x}, ${y})`}>
                             <polygon points="0,-28 19,0 0,28 -19,0"
                                 fill={idx % 2 === 0 ? '#f4cb58' : '#3fa5a9'} stroke="#f7f1e1" strokeWidth="2.5" />
@@ -145,7 +149,7 @@ const PalmSpringsMatOverlay: React.FC = () => (
             ))}
 
             {/* Sunlit mid-century arch + rising sun at bottom-center border */}
-            <g transform="translate(600, 722)">
+            <g transform="translate(600, 696)">
                 <path d="M-86 38 A86 64 0 0 1 86 38 Z" fill="#e65a4f" opacity="0.88" />
                 <path d="M-52 38 A52 40 0 0 1 52 38 Z" fill="#f4cb58" />
                 {[-54, -36, -18, 0, 18, 36, 54].map(deg => (
@@ -195,49 +199,240 @@ export const MatDecorationLayer: React.FC<{ matId: string }> = ({ matId }) => {
     return null;
 };
 
-// Scalloped 10-lobe cream-porcelain dish with sage/jade edge trim matching the
-// Chinoiserie Garden Party render.
-export const ChinoiserieDiscardDish: React.FC = () => (
-    <svg className="chinoiserie-dish-svg" viewBox="0 0 360 230" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-            <radialGradient id="dishPorcelain" cx="50%" cy="42%" r="60%">
-                <stop offset="0%" stopColor="#fdfbf4" />
-                <stop offset="72%" stopColor="#f2ecdc" />
-                <stop offset="100%" stopColor="#dfd6c0" />
-            </radialGradient>
-        </defs>
-        {/* Soft drop shadow on the linen mat */}
-        <path
-            d="M44 64 C52 24, 108 12, 146 26 C166 10, 194 10, 214 26 C252 12, 308 24, 316 64 C350 84, 350 150, 316 170 C308 208, 252 218, 214 204 C194 220, 166 220, 146 204 C108 218, 52 208, 44 170 C10 150, 10 84, 44 64 Z"
-            fill="rgba(26, 44, 34, 0.24)"
-            transform="translate(0, 7)"
-        />
-        {/* Outer sage rim + cream body */}
-        <path
-            d="M44 64 C52 24, 108 12, 146 26 C166 10, 194 10, 214 26 C252 12, 308 24, 316 64 C350 84, 350 150, 316 170 C308 208, 252 218, 214 204 C194 220, 166 220, 146 204 C108 218, 52 208, 44 170 C10 150, 10 84, 44 64 Z"
-            fill="url(#dishPorcelain)"
-            stroke="#599178"
-            strokeWidth="5"
-        />
-        {/* Inner recessed lip hairline */}
-        <path
-            d="M54 70 C62 34, 112 24, 148 36 C166 22, 194 22, 212 36 C248 24, 298 34, 306 70 C336 88, 336 146, 306 164 C298 198, 248 206, 212 194 C194 208, 166 208, 148 194 C112 206, 62 198, 54 164 C24 146, 24 88, 54 70 Z"
-            fill="none"
-            stroke="rgba(89, 145, 120, 0.35)"
-            strokeWidth="2"
-        />
-    </svg>
-);
+// Scalloped 10-lobe cream-porcelain dish with glazed ceramic depth & jade trim
+export const ChinoiserieDiscardDish: React.FC = () => {
+    const rawId = useId();
+    const gradId = `dish-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
+    return (
+        <svg className="chinoiserie-dish-svg" viewBox="0 0 360 230" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <radialGradient id={gradId} cx="46%" cy="38%" r="62%">
+                    <stop offset="0%" stopColor="#ffffff" />
+                    <stop offset="68%" stopColor="#f3ede0" />
+                    <stop offset="100%" stopColor="#d9ceb7" />
+                </radialGradient>
+            </defs>
+            {/* Soft directional shadow on the linen mat */}
+            <path
+                d="M44 64 C52 24, 108 12, 146 26 C166 10, 194 10, 214 26 C252 12, 308 24, 316 64 C350 84, 350 150, 316 170 C308 208, 252 218, 214 204 C194 220, 166 220, 146 204 C108 218, 52 208, 44 170 C10 150, 10 84, 44 64 Z"
+                fill="rgba(22, 42, 32, 0.28)"
+                transform="translate(3, 10)"
+            />
+            {/* Porcelain rim thickness & outer jade edge */}
+            <path
+                d="M44 64 C52 24, 108 12, 146 26 C166 10, 194 10, 214 26 C252 12, 308 24, 316 64 C350 84, 350 150, 316 170 C308 208, 252 218, 214 204 C194 220, 166 220, 146 204 C108 218, 52 208, 44 170 C10 150, 10 84, 44 64 Z"
+                fill={`url(#${gradId})`}
+                stroke="#4f886e"
+                strokeWidth="5.5"
+            />
+            {/* Glazed porcelain top sheen */}
+            <path
+                d="M48 67 C56 30, 110 19, 147 32 C166 17, 194 17, 213 32 C250 19, 304 30, 312 67 C344 86, 344 148, 312 167"
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.85)"
+                strokeWidth="2.4"
+            />
+            {/* Inner recessed dish well */}
+            <path
+                d="M58 72 C66 38, 114 28, 149 40 C166 26, 194 26, 211 40 C246 28, 294 38, 302 72 C330 90, 330 144, 302 162 C294 195, 246 203, 211 190 C194 204, 166 204, 149 190 C114 203, 66 195, 58 162 C30 144, 30 90, 58 72 Z"
+                fill="none"
+                stroke="rgba(89, 145, 120, 0.36)"
+                strokeWidth="2"
+            />
+        </svg>
+    );
+};
+
+// Milled 3D gold DEALER coin token for Palm Springs Resort Pop
+export const DealerCoin: React.FC = () => {
+    const rawId = useId();
+    const gradId = `coin-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
+    return (
+        <div className="dealer-coin-wrap" aria-hidden="true">
+            <svg className="dealer-coin-svg" viewBox="0 0 84 84">
+                <defs>
+                    <linearGradient id={gradId} x1="15%" y1="10%" x2="85%" y2="90%">
+                        <stop offset="0%" stopColor="#fff4b8" />
+                        <stop offset="48%" stopColor="#eab308" />
+                        <stop offset="100%" stopColor="#9a6708" />
+                    </linearGradient>
+                </defs>
+                {/* Thick coin edge thickness + cast mat shadow */}
+                <circle cx="44" cy="48" r="35" fill="rgba(12, 46, 50, 0.34)" />
+                <circle cx="42" cy="44" r="35" fill="#855606" />
+                <circle cx="42" cy="40" r="35" fill={`url(#${gradId})`} stroke="#fef08a" strokeWidth="2" />
+                <circle cx="42" cy="40" r="29" fill="none" stroke="#9a6708" strokeWidth="2.2" strokeDasharray="3.5 3" />
+                <circle cx="42" cy="40" r="25" fill="none" stroke="#fff9d6" strokeWidth="1" opacity="0.65" />
+                <text x="42" y="43.5" textAnchor="middle" fontSize="11.5" fontWeight="900" letterSpacing="0.8" fill="#422006">
+                    DEALER
+                </text>
+            </svg>
+        </div>
+    );
+};
+
+// Sculpted 3D physical tile rack chassis SVG layers ("back" behind tiles, "front" cradling front base)
+export const TileRackOverlay: React.FC<{ skin: UiSkinId; layer: 'back' | 'front' }> = ({ skin, layer }) => {
+    const rawId = useId();
+    const uid = `rk-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
+
+    if (layer === 'back') {
+        if (skin === 'chinoiserie') {
+            return (
+                <svg className="tile-rack-svg rack-layer-back" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id={`${uid}-cb`} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#ffd8dc" stopOpacity="0.95" />
+                            <stop offset="35%" stopColor="#f48492" stopOpacity="0.86" />
+                            <stop offset="100%" stopColor="#cf3d52" stopOpacity="0.92" />
+                        </linearGradient>
+                    </defs>
+                    {/* Left & right angled acrylic end cheeks */}
+                    <polygon points="10,22 28,6 28,96 4,104" fill="#e26273" opacity="0.88" />
+                    <polygon points="990,22 972,6 972,96 996,104" fill="#c9485b" opacity="0.9" />
+                    {/* Sloped trapezoidal coral-pink translucent acrylic backwall */}
+                    <polygon points="24,6 976,6 994,104 6,104" fill={`url(#${uid}-cb)`} stroke="#ffe4e8" strokeWidth="2" />
+                    <line x1="28" y1="10" x2="972" y2="10" stroke="#ffffff" strokeWidth="2.5" opacity="0.72" />
+                </svg>
+            );
+        }
+        if (skin === 'palm-springs') {
+            return (
+                <svg className="tile-rack-svg rack-layer-back" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id={`${uid}-psb`} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#e8fffd" stopOpacity="0.92" />
+                            <stop offset="45%" stopColor="#8ceae3" stopOpacity="0.78" />
+                            <stop offset="100%" stopColor="#46bdb6" stopOpacity="0.85" />
+                        </linearGradient>
+                    </defs>
+                    <polygon points="10,22 28,6 28,96 4,104" fill="#6ad5cf" opacity="0.85" />
+                    <polygon points="990,22 972,6 972,96 996,104" fill="#42b4ae" opacity="0.88" />
+                    <polygon points="24,6 976,6 994,104 6,104" fill={`url(#${uid}-psb)`} stroke="#ffffff" strokeWidth="2.4" />
+                    {/* Diagonal Lucite crystal light refraction streaks */}
+                    <polygon points="110,8 175,8 135,102 70,102" fill="#ffffff" opacity="0.28" />
+                    <polygon points="820,8 855,8 815,102 780,102" fill="#ffffff" opacity="0.22" />
+                    <line x1="28" y1="10" x2="972" y2="10" stroke="#ffffff" strokeWidth="3" opacity="0.88" />
+                </svg>
+            );
+        }
+        if (skin === 'storybook') {
+            return (
+                <svg className="tile-rack-svg rack-layer-back" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id={`${uid}-sbb`} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#e6a662" />
+                            <stop offset="45%" stopColor="#b06d2c" />
+                            <stop offset="100%" stopColor="#6a3b12" />
+                        </linearGradient>
+                    </defs>
+                    <polygon points="8,24 26,6 26,96 4,104" fill="#9a5d24" stroke="#ecc672" strokeWidth="1.5" />
+                    <polygon points="992,24 974,6 974,96 996,104" fill="#7d4816" stroke="#ecc672" strokeWidth="1.5" />
+                    <polygon points="24,6 976,6 994,104 6,104" fill={`url(#${uid}-sbb)`} stroke="#ecc672" strokeWidth="2.2" />
+                    <line x1="30" y1="12" x2="970" y2="12" stroke="rgba(255, 234, 184, 0.55)" strokeWidth="2" />
+                </svg>
+            );
+        }
+        return (
+            <svg className="tile-rack-svg rack-layer-back" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true">
+                <polygon points="24,8 976,8 994,104 6,104" fill="#4f2d14" stroke="rgba(212, 175, 55, 0.55)" strokeWidth="2" />
+            </svg>
+        );
+    }
+
+    // Front shelf + physical hardware layer
+    if (skin === 'chinoiserie') {
+        return (
+            <svg className="tile-rack-svg rack-layer-front" viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id={`${uid}-cf`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#ffacb6" stopOpacity="0.88" />
+                        <stop offset="55%" stopColor="#e34d61" stopOpacity="0.96" />
+                        <stop offset="100%" stopColor="#a62235" stopOpacity="0.98" />
+                    </linearGradient>
+                    <linearGradient id={`${uid}-brass`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#fff7cc" />
+                        <stop offset="45%" stopColor="#deb046" />
+                        <stop offset="100%" stopColor="#855910" />
+                    </linearGradient>
+                </defs>
+                {/* Translucent coral front cradle lip */}
+                <path d="M4,6 L996,6 L992,38 Q990,42 982,42 L18,42 Q10,42 8,38 Z"
+                    fill={`url(#${uid}-cf)`} stroke="#ffd4da" strokeWidth="1.5" />
+                <line x1="12" y1="8" x2="988" y2="8" stroke="#ffffff" strokeWidth="1.8" opacity="0.7" />
+                {/* Gleaming metallic brass pusher bar & turned finial end caps */}
+                <rect x="26" y="18" width="948" height="12" rx="6" fill={`url(#${uid}-brass)`} stroke="#8f6314" strokeWidth="1" />
+                <line x1="32" y1="21" x2="968" y2="21" stroke="#fffbe0" strokeWidth="1.6" opacity="0.8" />
+                <rect x="14" y="12" width="14" height="24" rx="5" fill={`url(#${uid}-brass)`} stroke="#fff0b3" strokeWidth="1.2" />
+                <rect x="972" y="12" width="14" height="24" rx="5" fill={`url(#${uid}-brass)`} stroke="#fff0b3" strokeWidth="1.2" />
+            </svg>
+        );
+    }
+    if (skin === 'palm-springs') {
+        return (
+            <svg className="tile-rack-svg rack-layer-front" viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id={`${uid}-psf`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#d4fcf8" stopOpacity="0.9" />
+                        <stop offset="52%" stopColor="#6cd6d0" stopOpacity="0.92" />
+                        <stop offset="100%" stopColor="#2f9a95" stopOpacity="0.96" />
+                    </linearGradient>
+                </defs>
+                <path d="M4,6 L996,6 L992,38 Q990,42 982,42 L18,42 Q10,42 8,38 Z"
+                    fill={`url(#${uid}-psf)`} stroke="#ffffff" strokeWidth="2" />
+                {/* Crystal bevel highlights & faceted end prisms */}
+                <rect x="20" y="17" width="960" height="10" rx="5" fill="rgba(255, 255, 255, 0.72)" stroke="#ffffff" strokeWidth="1" />
+                <polygon points="10,12 24,12 20,34 6,34" fill="#ffffff" opacity="0.82" />
+                <polygon points="990,12 976,12 980,34 994,34" fill="#ffffff" opacity="0.82" />
+            </svg>
+        );
+    }
+    if (skin === 'storybook') {
+        return (
+            <svg className="tile-rack-svg rack-layer-front" viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id={`${uid}-sbf`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#c88542" />
+                        <stop offset="55%" stopColor="#8a4f1d" />
+                        <stop offset="100%" stopColor="#582f0c" />
+                    </linearGradient>
+                    <linearGradient id={`${uid}-sbg`} x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#fff2be" />
+                        <stop offset="50%" stopColor="#d9a43d" />
+                        <stop offset="100%" stopColor="#7c5210" />
+                    </linearGradient>
+                </defs>
+                <path d="M2,5 L998,5 L994,39 Q992,43 982,43 L18,43 Q8,43 6,39 Z"
+                    fill={`url(#${uid}-sbf)`} stroke="#ecc672" strokeWidth="2" />
+                <line x1="16" y1="10" x2="984" y2="10" stroke="rgba(255, 236, 185, 0.55)" strokeWidth="1.5" />
+                {/* Embossed antique-brass corner L-brackets with rivets */}
+                <path d="M2,12 L2,43 L44,43 L44,31 L16,31 L16,12 Z" fill={`url(#${uid}-sbg)`} stroke="#69430b" strokeWidth="1.2" />
+                <circle cx="9" cy="20" r="2.2" fill="#593808" />
+                <circle cx="34" cy="37" r="2.2" fill="#593808" />
+                <path d="M998,12 L998,43 L956,43 L956,31 L984,31 L984,12 Z" fill={`url(#${uid}-sbg)`} stroke="#69430b" strokeWidth="1.2" />
+                <circle cx="991" cy="20" r="2.2" fill="#593808" />
+                <circle cx="966" cy="37" r="2.2" fill="#593808" />
+            </svg>
+        );
+    }
+    return (
+        <svg className="tile-rack-svg rack-layer-front" viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M4,6 L996,6 L992,38 Q990,42 982,42 L18,42 Q10,42 8,38 Z"
+                fill="#40230f" stroke="#c89a38" strokeWidth="1.5" />
+            <rect x="24" y="20" width="952" height="6" rx="3" fill="#d4af37" opacity="0.82" />
+        </svg>
+    );
+};
 
 export const OpponentAvatar: React.FC<{
-    env: EnvironmentId | 'custom';
+    skin: UiSkinId;
     position: 'across' | 'left' | 'right';
     name: string;
-}> = ({ env, position, name }) => {
+}> = ({ skin, position, name }) => {
     const rawId = useId();
     const clipId = `av-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
 
-    if (env === 'custom') {
+    if (skin === 'classic') {
         const initial = name.trim().slice(0, 1).toUpperCase() || '?';
         return (
             <span className="opponent-avatar-badge is-initial" aria-hidden="true">
@@ -247,7 +442,7 @@ export const OpponentAvatar: React.FC<{
     }
 
     return (
-        <span className={`opponent-avatar-badge env-${env}`} aria-hidden="true">
+        <span className={`opponent-avatar-badge skin-${skin}`} aria-hidden="true">
             <svg viewBox="0 0 64 64" className="opponent-avatar-svg">
                 <defs>
                     <clipPath id={clipId}>
@@ -255,7 +450,7 @@ export const OpponentAvatar: React.FC<{
                     </clipPath>
                 </defs>
 
-                {env === 'chinoiserie' && (
+                {skin === 'chinoiserie' && (
                     <g clipPath={`url(#${clipId})`}>
                         <circle cx="32" cy="32" r="28" fill="#d9ece5" />
                         {position === 'across' && (
@@ -301,7 +496,7 @@ export const OpponentAvatar: React.FC<{
                     </g>
                 )}
 
-                {env === 'palm-springs' && (
+                {skin === 'palm-springs' && (
                     <g clipPath={`url(#${clipId})`}>
                         {position === 'across' && (
                             <>
@@ -346,7 +541,7 @@ export const OpponentAvatar: React.FC<{
                     </g>
                 )}
 
-                {env === 'storybook' && (
+                {skin === 'storybook' && (
                     <g clipPath={`url(#${clipId})`}>
                         <circle cx="32" cy="32" r="28" fill="#234843" />
                         {position === 'across' && (
@@ -409,7 +604,7 @@ export const OpponentAvatar: React.FC<{
                     cy="32"
                     r="28"
                     fill="none"
-                    stroke={env === 'palm-springs' ? '#ffffff' : '#d8b458'}
+                    stroke={skin === 'palm-springs' ? '#ffffff' : '#d8b458'}
                     strokeWidth="3.5"
                 />
             </svg>
