@@ -308,3 +308,10 @@ Room registry with join codes, `Lobby.tsx` create/join UI, `StartResult` union,
   to show translucent Lucite backs, reshaped the scalloped dish into a roomier oval
   platter clear of compass marks, eliminated HUD overlaps, and added 3D board tile hover
   inspection tooltips.
+- Redesigned all 10 3D tile sets at `512×680` with distinct custom artwork per set
+  (`src/scene3d/tileFaces/`: Flamingo/Citrus/Cat-Eye Shades Palm Springs Resort Pop,
+  Crane/Koi/Woodcut-Eddy/Kitsune-Fox Storybook Woodblock, Classic Peacock Ivory,
+  Marbled Art Deco Bakelite, Pierced Bi-Disc Imperial Jade, 24K Gold-Leaf Onyx,
+  Fine-Line Rose Quartz, Glowing Synth-Tube Neon Arcade, and Wash-Bloom Watercolor
+  Garden), aligned tangerine-pink Palm Springs & vermilion Storybook 3D backs, and synced
+  Settings picker swatches and hover inspection tooltips via `tileFacePreview.ts`.

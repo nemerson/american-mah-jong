@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ENVIRONMENTS, MATS, TILE_SETS, UI_SKINS } from '../theme/themes';
 import type { EnvironmentId, EnvironmentOption, ThemeSelection, TileSetOption, UiSkinId } from '../theme/themes';
 import { TileStyleContext } from '../theme/TileStyleContext';
+import { getTilePreviewDataUrl } from '../scene3d/tileFacePreview';
 import { TileFace } from './TileFace';
 import type { Tile } from '../types/mahjong';
 import { isSoundMuted, setSoundMuted, soundEngine, subscribeSoundMuted } from '../audio/soundEngine';
@@ -34,14 +35,21 @@ const TILE_SET_PREVIEW_TILES: Tile[] = [
 const TileSetPreview: React.FC<{ set: TileSetOption }> = ({ set }) => (
     <span className="tile-preview" data-tiles={set.id} aria-hidden="true">
         <TileStyleContext.Provider value={set.artStyle}>
-            {TILE_SET_PREVIEW_TILES.map(tile => (
-                <span key={tile.id} className="preview-tile">
-                    <span className="preview-tile-face">
-                        <TileFace tile={tile} />
+            {TILE_SET_PREVIEW_TILES.map(tile => {
+                const previewUrl = getTilePreviewDataUrl(tile, set.id);
+                return (
+                    <span key={tile.id} className="preview-tile">
+                        <span className="preview-tile-face">
+                            {previewUrl ? (
+                                <img src={previewUrl} alt="" className="preview-tile-img" />
+                            ) : (
+                                <TileFace tile={tile} />
+                            )}
+                        </span>
+                        <span className="preview-tile-depth" />
                     </span>
-                    <span className="preview-tile-depth" />
-                </span>
-            ))}
+                );
+            })}
         </TileStyleContext.Provider>
     </span>
 );
@@ -51,14 +59,21 @@ const EnvironmentPreview: React.FC<{ env: EnvironmentOption }> = ({ env }) => {
     return (
         <span className="env-preview-stage" data-mat={env.mat} data-tiles={env.tiles} aria-hidden="true">
             <TileStyleContext.Provider value={tileSet.artStyle}>
-                {PREVIEW_TILES.map(tile => (
-                    <span key={tile.id} className="preview-tile">
-                        <span className="preview-tile-face">
-                            <TileFace tile={tile} />
+                {PREVIEW_TILES.map(tile => {
+                    const previewUrl = getTilePreviewDataUrl(tile, env.tiles);
+                    return (
+                        <span key={tile.id} className="preview-tile">
+                            <span className="preview-tile-face">
+                                {previewUrl ? (
+                                    <img src={previewUrl} alt="" className="preview-tile-img" />
+                                ) : (
+                                    <TileFace tile={tile} />
+                                )}
+                            </span>
+                            <span className="preview-tile-depth" />
                         </span>
-                        <span className="preview-tile-depth" />
-                    </span>
-                ))}
+                    );
+                })}
             </TileStyleContext.Provider>
         </span>
     );

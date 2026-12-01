@@ -13,6 +13,7 @@ import type { UiSkinId } from '../theme/themes';
 import { ChinoiserieDiscardDish, DealerCoin, MatDecorationLayer, OpponentAvatar } from './EnvironmentArt';
 import { PlayerHand } from './PlayerHand';
 import type { BoardTileHoverInfo } from '../scene3d/TableSceneController';
+import { getTilePreviewDataUrl } from '../scene3d/tileFacePreview';
 import { MahJongTile } from './Tile';
 import { WinningHandsReference } from './WinningHandsReference';
 import './GameBoard.css';
@@ -803,6 +804,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     const canClaimDiscardIn3d =
         view.phase === 'call' && (canHumanWinOnDiscard || canHumanCall);
+    const hoveredTooltipPreviewUrl = hoveredBoardTile
+        ? getTilePreviewDataUrl(hoveredBoardTile.tile, tileSetId)
+        : '';
 
     return (
         <div className={`game-board${isPaused ? ' is-paused' : ''}${use3dScene ? ' has-3d-scene' : ''}`}>
@@ -835,7 +839,15 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                             style={{ left: hoveredBoardTile.clientX, top: hoveredBoardTile.clientY }}
                             aria-hidden="true"
                         >
-                            <MahJongTile tile={hoveredBoardTile.tile} />
+                            {hoveredTooltipPreviewUrl ? (
+                                <img
+                                    src={hoveredTooltipPreviewUrl}
+                                    alt=""
+                                    className="three-tile-tooltip-img"
+                                />
+                            ) : (
+                                <MahJongTile tile={hoveredBoardTile.tile} />
+                            )}
                             <span className="three-tile-tooltip-label">{formatTileLabel(hoveredBoardTile.tile)}</span>
                         </div>
                     )}
