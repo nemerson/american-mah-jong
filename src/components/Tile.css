@@ -177,7 +177,7 @@
 .mahjong-tile {
     position: relative;
     width: var(--tile-w);
-    height: var(--tile-h);
+    height: calc(var(--tile-w) * 1.3333);
     flex: 0 0 auto;
     border-radius: var(--radius-sm);
     cursor: pointer;

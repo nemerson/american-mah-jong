@@ -4,7 +4,7 @@ import { Lobby } from './components/Lobby';
 import { SettingsPanel } from './components/SettingsPanel';
 import { detectRemote } from './net/createTransport';
 import { useTheme, TILE_SETS } from './theme/themes';
-import { EnvironmentContext, MatContext, TileStyleContext, UiSkinContext } from './theme/TileStyleContext';
+import { EnvironmentContext, MatContext, TileSetIdContext, TileStyleContext, UiSkinContext } from './theme/TileStyleContext';
 
 function App() {
   const { theme, setEnvironment, setMat, setTiles, setUiSkin } = useTheme();
@@ -26,16 +26,18 @@ function App() {
         <EnvironmentContext.Provider value={theme.environment}>
           <MatContext.Provider value={theme.mat}>
             <UiSkinContext.Provider value={theme.uiSkin}>
-              <TileStyleContext.Provider value={artStyle}>
-                <SettingsPanel
-                  theme={theme}
-                  onEnvironmentChange={setEnvironment}
-                  onMatChange={setMat}
-                  onTilesChange={setTiles}
-                  onUiSkinChange={setUiSkin}
-                />
-                {remote ? <Lobby /> : <GameBoard />}
-              </TileStyleContext.Provider>
+              <TileSetIdContext.Provider value={theme.tiles}>
+                <TileStyleContext.Provider value={artStyle}>
+                  <SettingsPanel
+                    theme={theme}
+                    onEnvironmentChange={setEnvironment}
+                    onMatChange={setMat}
+                    onTilesChange={setTiles}
+                    onUiSkinChange={setUiSkin}
+                  />
+                  {remote ? <Lobby /> : <GameBoard />}
+                </TileStyleContext.Provider>
+              </TileSetIdContext.Provider>
             </UiSkinContext.Provider>
           </MatContext.Provider>
         </EnvironmentContext.Provider>

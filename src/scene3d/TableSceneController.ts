@@ -1,0 +1,742 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import type { PlayerView } from '../net/types';
+import type { Tile } from '../types/mahjong';
+import type { UiSkinId } from '../theme/themes';
+import { buildTableEnvironment, type TableEnvironmentHandle } from './buildTableEnvironment';
+import { buildTileRack, type TileRackHandle } from './buildTileRack';
+import {
+  TILE_DEPTH,
+  TILE_W,
+  createSharedTileResources,
+  createTileMeshHandle,
+  syncTileMeshAppearance,
+  type SharedTileResources,
+  type TileMeshHandle,
+} from './tileGeometry';
+
+export interface ThreeTableProps {
+  view: PlayerView;
+  orderedHand: Tile[];
+  selectedTileIds: string[];
+  lastDrawnTileId: string | null;
+  swappableJokersByOwner: Map<number, Set<number>>;
+  canClaimDiscard: boolean;
+  tileSetId: string;
+  matId: string;
+  uiSkin: UiSkinId;
+  onTileClick: (tile: Tile) => void;
+  onReorder: (newOrder: Tile[]) => void;
+  onClaimLatestDiscard: () => void;
+  onSwapExposedJoker: (ownerIndex: number, exposureIndex: number) => void;
+}
+
+interface HandEntry {
+  tile: Tile;
+  handle: TileMeshHandle;
+  targetPos: THREE.Vector3;
+  targetRotX: number;
+  targetRotZ: number;
+}
+
+interface StaticTileEntry {
+  key: string;
+  handle: TileMeshHandle;
+  meta?: {
+    kind: 'latest-discard' | 'swappable-joker';
+    ownerIndex?: number;
+    exposureIndex?: number;
+  };
+}
+
+const RACK_Z = 5.25;
+const RACK_BASE_Y = 0.74;
+const RACK_TILT_X = -0.26;
+const RACK_DRAG_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -RACK_BASE_Y);
+
+function seededJitter(seed: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return ((hash % 1000) / 1000 - 0.5) * 0.055;
+}
+
+export class TableSceneController {
+  private readonly canvas: HTMLCanvasElement;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene: THREE.Scene;
+  private readonly camera: THREE.PerspectiveCamera;
+  private readonly envRT: THREE.WebGLRenderTarget;
+  private readonly pmrem: THREE.PMREMGenerator;
+  private readonly tileResources: SharedTileResources;
+
+  private readonly envRoot = new THREE.Group();
+  private readonly rackRoot = new THREE.Group();
+  private readonly handRoot = new THREE.Group();
+  private readonly boardTilesRoot = new THREE.Group();
+
+  private currentEnvHandle: TableEnvironmentHandle | null = null;
+  private currentRackHandle: TileRackHandle | null = null;
+  private currentMatKey = '';
+  private currentRackKey = '';
+
+  private readonly handEntries = new Map<string, HandEntry>();
+  private readonly staticEntries = new Map<string, StaticTileEntry>();
+  private latestProps: ThreeTableProps;
+
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly pointerNdc = new THREE.Vector2();
+  private readonly hitPoint = new THREE.Vector3();
+
+  private hoveredHandId: string | null = null;
+  private hoveredInteractive = false;
+  private dragTileId: string | null = null;
+  private dragStartX = 0;
+  private dragStartY = 0;
+  private dragOffsetX = 0;
+  private dragWorldX = 0;
+  private isDragging = false;
+
+  private rafId = 0;
+  private lastFrameMs = 0;
+  private elapsedSec = 0;
+  private disposed = false;
+  private readonly reduceMotion: boolean;
+  private readonly resizeObserver: ResizeObserver;
+
+  constructor(canvas: HTMLCanvasElement, initialProps: ThreeTableProps) {
+    this.canvas = canvas;
+    this.latestProps = initialProps;
+    this.reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#27473e');
+
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    const roomEnv = new RoomEnvironment();
+    this.envRT = this.pmrem.fromScene(roomEnv, 0.04);
+    roomEnv.dispose();
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.82;
+
+    this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.5, 80);
+    this.setupLights();
+
+    this.tileResources = createSharedTileResources();
+    this.rackRoot.position.set(0, 0.16, RACK_Z);
+    this.scene.add(this.envRoot, this.rackRoot, this.boardTilesRoot, this.handRoot);
+
+    this.handleResize();
+    this.resizeObserver = new ResizeObserver(() => this.handleResize());
+    if (canvas.parentElement) {
+      this.resizeObserver.observe(canvas.parentElement);
+    }
+
+    canvas.addEventListener('pointerdown', this.onPointerDown);
+    canvas.addEventListener('pointermove', this.onPointerMove);
+    canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener('pointercancel', this.onPointerUp);
+    canvas.addEventListener('pointerleave', this.onPointerLeave);
+
+    this.syncProps(initialProps, true);
+    this.lastFrameMs = performance.now();
+    this.tick(this.lastFrameMs);
+  }
+
+  private setupLights(): void {
+    const hemi = new THREE.HemisphereLight('#fffdf5', '#4b6c61', 0.92);
+    this.scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight('#fff8ea', 2.15);
+    sun.position.set(-8.5, 16.5, 7.5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -11.5;
+    sun.shadow.camera.right = 11.5;
+    sun.shadow.camera.top = 9.5;
+    sun.shadow.camera.bottom = -9.5;
+    sun.shadow.camera.near = 2;
+    sun.shadow.camera.far = 36;
+    sun.shadow.bias = -0.00045;
+    sun.shadow.normalBias = 0.018;
+    this.scene.add(sun);
+
+    const rimLight = new THREE.DirectionalLight('#daf3ef', 0.65);
+    rimLight.position.set(9.5, 8.5, -7.5);
+    this.scene.add(rimLight);
+  }
+
+  private handleResize(): void {
+    const parent = this.canvas.parentElement;
+    const width = Math.max(320, parent?.clientWidth ?? window.innerWidth);
+    const height = Math.max(240, parent?.clientHeight ?? window.innerHeight);
+    this.renderer.setSize(width, height, false);
+
+    const aspect = width / height;
+    this.camera.aspect = aspect;
+    // Scale distance cleanly on narrower desktop windows so left/right walls & rack ends never clip
+    const distScale = aspect < 1.62 ? Math.min(1.42, 1.62 / aspect) : 1.0;
+    this.camera.position.set(0, 12.8 * distScale, 12.6 * distScale);
+    this.camera.lookAt(0, 0.2, 0.5);
+    this.camera.updateProjectionMatrix();
+  }
+
+  public syncProps(props: ThreeTableProps, snapImmediate = false): void {
+    if (this.disposed) return;
+    this.latestProps = props;
+
+    this.syncEnvironmentAndRack(props.matId, props.uiSkin);
+    this.syncHand(props, snapImmediate || this.reduceMotion);
+    this.syncStaticBoardTiles(props);
+  }
+
+  private syncEnvironmentAndRack(matId: string, uiSkin: UiSkinId): void {
+    const envKey = `${matId}:${uiSkin}`;
+    if (envKey !== this.currentMatKey) {
+      if (this.currentEnvHandle) {
+        this.envRoot.remove(this.currentEnvHandle.group);
+        this.currentEnvHandle.dispose();
+      }
+      this.currentEnvHandle = buildTableEnvironment(matId, uiSkin);
+      this.envRoot.add(this.currentEnvHandle.group);
+      this.currentMatKey = envKey;
+    }
+
+    if (uiSkin !== this.currentRackKey) {
+      if (this.currentRackHandle) {
+        this.rackRoot.remove(this.currentRackHandle.group);
+        this.currentRackHandle.dispose();
+      }
+      this.currentRackHandle = buildTileRack(uiSkin);
+      this.rackRoot.add(this.currentRackHandle.group);
+      this.currentRackKey = uiSkin;
+    }
+  }
+
+  private getHandStep(count: number): number {
+    if (count <= 13) return TILE_W + 0.065;
+    if (count === 14) return TILE_W + 0.05;
+    return TILE_W + 0.032;
+  }
+
+  private getHandSlotX(index: number, count: number): number {
+    const step = this.getHandStep(count);
+    const totalW = Math.max(0, count - 1) * step;
+    return -totalW / 2 + index * step;
+  }
+
+  private syncHand(props: ThreeTableProps, snapImmediate: boolean): void {
+    const { orderedHand, selectedTileIds, lastDrawnTileId, tileSetId } = props;
+    const selectedSet = new Set(selectedTileIds);
+    const keepIds = new Set<string>();
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    const count = orderedHand.length;
+
+    for (let i = 0; i < count; i++) {
+      const tile = orderedHand[i];
+      keepIds.add(tile.id);
+
+      let entry = this.handEntries.get(tile.id);
+      if (!entry) {
+        const handle = createTileMeshHandle(this.tileResources, tileSetId, tile, maxAniso);
+        handle.group.userData = { kind: 'hand', tileId: tile.id };
+        this.handRoot.add(handle.group);
+        const startX = this.getHandSlotX(i, count);
+        handle.group.position.set(startX, RACK_BASE_Y + 0.35, RACK_Z - 0.35);
+        handle.group.rotation.set(RACK_TILT_X, 0, 0);
+        entry = {
+          tile,
+          handle,
+          targetPos: new THREE.Vector3(startX, RACK_BASE_Y, RACK_Z),
+          targetRotX: RACK_TILT_X,
+          targetRotZ: 0,
+        };
+        this.handEntries.set(tile.id, entry);
+      } else {
+        entry.tile = tile;
+        syncTileMeshAppearance(entry.handle, this.tileResources, tile, tileSetId, maxAniso);
+      }
+
+      const isSelected = selectedSet.has(tile.id);
+      const isHovered = this.hoveredHandId === tile.id;
+      const isDrawn = lastDrawnTileId === tile.id;
+      const isBeingDragged = this.isDragging && this.dragTileId === tile.id;
+
+      const x = isBeingDragged ? this.dragWorldX : this.getHandSlotX(i, count);
+      const y =
+        RACK_BASE_Y +
+        (isBeingDragged ? 0.36 : isSelected ? 0.28 : isHovered ? 0.12 : 0);
+      const z = RACK_Z + (isBeingDragged ? 0.16 : isSelected ? 0.08 : isHovered ? 0.03 : 0);
+
+      entry.targetPos.set(x, y, z);
+      entry.targetRotX = isSelected || isBeingDragged ? -0.18 : RACK_TILT_X;
+      entry.targetRotZ = isBeingDragged ? -0.025 : 0;
+
+      if (isSelected) {
+        entry.handle.rimMesh.material = this.tileResources.rimSelectedMat;
+        entry.handle.rimMesh.visible = true;
+      } else if (isDrawn) {
+        entry.handle.rimMesh.material = this.tileResources.rimSwappableMat;
+        entry.handle.rimMesh.visible = true;
+      } else {
+        entry.handle.rimMesh.visible = false;
+      }
+
+      if (snapImmediate && !isBeingDragged) {
+        entry.handle.group.position.copy(entry.targetPos);
+        entry.handle.group.rotation.x = entry.targetRotX;
+        entry.handle.group.rotation.z = entry.targetRotZ;
+      }
+    }
+
+    for (const [id, entry] of this.handEntries.entries()) {
+      if (!keepIds.has(id)) {
+        this.handRoot.remove(entry.handle.group);
+        entry.handle.dispose();
+        this.handEntries.delete(id);
+      }
+    }
+  }
+
+  private upsertStaticTile(
+    key: string,
+    tile: Tile | null,
+    tileSetId: string,
+    pos: [number, number, number],
+    rot: [number, number, number],
+    scale: number,
+    rimMat?: THREE.Material,
+    meta?: StaticTileEntry['meta'],
+  ): void {
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    let entry = this.staticEntries.get(key);
+    if (!entry) {
+      const handle = createTileMeshHandle(this.tileResources, tileSetId, tile, maxAniso);
+      this.boardTilesRoot.add(handle.group);
+      entry = { key, handle, meta };
+      this.staticEntries.set(key, entry);
+    } else {
+      entry.meta = meta;
+      syncTileMeshAppearance(entry.handle, this.tileResources, tile, tileSetId, maxAniso);
+    }
+
+    entry.handle.group.position.set(pos[0], pos[1], pos[2]);
+    entry.handle.group.rotation.set(rot[0], rot[1], rot[2]);
+    entry.handle.group.scale.setScalar(scale);
+    entry.handle.group.userData = meta ? { ...meta, staticKey: key } : { staticKey: key };
+
+    if (rimMat) {
+      entry.handle.rimMesh.material = rimMat;
+      entry.handle.rimMesh.visible = true;
+    } else {
+      entry.handle.rimMesh.visible = false;
+    }
+  }
+
+  private syncStaticBoardTiles(props: ThreeTableProps): void {
+    const { view, tileSetId, swappableJokersByOwner, canClaimDiscard } = props;
+    const trayFloorY = this.currentEnvHandle?.trayFloorY ?? 0.16;
+    const activeKeys = new Set<string>();
+
+    // 1. Standing Opponent Walls & Exposures
+    const seatOffsets: Array<{ offset: number; role: 'right' | 'across' | 'left' }> = [
+      { offset: 1, role: 'right' },
+      { offset: 2, role: 'across' },
+      { offset: 3, role: 'left' },
+    ];
+
+    for (const { offset, role } of seatOffsets) {
+      const seatIndex = (view.mySeat + offset) % 4;
+      const seat = view.seats[seatIndex];
+      if (!seat) continue;
+
+      const count = Math.min(14, seat.handCount);
+      const wallScale = 0.72;
+      const step = 0.56;
+      const span = Math.max(0, count - 1) * step;
+
+      for (let i = 0; i < count; i++) {
+        const key = `opp-wall-${role}-${i}`;
+        activeKeys.add(key);
+        const along = -span / 2 + i * step;
+
+        if (role === 'across') {
+          this.upsertStaticTile(
+            key,
+            null,
+            tileSetId,
+            [along, 0.54, -4.3],
+            [0.14, Math.PI, 0],
+            wallScale,
+          );
+        } else if (role === 'left') {
+          this.upsertStaticTile(
+            key,
+            null,
+            tileSetId,
+            [-6.65, 0.54, along - 0.15],
+            [0, Math.PI / 2, -0.14],
+            wallScale,
+          );
+        } else {
+          this.upsertStaticTile(
+            key,
+            null,
+            tileSetId,
+            [6.65, 0.54, -along - 0.15],
+            [0, -Math.PI / 2, 0.14],
+            wallScale,
+          );
+        }
+      }
+
+      // Opponent exposed melds laid flat face-up just in front of their wall
+      const expScale = 0.56;
+      const swappableExps = swappableJokersByOwner.get(seatIndex);
+      let flatIndex = 0;
+      for (let eIdx = 0; eIdx < seat.exposures.length; eIdx++) {
+        const groupTiles = seat.exposures[eIdx];
+        const canSwap = swappableExps?.has(eIdx) ?? false;
+        for (let tIdx = 0; tIdx < groupTiles.length; tIdx++) {
+          const t = groupTiles[tIdx];
+          const key = `exp-${seatIndex}-${eIdx}-${tIdx}-${t.id}`;
+          activeKeys.add(key);
+          const spacing = flatIndex * 0.45 + eIdx * 0.14;
+          const yFlat = 0.158 + (TILE_DEPTH * expScale) / 2;
+
+          let pos: [number, number, number];
+          let rot: [number, number, number];
+          if (role === 'across') {
+            pos = [-2.6 + spacing, yFlat, -3.15];
+            rot = [-Math.PI / 2, 0, Math.PI];
+          } else if (role === 'left') {
+            pos = [-5.45, yFlat, -2.1 + spacing];
+            rot = [-Math.PI / 2, 0, Math.PI / 2];
+          } else {
+            pos = [5.45, yFlat, 2.0 - spacing];
+            rot = [-Math.PI / 2, 0, -Math.PI / 2];
+          }
+
+          const isJokerRim = canSwap && t.type === 'joker';
+          this.upsertStaticTile(
+            key,
+            t,
+            tileSetId,
+            pos,
+            rot,
+            expScale,
+            isJokerRim ? this.tileResources.rimSwappableMat : undefined,
+            isJokerRim ? { kind: 'swappable-joker', ownerIndex: seatIndex, exposureIndex: eIdx } : undefined,
+          );
+          flatIndex++;
+        }
+      }
+    }
+
+    // 2. Human player's own flat exposures cleanly between rack and center dish
+    const mySeat = view.seats[view.mySeat];
+    if (mySeat && mySeat.exposures.length > 0) {
+      const myScale = 0.56;
+      const totalTiles = mySeat.exposures.reduce((acc, g) => acc + g.length, 0);
+      const totalWidth = Math.max(0, totalTiles - 1) * 0.45 + Math.max(0, mySeat.exposures.length - 1) * 0.16;
+      let cursorX = -totalWidth / 2;
+      const yFlat = 0.158 + (TILE_DEPTH * myScale) / 2;
+
+      for (let eIdx = 0; eIdx < mySeat.exposures.length; eIdx++) {
+        const groupTiles = mySeat.exposures[eIdx];
+        for (let tIdx = 0; tIdx < groupTiles.length; tIdx++) {
+          const t = groupTiles[tIdx];
+          const key = `exp-self-${eIdx}-${tIdx}-${t.id}`;
+          activeKeys.add(key);
+          this.upsertStaticTile(
+            key,
+            t,
+            tileSetId,
+            [cursorX, yFlat, 3.65],
+            [-Math.PI / 2, 0, 0],
+            myScale,
+          );
+          cursorX += 0.45;
+        }
+        cursorX += 0.16;
+      }
+    }
+
+    // 3. Center Discards inside/over the center tray
+    const discScale = 0.6;
+    const cols = 8;
+    const dx = 0.52;
+    const dz = 0.68;
+    const discCount = view.discards.length;
+    const rows = Math.max(1, Math.ceil(discCount / cols));
+    const yDisc = trayFloorY + (TILE_DEPTH * discScale) / 2;
+
+    for (let i = 0; i < discCount; i++) {
+      const tile = view.discards[i];
+      const row = Math.floor(i / cols);
+      const col = i % cols;
+      const rowCount = row === rows - 1 ? discCount - row * cols : cols;
+      const rowStartX = -((rowCount - 1) * dx) / 2;
+      const startZ = -((Math.min(rows, 5) - 1) * dz) / 2 - 0.05;
+      const stackLevel = Math.floor(i / (cols * 5));
+
+      const px = rowStartX + col * dx;
+      const pz = startZ + (row % 5) * dz;
+      const py = yDisc + stackLevel * (TILE_DEPTH * discScale + 0.02);
+
+      const isLatest = i === discCount - 1;
+      const clickableLatest = isLatest && canClaimDiscard;
+      const key = `discard-${i}-${tile.id}`;
+      activeKeys.add(key);
+
+      this.upsertStaticTile(
+        key,
+        tile,
+        tileSetId,
+        [px, py, pz],
+        [-Math.PI / 2, 0, seededJitter(tile.id)],
+        discScale,
+        clickableLatest ? this.tileResources.rimClaimableMat : undefined,
+        clickableLatest ? { kind: 'latest-discard' } : undefined,
+      );
+    }
+
+    for (const [key, entry] of this.staticEntries.entries()) {
+      if (!activeKeys.has(key)) {
+        this.boardTilesRoot.remove(entry.handle.group);
+        entry.handle.dispose();
+        this.staticEntries.delete(key);
+      }
+    }
+  }
+
+  private updateRaycasterFromEvent(e: PointerEvent): void {
+    const rect = this.canvas.getBoundingClientRect();
+    this.pointerNdc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    this.pointerNdc.y = -(((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
+    this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+  }
+
+  private findHandTileFromIntersections(): string | null {
+    const hits = this.raycaster.intersectObjects(this.handRoot.children, true);
+    for (const hit of hits) {
+      let cur: THREE.Object3D | null = hit.object;
+      while (cur && cur.parent !== this.handRoot) {
+        cur = cur.parent;
+      }
+      if (cur && typeof cur.userData?.tileId === 'string') {
+        return cur.userData.tileId;
+      }
+    }
+    return null;
+  }
+
+  private findBoardActionFromIntersections(): StaticTileEntry['meta'] | null {
+    const hits = this.raycaster.intersectObjects(this.boardTilesRoot.children, true);
+    for (const hit of hits) {
+      let cur: THREE.Object3D | null = hit.object;
+      while (cur && cur.parent !== this.boardTilesRoot) {
+        cur = cur.parent;
+      }
+      const meta = cur?.userData as StaticTileEntry['meta'] | undefined;
+      if (meta?.kind === 'latest-discard' || meta?.kind === 'swappable-joker') {
+        return meta;
+      }
+    }
+    return null;
+  }
+
+  private readonly onPointerDown = (e: PointerEvent): void => {
+    if (e.button !== 0) return;
+    this.updateRaycasterFromEvent(e);
+
+    const tileId = this.findHandTileFromIntersections();
+    if (tileId) {
+      const entry = this.handEntries.get(tileId);
+      if (!entry) return;
+      this.dragTileId = tileId;
+      this.dragStartX = e.clientX;
+      this.dragStartY = e.clientY;
+      this.isDragging = false;
+      if (this.raycaster.ray.intersectPlane(RACK_DRAG_PLANE, this.hitPoint)) {
+        this.dragOffsetX = entry.handle.group.position.x - this.hitPoint.x;
+        this.dragWorldX = entry.handle.group.position.x;
+      }
+      return;
+    }
+
+    const boardAction = this.findBoardActionFromIntersections();
+    if (boardAction?.kind === 'latest-discard') {
+      this.latestProps.onClaimLatestDiscard();
+    } else if (
+      boardAction?.kind === 'swappable-joker' &&
+      boardAction.ownerIndex !== undefined &&
+      boardAction.exposureIndex !== undefined
+    ) {
+      this.latestProps.onSwapExposedJoker(boardAction.ownerIndex, boardAction.exposureIndex);
+    }
+  };
+
+  private readonly onPointerMove = (e: PointerEvent): void => {
+    this.updateRaycasterFromEvent(e);
+
+    if (this.dragTileId) {
+      const dist = Math.hypot(e.clientX - this.dragStartX, e.clientY - this.dragStartY);
+      if (!this.isDragging && dist > 7) {
+        this.isDragging = true;
+        try {
+          this.canvas.setPointerCapture(e.pointerId);
+        } catch {
+          // Safe fallback if synthetic pointer event
+        }
+      }
+
+      if (this.isDragging && this.raycaster.ray.intersectPlane(RACK_DRAG_PLANE, this.hitPoint)) {
+        const hand = this.latestProps.orderedHand;
+        const count = hand.length;
+        const minX = this.getHandSlotX(0, count) - 0.35;
+        const maxX = this.getHandSlotX(count - 1, count) + 0.35;
+        this.dragWorldX = Math.max(minX, Math.min(maxX, this.hitPoint.x + this.dragOffsetX));
+
+        const currentIdx = hand.findIndex(t => t.id === this.dragTileId);
+        if (currentIdx !== -1) {
+          let closestIdx = currentIdx;
+          let bestDist = Infinity;
+          for (let i = 0; i < count; i++) {
+            const slotX = this.getHandSlotX(i, count);
+            const d = Math.abs(this.dragWorldX - slotX);
+            if (d < bestDist) {
+              bestDist = d;
+              closestIdx = i;
+            }
+          }
+          if (closestIdx !== currentIdx) {
+            const nextOrder = [...hand];
+            const [moved] = nextOrder.splice(currentIdx, 1);
+            nextOrder.splice(closestIdx, 0, moved);
+            this.latestProps.onReorder(nextOrder);
+          } else {
+            this.syncHand(this.latestProps, false);
+          }
+        }
+        this.canvas.style.cursor = 'grabbing';
+        return;
+      }
+    }
+
+    const hoveredHand = this.findHandTileFromIntersections();
+    const hoveredBoard = hoveredHand ? null : this.findBoardActionFromIntersections();
+    const interactive = Boolean(hoveredHand || hoveredBoard);
+
+    if (hoveredHand !== this.hoveredHandId) {
+      this.hoveredHandId = hoveredHand;
+      this.syncHand(this.latestProps, this.reduceMotion);
+    }
+    if (interactive !== this.hoveredInteractive) {
+      this.hoveredInteractive = interactive;
+    }
+    this.canvas.style.cursor = interactive ? 'pointer' : 'default';
+  };
+
+  private readonly onPointerUp = (e: PointerEvent): void => {
+    if (!this.dragTileId) return;
+    const tileId = this.dragTileId;
+    const wasDragging = this.isDragging;
+
+    if (wasDragging) {
+      try {
+        if (this.canvas.hasPointerCapture(e.pointerId)) {
+          this.canvas.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore if already released
+      }
+    }
+
+    this.dragTileId = null;
+    this.isDragging = false;
+    this.syncHand(this.latestProps, this.reduceMotion);
+
+    if (!wasDragging) {
+      const tile = this.latestProps.orderedHand.find(t => t.id === tileId);
+      if (tile) {
+        this.latestProps.onTileClick(tile);
+      }
+    }
+    this.canvas.style.cursor = this.hoveredHandId ? 'pointer' : 'default';
+  };
+
+  private readonly onPointerLeave = (): void => {
+    if (this.hoveredHandId !== null && !this.isDragging) {
+      this.hoveredHandId = null;
+      this.syncHand(this.latestProps, this.reduceMotion);
+      this.canvas.style.cursor = 'default';
+    }
+  };
+
+  private readonly tick = (nowMs: number): void => {
+    if (this.disposed) return;
+    const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
+    this.lastFrameMs = nowMs;
+    this.elapsedSec += dt;
+
+    const alpha = this.reduceMotion ? 1 : 1 - Math.exp(-16 * dt);
+    const pulse = 0.72 + Math.sin(this.elapsedSec * 4.2) * 0.28;
+    this.tileResources.rimClaimableMat.emissiveIntensity = 0.75 + pulse * 0.55;
+    this.tileResources.rimSwappableMat.emissiveIntensity = 0.65 + pulse * 0.4;
+
+    for (const entry of this.handEntries.values()) {
+      const grp = entry.handle.group;
+      grp.position.lerp(entry.targetPos, alpha);
+      grp.rotation.x += (entry.targetRotX - grp.rotation.x) * alpha;
+      grp.rotation.z += (entry.targetRotZ - grp.rotation.z) * alpha;
+    }
+
+    this.renderer.render(this.scene, this.camera);
+    this.rafId = requestAnimationFrame(this.tick);
+  };
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    cancelAnimationFrame(this.rafId);
+    this.resizeObserver.disconnect();
+
+    this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    this.canvas.removeEventListener('pointermove', this.onPointerMove);
+    this.canvas.removeEventListener('pointerup', this.onPointerUp);
+    this.canvas.removeEventListener('pointercancel', this.onPointerUp);
+    this.canvas.removeEventListener('pointerleave', this.onPointerLeave);
+
+    for (const entry of this.handEntries.values()) {
+      entry.handle.dispose();
+    }
+    this.handEntries.clear();
+
+    for (const entry of this.staticEntries.values()) {
+      entry.handle.dispose();
+    }
+    this.staticEntries.clear();
+
+    this.currentEnvHandle?.dispose();
+    this.currentRackHandle?.dispose();
+    this.tileResources.dispose();
+    this.envRT.dispose();
+    this.pmrem.dispose();
+    this.renderer.dispose();
+  }
+}

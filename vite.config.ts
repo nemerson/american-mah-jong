@@ -13,4 +13,15 @@ export default defineConfig({
   test: {
     exclude: ['**/node_modules/**', '**/dist/**', '**/dist-electron/**', '**/release-builds/**'],
   },
+  build: {
+    chunkSizeWarningLimit: 650,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ['three'],
+          vendor: ['react', 'react-dom', 'framer-motion', 'socket.io-client'],
+        },
+      },
+    },
+  },
 })

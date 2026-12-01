@@ -285,3 +285,17 @@ Room registry with join codes, `Lobby.tsx` create/join UI, `StartResult` union,
   so the action row doesn't reflow during the call window.
 - Global `:focus-visible` gold ring for keyboard navigation.
 - `prefers-reduced-motion` media query suppresses all animations.
+
+### Real Three.js 3D Tabletop & Tile Rebuild ✅
+- Built `src/scene3d/` (`tileFaceTextures.ts`, `tileGeometry.ts`, `buildTableEnvironment.ts`,
+  `buildTileRack.ts`, `TableSceneController.ts`) and lazy-loaded `<ThreeTableCanvas />`
+  with code-split Vite chunks (`three`, `vendor`) for desktop viewports (`!isNarrow && WebGL`).
+- Upgraded desktop Mah Jongg tiles to extruded two-layer 3D beveled porcelain +
+  translucent Lucite/lacquer bodies (`MeshPhysicalMaterial` + `RoomEnvironment` PMREM
+  reflections), sculpted 3D racks (coral Lucite + brass rod/finials, mint Lucite,
+  carved honey-oak, mahogany), physical 3D standing opponent walls, 3D center discard
+  trays (10-lobe scalloped ceramic dish, white-trim + milled Dealer coin, mitered oak),
+  and real top-left sunlight shadow casting.
+- Fixed the CSS `--tile-h` root-inheritance square-tile bug in `Tile.css` and
+  `PlayerHand.css` so mobile (`<= 639px`), reference overlays, and 2D fallback tiles
+  keep a strict `3:4` vertical Mah Jongg ratio.

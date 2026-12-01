@@ -1954,3 +1954,103 @@
     [data-mat='palm-springs'] .east-long { display: none; }
     [data-mat='palm-springs'] .east-short { display: inline; }
 }
+
+/* ===== Full-bleed WebGL 3D Tabletop & Floating HUD Harmonization ===== */
+.three-stage-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: auto;
+}
+
+.three-table-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+}
+
+.three-opponent-hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+}
+
+.three-opponent-hud .opponent-seat.is-hud-only {
+    position: absolute;
+    background: transparent;
+}
+
+.three-opponent-hud .seat-across.is-hud-only {
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.three-opponent-hud .seat-left.is-hud-only {
+    left: 14px;
+    top: 48%;
+    transform: translateY(-50%);
+}
+
+.three-opponent-hud .seat-right.is-hud-only {
+    right: 14px;
+    top: 48%;
+    transform: translateY(-50%);
+}
+
+.three-callout-anchor {
+    position: fixed;
+    top: 24%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    pointer-events: none;
+}
+
+.game-board.has-3d-scene {
+    background: transparent;
+    pointer-events: none;
+}
+
+.game-board.has-3d-scene .table-top-hud {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 20;
+    pointer-events: none;
+}
+
+.game-board.has-3d-scene .reference-btn {
+    position: fixed;
+    top: 38px;
+    right: 16px;
+    z-index: 22;
+    pointer-events: auto;
+}
+
+.game-board.has-3d-scene .human-player-area {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: clamp(138px, 20.5dvh, 198px);
+    z-index: 16;
+    pointer-events: none;
+    background: transparent;
+    box-shadow: none;
+    padding: 0 12px;
+}
+
+.game-board.has-3d-scene .human-player-area .pinned-target-bar,
+.game-board.has-3d-scene .human-player-area .tile-count,
+.game-board.has-3d-scene .human-player-area .player-actions,
+.game-board.has-3d-scene .reference-overlay,
+.game-board.has-3d-scene .end-overlay {
+    pointer-events: auto;
+}
+
+.game-board.has-3d-scene .reference-overlay {
+    bottom: clamp(150px, 22dvh, 212px);
+    backdrop-filter: none;
+}

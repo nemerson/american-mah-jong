@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { CardId, Player, Tile } from '../types/mahjong';
 import type { GameTransport, PlayerView, PlayerSeatView } from '../net/types';
@@ -8,13 +8,41 @@ import { checkMahJong, getTileKey } from '../engine/rules';
 import { canCallDiscard, exposureKey, isValidExposure, resolveCallTiles } from '../engine/calls';
 import { BLIND_PASS_PHASES } from '../engine/charleston';
 import { soundEngine } from '../audio/soundEngine';
-import { useMatId, useUiSkin } from '../theme/TileStyleContext';
+import { useMatId, useTileSetId, useUiSkin } from '../theme/TileStyleContext';
 import type { UiSkinId } from '../theme/themes';
 import { ChinoiserieDiscardDish, DealerCoin, MatDecorationLayer, OpponentAvatar } from './EnvironmentArt';
 import { PlayerHand } from './PlayerHand';
 import { MahJongTile } from './Tile';
 import { WinningHandsReference } from './WinningHandsReference';
 import './GameBoard.css';
+
+const LazyThreeTableCanvas = lazy(() =>
+    import('./ThreeTableCanvas').then(mod => ({ default: mod.ThreeTableCanvas })),
+);
+
+const NARROW_QUERY = '(max-width: 639px)';
+
+function subscribeNarrow(cb: () => void): () => void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+    const mq = window.matchMedia(NARROW_QUERY);
+    mq.addEventListener('change', cb);
+    return () => mq.removeEventListener('change', cb);
+}
+
+const getIsNarrow = (): boolean =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia(NARROW_QUERY).matches
+        : false;
+
+function detectWebGLSupport(): boolean {
+    if (typeof document === 'undefined') return false;
+    try {
+        const canvas = document.createElement('canvas');
+        return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+    } catch {
+        return false;
+    }
+}
 
 const formatScore = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
 const scoreClass = (n: number): string => (n > 0 ? ' is-pos' : n < 0 ? ' is-neg' : '');
@@ -103,8 +131,9 @@ const OpponentSeat: React.FC<{
     isEast: boolean;
     score: number;
     swappableExposureIndices?: Set<number>;
-}> = ({ seat, position, skin, isActive, isEast, score, swappableExposureIndices }) => (
-    <div className={`opponent-seat seat-${position}${isActive ? ' is-active-seat' : ''}`}>
+    hudOnly?: boolean;
+}> = ({ seat, position, skin, isActive, isEast, score, swappableExposureIndices, hudOnly = false }) => (
+    <div className={`opponent-seat seat-${position}${isActive ? ' is-active-seat' : ''}${hudOnly ? ' is-hud-only' : ''}`}>
         <div className="opponent-header">
             <OpponentAvatar skin={skin} position={position} name={seat.name} />
             <div className="opponent-meta">
@@ -123,12 +152,16 @@ const OpponentSeat: React.FC<{
                 </div>
             </div>
         </div>
-        <div className="opponent-rack" role="img" aria-label={`${seat.handCount} face-down tiles`}>
-            {Array.from({ length: seat.handCount }).map((_, i) => (
-                <div key={i} className="mini-tile-back" />
-            ))}
-        </div>
-        <ExposureDisplay exposures={seat.exposures} swappableExposureIndices={swappableExposureIndices} />
+        {!hudOnly && (
+            <>
+                <div className="opponent-rack" role="img" aria-label={`${seat.handCount} face-down tiles`}>
+                    {Array.from({ length: seat.handCount }).map((_, i) => (
+                        <div key={i} className="mini-tile-back" />
+                    ))}
+                </div>
+                <ExposureDisplay exposures={seat.exposures} swappableExposureIndices={swappableExposureIndices} />
+            </>
+        )}
     </div>
 );
 
@@ -175,6 +208,10 @@ interface GameBoardProps {
 export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => {
     const uiSkin = useUiSkin();
     const matId = useMatId();
+    const tileSetId = useTileSetId();
+    const isNarrow = useSyncExternalStore(subscribeNarrow, getIsNarrow, () => false);
+    const [webglFailed, setWebglFailed] = useState<boolean>(() => !detectWebGLSupport());
+    const use3dScene = !isNarrow && !webglFailed;
     // One stable transport for this board's lifetime (lazy init runs once). A
     // provided transport (multiplayer) is reused; otherwise we run locally.
     const [transport] = useState<GameTransport>(() => injected ?? createLocalTransport(readSavedCardId()));
@@ -585,6 +622,29 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         if (isPaused) transport.setPaused?.(false);
     };
 
+    const handleSwapExposedJokerSlot = (ownerIndex: number, exposureIndex: number) => {
+        if (!canSwapJokerNow) return;
+        const targetJoker = findExposedJokersInView(view).find(
+            j => j.ownerIndex === ownerIndex && j.exposureIndex === exposureIndex,
+        );
+        if (!targetJoker) return;
+        const naturalTile =
+            selectedTile && selectedTile.type !== 'joker' && getTileKey(selectedTile) === targetJoker.key
+                ? selectedTile
+                : myHand.find(t => t.type !== 'joker' && getTileKey(t) === targetJoker.key);
+        if (!naturalTile) return;
+        transport.send({
+            type: 'jokerSwap',
+            handTileId: naturalTile.id,
+            ownerIndex,
+            exposureIndex,
+        });
+        setSelectedTileIds([]);
+        setStatusMessage('Swapped your tile for an exposed joker!');
+        setTimeout(() => setStatusMessage(null), 3000);
+        if (isPaused) transport.setPaused?.(false);
+    };
+
     const handleCallMahJong = () => {
         let totalTiles = humanPlayer.hand.length;
         for (const exp of humanPlayer.exposures) totalTiles += exp.length;
@@ -724,10 +784,86 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const winner = view.winner;
     const winnerPlayer = winner ? view.seats[winner.playerIndex] : null;
 
+    const canClaimDiscardIn3d =
+        view.phase === 'call' && (canHumanWinOnDiscard || canHumanCall);
+
     return (
-        <div className={`game-board${isPaused ? ' is-paused' : ''}`}>
-            {/* Layer 1: Tilted 3D perspective tabletop mat, standing opponent walls, & discard arena */}
-            <div className="table-perspective-stage">
+        <div className={`game-board${isPaused ? ' is-paused' : ''}${use3dScene ? ' has-3d-scene' : ''}`}>
+            {use3dScene ? (
+                <>
+                    <div className="three-stage-layer">
+                        <Suspense fallback={null}>
+                            <LazyThreeTableCanvas
+                                view={view}
+                                orderedHand={orderedHand}
+                                selectedTileIds={selectedTileIds}
+                                lastDrawnTileId={lastDrawnTileId}
+                                swappableJokersByOwner={swappableJokersByOwner}
+                                canClaimDiscard={canClaimDiscardIn3d}
+                                tileSetId={tileSetId}
+                                matId={matId}
+                                uiSkin={uiSkin}
+                                onTileClick={handleTileClick}
+                                onReorder={handleReorder}
+                                onClaimLatestDiscard={canHumanWinOnDiscard ? handleCallMahJong : handleCall}
+                                onSwapExposedJoker={handleSwapExposedJokerSlot}
+                                onContextFailed={() => setWebglFailed(true)}
+                            />
+                        </Suspense>
+                    </div>
+                    <div className="three-opponent-hud">
+                        <OpponentSeat
+                            seat={acrossSeat}
+                            position="across"
+                            skin={uiSkin}
+                            isActive={isAcrossActive}
+                            isEast={view.eastPlayerIndex === (view.mySeat + 2) % 4}
+                            score={view.scores[(view.mySeat + 2) % 4] ?? 0}
+                            swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 2) % 4)}
+                            hudOnly
+                        />
+                        <OpponentSeat
+                            seat={leftSeat}
+                            position="left"
+                            skin={uiSkin}
+                            isActive={isLeftActive}
+                            isEast={view.eastPlayerIndex === (view.mySeat + 3) % 4}
+                            score={view.scores[(view.mySeat + 3) % 4] ?? 0}
+                            swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 3) % 4)}
+                            hudOnly
+                        />
+                        <OpponentSeat
+                            seat={rightSeat}
+                            position="right"
+                            skin={uiSkin}
+                            isActive={isRightActive}
+                            isEast={view.eastPlayerIndex === (view.mySeat + 1) % 4}
+                            score={view.scores[(view.mySeat + 1) % 4] ?? 0}
+                            swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 1) % 4)}
+                            hudOnly
+                        />
+                    </div>
+                    <div className="three-callout-anchor">
+                        <AnimatePresence>
+                            {tableCallout && (
+                                <motion.div
+                                    key={tableCallout.id}
+                                    className={`table-callout tone-${tableCallout.tone ?? 'gold'}`}
+                                    role="status"
+                                    initial={{ opacity: 0, y: 8, scale: 0.92 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: -6, scale: 0.95 }}
+                                    transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+                                >
+                                    {tableCallout.text}
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+                </>
+            ) : (
+                /* Layer 1: Tilted 3D perspective tabletop mat, standing opponent walls, & discard arena (2D/Mobile fallback) */
+                <div className="table-perspective-stage">
                 <div className="table-mat-surface">
                     <MatDecorationLayer matId={matId} />
                     <div className="table-mat-grid">
@@ -813,6 +949,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                     <div className="table-mat-thickness" aria-hidden="true" />
                 </div>
             </div>
+            )}
 
             {/* Layer 2: Upright un-tilted HUD, overlays, & foreground player rack/controls */}
             <div className="table-top-hud">
@@ -996,10 +1133,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
             {/* Bottom Area: Human Player */}
             <div className={`human-player-area${isMyActiveTurn ? ' is-active-seat' : ''}`}>
-                <ExposureDisplay
-                    exposures={humanPlayer.exposures}
-                    swappableExposureIndices={swappableJokersByOwner.get(view.mySeat)}
-                />
+                {!use3dScene && (
+                    <ExposureDisplay
+                        exposures={humanPlayer.exposures}
+                        swappableExposureIndices={swappableJokersByOwner.get(view.mySeat)}
+                    />
+                )}
                 {pinnedTargetHand && (
                     <button
                         type="button"
@@ -1140,13 +1279,15 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                         </>
                     )}
                 </div>
-                <PlayerHand
-                    hand={orderedHand}
-                    onTileClick={handleTileClick}
-                    selectedTileIds={selectedTileIds}
-                    highlightedTileId={lastDrawnTileId}
-                    onReorder={handleReorder}
-                />
+                {!use3dScene && (
+                    <PlayerHand
+                        hand={orderedHand}
+                        onTileClick={handleTileClick}
+                        selectedTileIds={selectedTileIds}
+                        highlightedTileId={lastDrawnTileId}
+                        onReorder={handleReorder}
+                    />
+                )}
             </div>
         </div>
     );

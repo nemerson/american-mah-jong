@@ -8,6 +8,10 @@ export const TileStyleContext = createContext<TileArtStyle>('chinoiserie');
 
 export const useTileStyle = (): TileArtStyle => useContext(TileStyleContext);
 
+export const TileSetIdContext = createContext<string>('chinoiserie');
+
+export const useTileSetId = (): string => useContext(TileSetIdContext);
+
 export const EnvironmentContext = createContext<EnvironmentId | 'custom'>('chinoiserie');
 
 export const useEnvironment = (): EnvironmentId | 'custom' => useContext(EnvironmentContext);

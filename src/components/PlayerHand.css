@@ -65,9 +65,9 @@
     box-shadow: none;
     border-radius: 0;
     padding:
-        calc(var(--tile-h) * 0.11)
+        calc(var(--tile-w) * 0.146)
         clamp(42px, calc(var(--tile-w) * 1.28), 108px)
-        calc(var(--tile-h) * 0.28);
+        calc(var(--tile-w) * 0.373);
     margin: 2px auto 0;
 }
 
