@@ -244,6 +244,60 @@ describe('GameSession call window', () => {
         expect(session.getState().currentPlayerIndex).toBe(0);
         session.dispose();
     });
+
+    it('opens a 7s call window on every opponent discard even when uncallable, and supports setPaused intents', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(0);
+        const session = new GameSession();
+        playToDiscard(session);
+
+        // Give seat 0 tiles that cannot match 9 Dots (1-8 craks/bams, 0 jokers, 0 dots).
+        const state = session.getState();
+        state.players[0].hand = [1, 2, 3, 4, 5, 6, 7, 8].map(v => ({
+            type: 'suit' as const,
+            suit: 'bams' as const,
+            value: v as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8,
+            id: `u-b-${v}`,
+        }));
+        while (state.players[0].hand.length < 14) {
+            const n = state.players[0].hand.length - 7;
+            state.players[0].hand.push({
+                type: 'suit',
+                suit: 'craks',
+                value: n as 1 | 2 | 3 | 4 | 5 | 6,
+                id: `u-c-${n}`,
+            });
+        }
+
+        // Human discards first to move to seat 1.
+        session.applyIntent(0, { type: 'discard', tileId: 'u-b-1' });
+        if (session.getState().phase === 'draw') vi.advanceTimersByTime(600);
+        expect(session.getState().phase).toBe('discard');
+        const botIdx = session.getState().currentPlayerIndex;
+        expect(botIdx).not.toBe(0);
+
+        // Bot throws 9 Dots (totally uncallable by seat 0).
+        session.getState().players[botIdx].hand = [{ type: 'suit', suit: 'dots', value: 9, id: 'bot-9d' }];
+        vi.advanceTimersByTime(1000);
+
+        // Still gets the full 7000ms call window so the human can inspect/hold/pass.
+        expect(session.getState().phase).toBe('call');
+        expect(session.getCallWindowRemainingMs()).toBe(7000);
+
+        // Human pauses via intent (same path used over Socket.IO by browser clients).
+        session.applyIntent(0, { type: 'setPaused', paused: true });
+        expect(session.isPaused()).toBe(true);
+        expect(session.getPausedBySeat()).toBe(0);
+        vi.advanceTimersByTime(20000);
+        expect(session.getState().phase).toBe('call');
+        expect(session.getCallWindowRemainingMs()).toBe(7000);
+
+        // Passing releases pause and advances immediately to the next seat's draw.
+        session.applyIntent(0, { type: 'passCall' });
+        expect(session.isPaused()).toBe(false);
+        expect(session.getState().phase).toBe('draw');
+        session.dispose();
+    });
 });
 
 describe('GameSession newGame guard', () => {

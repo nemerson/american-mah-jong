@@ -78,19 +78,20 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
 ## Completed (for reference)
 
 ### Pause & call-window timing fix ✅ (2026-12-01)
-- **7-second human call decision timer & `✋ Hold (7s)` (`src/net/gameSession.ts`, `src/engine/calls.ts`, `src/components/GameBoard.tsx`)** —
-  set `HUMAN_CALL_WINDOW_MS` to `7000` ms (`2000` ms when only bots can act) and added
-  `canCallDiscard` so humans holding 2+ jokers, matching naturals, or Mahjong wins always
-  receive the full 7-second decision window. Enabled 2-joker one-click calling (`Call Pung (2 Jokers)`),
-  cleared stale tile selections on new call windows, made the latest discard directly clickable,
-  auto-scrolled the discard tray, surfaced closer-seat priority feedback if a bot wins a
-  contested call, and placed a prominent `✋ Hold (Xs)` / `▶ Release Hold` (`H`/`P`) button
-  right beside `Call Discard` and `Pass`.
-- **Reliable Pause/Resume & `H`/`P` shortcut (`src/engine/gameClock.ts`, `src/net/gameSession.ts`, `src/components/GameBoard.tsx`)** —
+- **Unified 7-second call window & server-synced `✋ Hold (7s)` (`src/net/gameSession.ts`, `src/net/remoteTransport.ts`, `server/room.ts`, `src/components/GameBoard.tsx`)** —
+  `RemoteTransport` and `LocalTransport` now share identical pause and call-timer behavior
+  via `{ type: 'setPaused'; paused: boolean }` intents and `PlayerView.paused` / `pausedBySeat`:
+  every opponent discard opens a full `7000` ms decision window (`HUMAN_CALL_WINDOW_MS`)
+  with a live **`✋ Hold (Xs)` / `▶ Release Hold`** (`H`/`P`) button, and holding freezes
+  both the local Electron and remote server clock cleanly until released or resolved.
+- **2-joker calling & discard tray UX (`src/engine/calls.ts`, `src/components/GameBoard.tsx`)** —
+  added `canCallDiscard`, enabled 2-joker one-click calling (`Call Pung (2 Jokers)`), cleared
+  stale tile selections on new call windows, made the latest discard directly clickable,
+  auto-scrolled the discard tray, and surfaced closer-seat priority feedback if a bot wins
+  a contested call.
+- **Reliable Pause/Resume (`src/engine/gameClock.ts`, `src/net/gameSession.ts`)** —
   `GameClock.stop()` snapshots remaining call-window time so resuming picks up from the
-  exact millisecond left; `GameSession.setPaused()` guards `resume()` and notifies listeners
-  immediately; `GameBoard` toggles Hold/Pause synchronously and freezes the countdown bar +
-  live seconds counter cleanly via `animation-play-state: paused`.
+  exact millisecond left, and active table progression automatically clears any active hold.
 
 ### Visual overhaul & animations ✅ (2026-12-01)
 - **Typography & Reference Card readability (`WinningHandsReference.tsx`, `WinningHandsReference.css`, `index.css`)** —

@@ -6,8 +6,8 @@ import type { GameTransport, Intent, LobbyRequest, LobbyState, PlayerView } from
 // the game starts, per-seat `view` snapshots. RemoteTransport implements the
 // in-game GameTransport; RemoteConnection wraps the same socket to also drive
 // the lobby, so the App can move from waiting room to board without
-// reconnecting. There is deliberately no setPaused: a shared server clock can't
-// be frozen by one client.
+// reconnecting. Pause/Hold (`setPaused`) forwards to the server's GameSession
+// so browser/server play matches local desktop play identically.
 
 export class RemoteTransport implements GameTransport {
     private socket: Socket;
@@ -30,6 +30,10 @@ export class RemoteTransport implements GameTransport {
 
     send(intent: Intent): void {
         this.socket.emit('intent', intent);
+    }
+
+    setPaused(paused: boolean): void {
+        this.send({ type: 'setPaused', paused });
     }
 
     dispose(): void {

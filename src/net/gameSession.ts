@@ -4,7 +4,6 @@ import { DEFAULT_CARD_ID, getCardById } from '../engine/cardData';
 import { createGameClock, type GameClock } from '../engine/gameClock';
 import { initializeGame, discardTile, advanceTurn, type InitOptions } from '../engine/game';
 import {
-    canCallDiscard,
     exchangeJoker,
     resolveClaims,
     decideBotClaim,
@@ -38,9 +37,9 @@ import { decideBotCharlestonPass, decideBotCourtesyCount } from '../engine/bot';
 
 const DEFAULT_NAMES = ['You', 'Bot 1', 'Bot 2', 'Bot 3'];
 
-// Call-window timing. A human who can use the discard gets a 7-second window
-// to study the table or call/pass; when only bots could act we move on quickly
-// so nobody sits through a countdown for an uncallable discard.
+// Call-window timing. Any time a human can respond to an opponent's discard,
+// they get a full 7-second window to decide or press Hold/Pause; when only bots
+// can respond we resolve quickly.
 const HUMAN_CALL_WINDOW_MS = 7000;
 const BOT_ONLY_CALL_WINDOW_MS = 2000;
 
@@ -60,6 +59,7 @@ export class GameSession {
     // Per-seat bot flags, derived once from init (defaults to "seat 0 human").
     private readonly isBot: boolean[];
     private paused = false;
+    private pausedBySeat: number | undefined;
 
     // Ephemeral collection state, valid only within the current window. Both
     // are keyed by seat and reset whenever a new window opens.
@@ -105,9 +105,19 @@ export class GameSession {
         return () => { this.listeners.delete(cb); };
     }
 
-    setPaused(paused: boolean): void {
-        if (this.paused === paused) return;
+    isPaused(): boolean {
+        return this.paused;
+    }
+
+    getPausedBySeat(): number | undefined {
+        return this.paused ? this.pausedBySeat : undefined;
+    }
+
+    setPaused(paused: boolean, bySeat?: number): void {
+        if (paused && this.state.phase === 'end') return;
+        if (this.paused === paused && (!paused || this.pausedBySeat === bySeat)) return;
         this.paused = paused;
+        this.pausedBySeat = paused ? bySeat : undefined;
         if (paused) this.clock.stop();
         else this.clock.start();
         this.notify();
@@ -139,6 +149,7 @@ export class GameSession {
         switch (intent.type) {
             case 'discard': {
                 if (state.phase !== 'discard' || state.currentPlayerIndex !== seat) return;
+                this.resumeBeforeCommit();
                 this.commit(discardTile(state, seat, intent.tileId));
                 return;
             }
@@ -170,7 +181,14 @@ export class GameSession {
                     return;
                 }
                 const next = this.tryMahJong(state, seat);
-                if (next) this.commit(next);
+                if (next) {
+                    this.resumeBeforeCommit();
+                    this.commit(next);
+                }
+                return;
+            }
+            case 'setPaused': {
+                this.setPaused(intent.paused, seat);
                 return;
             }
             case 'newGame': {
@@ -184,6 +202,15 @@ export class GameSession {
                 return;
             }
         }
+    }
+
+    // Clear any active pause and restart the clock BEFORE `commit()` so the next
+    // transition schedules timers cleanly and `notify()` observes `paused: false`.
+    private resumeBeforeCommit(): void {
+        if (!this.paused) return;
+        this.paused = false;
+        this.pausedBySeat = undefined;
+        this.clock.start();
     }
 
     private nextHand(): void {
@@ -200,6 +227,7 @@ export class GameSession {
             scores,
         });
         this.paused = false;
+        this.pausedBySeat = undefined;
         this.clock.start();
         this.syncWindow();
         this.notify();
@@ -209,6 +237,7 @@ export class GameSession {
         this.windowKey = '';
         this.state = initializeGame(this.names, { ...this.init, cardId: this.cardId });
         this.paused = false;
+        this.pausedBySeat = undefined;
         this.clock.start();
         this.syncWindow();
         this.notify();
@@ -232,13 +261,9 @@ export class GameSession {
     private callWindowMs(): number {
         const state = this.state;
         if (state.phase !== 'call' || state.discards.length === 0) return BOT_ONLY_CALL_WINDOW_MS;
-        const discard = state.discards[state.discards.length - 1];
-        const card = getCardById(state.cardId).sections;
-        const anyHumanCanUse = state.players.some((p, seat) =>
-            !this.isBot[seat]
-            && seat !== state.currentPlayerIndex
-            && (canCallDiscard(p, discard) || checkMahJong(p, discard, card) !== null));
-        return anyHumanCanUse ? HUMAN_CALL_WINDOW_MS : BOT_ONLY_CALL_WINDOW_MS;
+        const anyHumanCanRespond = state.players.some((_, seat) =>
+            !this.isBot[seat] && seat !== state.currentPlayerIndex);
+        return anyHumanCanRespond ? HUMAN_CALL_WINDOW_MS : BOT_ONLY_CALL_WINDOW_MS;
     }
 
     private registerClaim(claim: Claim): void {
@@ -247,7 +272,14 @@ export class GameSession {
         this.claims.set(claim.seat, claim);
         // Resolve early once every seat that could act has responded, so a
         // contested call doesn't always wait out the full window.
-        if (this.allClaimsIn()) this.resolveCallWindow();
+        if (this.allClaimsIn()) {
+            this.resumeBeforeCommit();
+            this.resolveCallWindow();
+            return;
+        }
+        if (this.paused && this.pausedBySeat === claim.seat) {
+            this.setPaused(false);
+        }
     }
 
     private allClaimsIn(): boolean {
@@ -273,6 +305,7 @@ export class GameSession {
         if (state.phase !== 'charleston' || state.charlestonPhase !== 'secondLeft') return;
         if (this.isBot[seat]) return; // bots never stop the Charleston
         // A stop is a table decision: skip straight to the courtesy pass.
+        this.resumeBeforeCommit();
         this.commit(stopCharleston(state));
     }
 
@@ -318,6 +351,7 @@ export class GameSession {
         }
 
         const passes = Array.from(this.charlestonPasses.values());
+        this.resumeBeforeCommit();
         this.commit(executeCharlestonPasses(state, phase, passes));
     }
 

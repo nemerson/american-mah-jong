@@ -48,7 +48,7 @@ export class LocalTransport implements GameTransport {
     }
 
     setPaused(paused: boolean): void {
-        this.session.setPaused(paused);
+        this.session.setPaused(paused, HUMAN_SEAT);
     }
 
     setCard(cardId: CardId): void {
@@ -63,7 +63,13 @@ export class LocalTransport implements GameTransport {
     }
 
     private currentView(): PlayerView {
-        return viewFor(this.session.getState(), HUMAN_SEAT, this.session.getCallWindowRemainingMs());
+        return viewFor(
+            this.session.getState(),
+            HUMAN_SEAT,
+            this.session.getCallWindowRemainingMs(),
+            this.session.isPaused(),
+            this.session.getPausedBySeat(),
+        );
     }
 
     private emit(): void {

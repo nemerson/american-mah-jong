@@ -12,7 +12,13 @@ import type { PlayerView, PlayerSeatView } from './types';
  * GameClock); pass it through so the view can drive the Call-button ring. It is
  * only meaningful during the `call` phase and is omitted otherwise.
  */
-export function viewFor(state: GameState, seat: number, callWindowMs?: number): PlayerView {
+export function viewFor(
+    state: GameState,
+    seat: number,
+    callWindowMs?: number,
+    paused = false,
+    pausedBySeat?: number,
+): PlayerView {
     // At showdown the game is over, so every hand is revealed (the end overlay
     // shows the winner's full hand, which may be an opponent's).
     const revealAll = state.phase === 'end';
@@ -39,6 +45,8 @@ export function viewFor(state: GameState, seat: number, callWindowMs?: number): 
         phase: state.phase,
         charlestonPhase: state.charlestonPhase,
         winner: state.winner,
+        paused,
+        pausedBySeat: paused ? pausedBySeat : undefined,
         callWindowMs: state.phase === 'call' ? callWindowMs : undefined,
     };
 }

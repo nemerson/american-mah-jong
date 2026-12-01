@@ -195,7 +195,13 @@ export class GameRoom {
         const seat = this.seatOf(socket);
         if (seat === -1) return;
         if (this.started && this.session) {
-            socket.emit('view', viewFor(this.session.getState(), seat, this.session.getCallWindowRemainingMs()));
+            socket.emit('view', viewFor(
+                this.session.getState(),
+                seat,
+                this.session.getCallWindowRemainingMs(),
+                this.session.isPaused(),
+                this.session.getPausedBySeat(),
+            ));
         } else {
             socket.emit('lobby', this.lobbyStateFor(seat));
         }
@@ -211,8 +217,10 @@ export class GameRoom {
         if (!this.session) return;
         const state = this.session.getState();
         const callWindowMs = this.session.getCallWindowRemainingMs();
+        const paused = this.session.isPaused();
+        const pausedBySeat = this.session.getPausedBySeat();
         for (const s of this.seats) {
-            if (s.socket) s.socket.emit('view', viewFor(state, this.seatOf(s.socket), callWindowMs));
+            if (s.socket) s.socket.emit('view', viewFor(state, this.seatOf(s.socket), callWindowMs, paused, pausedBySeat));
         }
     }
 

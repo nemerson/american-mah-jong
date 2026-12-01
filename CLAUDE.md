@@ -218,11 +218,12 @@ parity; `soap` is the white dragon used as zero; dragons map to suits
   unseen from the incoming stack. Bots always pass 3 of their own and never blind-pass.
 - Calling: discard + 2 matching naturals minimum (or 1 natural + 1 joker for default
   one-click calling; players may also call with 2 jokers directly or select 2–4 matching
-  naturals/jokers in hand to explicitly call a Pung, Kong, or Quint); when a human can call
-  (including 2+ jokers or Mahjong on discard), the call window lasts 7s (`HUMAN_CALL_WINDOW_MS`)
-  with a live `✋ Hold (7s)` / `▶ Release Hold` toggle (`H`/`P`), otherwise 2.0s
-  (`BOT_ONLY_CALL_WINDOW_MS`) for bot-only resolution. Pausing (`GameClock.stop()`)
-  snapshots the remaining call-window time cleanly and resumes from where it left off.
+  naturals/jokers in hand to explicitly call a Pung, Kong, or Quint); whenever any human
+  seat can respond to an opponent's discard, the call window lasts 7s (`HUMAN_CALL_WINDOW_MS`,
+  otherwise 2.0s `BOT_ONLY_CALL_WINDOW_MS` for bot-only tables) with a live `✋ Hold (7s)` /
+  `▶ Release Hold` toggle (`H`/`P`) supported identically in both `LocalTransport` and
+  `RemoteTransport` via the `setPaused` intent. Pausing (`GameClock.stop()`) snapshots the
+  remaining call-window time cleanly and resumes from where it left off.
 - Mahjong on a discard beats exposure calls; you can't claim your own discard.
 - All flowers are interchangeable; wall exhaustion = wall game (no winner).
 

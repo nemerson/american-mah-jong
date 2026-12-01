@@ -39,6 +39,12 @@ export interface PlayerView {
     charlestonPhase?: GameCharlestonPhase;
     winner?: WinInfo;
     /**
+     * Whether the game clock is currently paused/held on the authority, plus
+     * the seat index that initiated the hold (if known).
+     */
+    paused: boolean;
+    pausedBySeat?: number;
+    /**
      * Remaining time (ms) on the current call-window countdown, present only
      * during the `call` phase while the window is live. Drives a depleting
      * ring/bar on the Call button. The authority (GameSession's GameClock) owns
@@ -61,6 +67,7 @@ export type Intent =
     | { type: 'charlestonPass'; tileIds: string[] }
     | { type: 'stopCharleston' }
     | { type: 'callMahJong' }
+    | { type: 'setPaused'; paused: boolean }
     | { type: 'newGame' }
     | { type: 'resetSession' };
 
@@ -129,9 +136,8 @@ export interface GameTransport {
     send(intent: Intent): void;
     dispose(): void;
     /**
-     * Freeze/unfreeze the game clock. Only meaningful for an in-process
-     * authority (single-player); a shared multiplayer clock can't be paused,
-     * so RemoteTransport omits this.
+     * Freeze/unfreeze the authoritative game clock (supported in both
+     * single-player `LocalTransport` and multiplayer `RemoteTransport`).
      */
     setPaused?(paused: boolean): void;
     /**

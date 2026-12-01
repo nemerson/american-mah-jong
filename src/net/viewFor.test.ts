@@ -40,4 +40,15 @@ describe('viewFor callWindowMs', () => {
         expect(view.scores).toEqual([150, -50, -50, -50]);
         expect(view.lastHandDelta).toEqual([150, -50, -50, -50]);
     });
+
+    it('surfaces paused state and pausedBySeat only while paused', () => {
+        const base = initializeGame(['You', 'B1', 'B2', 'B3']);
+        const pausedView = viewFor(base, 0, undefined, true, 0);
+        expect(pausedView.paused).toBe(true);
+        expect(pausedView.pausedBySeat).toBe(0);
+
+        const resumedView = viewFor(base, 0, undefined, false, 0);
+        expect(resumedView.paused).toBe(false);
+        expect(resumedView.pausedBySeat).toBeUndefined();
+    });
 });

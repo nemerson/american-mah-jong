@@ -166,7 +166,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const [view, setView] = useState<PlayerView | null>(null);
     const [selectedTileIds, setSelectedTileIds] = useState<string[]>([]);
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
-    const [isPaused, setIsPaused] = useState(false);
     const [handOrder, setHandOrder] = useState<string[]>([]);
     const [showCard, setShowCard] = useState(false);
     const [targetKey, setTargetKey] = useState<string | null>(() => readSavedTargetKey());
@@ -202,15 +201,17 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
             subPrevViewRef.current = nextView;
 
             // Latch initial call-window duration and clear any leftover tile selection
-            // whenever a fresh discard call window opens.
+            // whenever a fresh discard call window opens; also sync remaining ms
+            // whenever the authority sends an updated snapshot (e.g. hold/release).
             if (nextView.phase === 'call') {
                 if (!prev || prev.phase !== 'call' || prev.discards.length !== nextView.discards.length) {
-                    const ms = nextView.callWindowMs ?? null;
-                    setCallBarDurationMs(ms);
-                    setCallCountdownSec(ms ? Math.ceil(ms / 1000) : null);
-                    callRemainingRef.current = ms ?? 0;
-                    callTickAtRef.current = Date.now();
+                    setCallBarDurationMs(nextView.callWindowMs ?? null);
                     setSelectedTileIds([]);
+                }
+                if (nextView.callWindowMs !== undefined) {
+                    callRemainingRef.current = nextView.callWindowMs;
+                    callTickAtRef.current = Date.now();
+                    setCallCountdownSec(Math.ceil(nextView.callWindowMs / 1000));
                 }
             } else {
                 setCallBarDurationMs(null);
@@ -295,17 +296,15 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     useEffect(() => () => transport.dispose(), [transport]);
 
-    const setPausedState = (next: boolean) => {
-        transport.setPaused?.(next);
-        setIsPaused(next);
-    };
+    const isPaused = view?.paused ?? false;
 
     const handleTogglePause = () => {
-        setPausedState(!isPaused);
+        if (!view || view.phase === 'end') return;
+        transport.setPaused?.(!isPaused);
     };
 
     useEffect(() => {
-        if (!transport.setPaused || view?.phase === 'end') return;
+        if (!transport.setPaused || !view || view.phase === 'end') return;
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.metaKey || e.ctrlKey || e.altKey) return;
             const k = e.key.toLowerCase();
@@ -315,15 +314,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                 return;
             }
             e.preventDefault();
-            setIsPaused(prev => {
-                const next = !prev;
-                transport.setPaused?.(next);
-                return next;
-            });
+            transport.setPaused?.(!isPaused);
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [transport, view?.phase]);
+    }, [transport, view, isPaused]);
 
     useEffect(() => {
         const prev = prevViewRef.current;
@@ -397,25 +392,16 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         return [...myHand].sort((a, b) => (pos.get(a.id) ?? Infinity) - (pos.get(b.id) ?? Infinity));
     }, [myHand, handOrder]);
 
-    const activeCard = view ? getCardById(view.cardId) : getCardById(DEFAULT_CARD_ID);
     const latestDiscard = view && view.discards.length > 0
         ? view.discards[view.discards.length - 1]
         : null;
-    const humanPlayerForCall = mySeatView ? seatAsPlayer(mySeatView) : null;
     const canInspectCall = Boolean(
         view
         && view.phase === 'call'
         && view.currentPlayerIndex !== view.mySeat
         && latestDiscard !== null,
     );
-    const canHumanActOnDiscard = Boolean(
-        canInspectCall
-        && humanPlayerForCall
-        && latestDiscard
-        && (canCallDiscard(humanPlayerForCall, latestDiscard)
-            || checkMahJong(humanPlayerForCall, latestDiscard, activeCard.sections) !== null),
-    );
-    const showCallCountdown = canHumanActOnDiscard && callBarDurationMs !== null && callBarDurationMs > 0;
+    const showCallCountdown = canInspectCall && callBarDurationMs !== null && callBarDurationMs > 0;
 
     // Live remaining-seconds counter for the `Hold (Xs)` button, frozen while held.
     useEffect(() => {
@@ -435,9 +421,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         return () => window.clearInterval(intervalId);
     }, [showCallCountdown, isPaused, discardCount]);
 
-    if (!view || !mySeatView || !humanPlayerForCall) return null;
+    if (!view || !mySeatView) return null;
 
-    const humanPlayer = humanPlayerForCall;
+    const activeCard = getCardById(view.cardId);
+    const humanPlayer = seatAsPlayer(mySeatView);
     const acrossSeat = view.seats[(view.mySeat + 2) % 4];
     const rightSeat = view.seats[(view.mySeat + 1) % 4];
     const leftSeat = view.seats[(view.mySeat + 3) % 4];
@@ -483,18 +470,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         }
     };
 
-    // Any action that advances the game also resumes a paused clock —
-    // otherwise play would silently stay frozen after the player moves on.
-    const resumeClock = () => {
-        if (isPaused) setPausedState(false);
-    };
-
     const handleDiscard = () => {
         if (selectedTileIds.length !== 1 || view.phase !== 'discard' || view.currentPlayerIndex !== view.mySeat) return;
         transport.send({ type: 'discard', tileId: selectedTileIds[0] });
         setSelectedTileIds([]);
         setLastDrawnTileId(null);
-        resumeClock();
     };
 
     // The human may call when someone else discarded and either their selected
@@ -515,7 +495,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         && latestDiscard !== null
         && canCallDiscard(humanPlayer, latestDiscard);
     const twoJokerFallback = (() => {
-        if (!canInspectCall || !latestDiscard || callTiles || !canHumanExposeBySelection || selectedTileIds.length > 0) {
+        if (!canInspectCall || !latestDiscard || callTiles || !canHumanExposeBySelection) {
             return null;
         }
         const jokers = myHand.filter(t => t.type === 'joker').slice(0, 2);
@@ -533,7 +513,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         transport.send({ type: 'call', handTileIds: effectiveCallTiles.map(t => t.id) });
         setSelectedTileIds([]);
         setStatusMessage(null);
-        resumeClock();
     };
 
     // Decline the discard: bots get their chance, then play moves on
@@ -541,7 +520,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         if (view.phase !== 'call') return;
         transport.send({ type: 'passCall' });
         setSelectedTileIds([]);
-        resumeClock();
     };
 
     // Joker exchange: on the human's turn before discarding, a selected
@@ -588,7 +566,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         setSelectedTileIds([]);
         setStatusMessage('Swapped your tile for an exposed joker!');
         setTimeout(() => setStatusMessage(null), 3000);
-        resumeClock();
+        if (isPaused) transport.setPaused?.(false);
     };
 
     const handleCallMahJong = () => {
@@ -625,7 +603,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
         transport.send({ type: 'charlestonPass', tileIds: selectedTileIds });
         setSelectedTileIds([]); // Clear selection after pass
-        resumeClock();
     };
 
     const handleStopCharleston = () => {
@@ -633,7 +610,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         setSelectedTileIds([]);
         setStatusMessage('Charleston stopped — courtesy pass next.');
         setTimeout(() => setStatusMessage(null), 3000);
-        resumeClock();
     };
 
     const getPassDirectionText = () => {
@@ -663,6 +639,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
             case 'call':
                 if (canHumanWinOnDiscard) return 'Mah Jong available! Call or Hold';
                 if (canHumanCall) return 'Call, Hold, or Pass this discard';
+                if (canInspectCall) return 'Decide to Hold or Pass this discard';
                 return 'Waiting for calls…';
             case 'end':
                 return 'Game over';
@@ -677,7 +654,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         setStatusMessage(null);
         setHandOrder([]);
         setLastDrawnTileId(null);
-        resumeClock();
     };
 
     const handleResetSession = () => {
@@ -686,7 +662,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         setStatusMessage(null);
         setHandOrder([]);
         setLastDrawnTileId(null);
-        resumeClock();
     };
 
     const handleSelectCard = (cardId: CardId) => {
@@ -698,7 +673,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         setLastDrawnTileId(null);
         setStatusMessage(`Switched to ${getCardById(cardId).name} — new hand dealt.`);
         setTimeout(() => setStatusMessage(null), 3000);
-        resumeClock();
     };
 
     const handleSelectTarget = (key: string) => {
@@ -782,9 +756,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                             exit={{ opacity: 0, y: -4 }}
                             transition={{ duration: 0.18 }}
                         >
-                            {view.phase === 'call'
-                                ? '✋ Discard held — take your time to Call, Pass, or Release Hold (H/P)'
-                                : 'Game paused — press Resume (H/P) to continue'}
+                            {view.pausedBySeat !== undefined && view.pausedBySeat !== view.mySeat
+                                ? `✋ Held by ${view.seats[view.pausedBySeat]?.name ?? 'Player'} — press Release Hold (H/P) to continue`
+                                : view.phase === 'call'
+                                    ? '✋ Discard held — take your time to Call, Pass, or Release Hold (H/P)'
+                                    : 'Game paused — press Resume (H/P) to continue'}
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -1068,7 +1044,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                     title={canHumanCall
                                         ? 'Click to call, or select 2–4 matching tiles/jokers first to choose a Pung, Kong, or Quint'
                                         : view.phase === 'call'
-                                            ? 'Select 2–4 matching tiles or jokers to call this discard'
+                                            ? 'Need 2+ matching tiles/jokers in hand to call this discard'
                                             : undefined}
                                 >
                                     {selectedCallTiles

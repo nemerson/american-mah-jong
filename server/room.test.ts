@@ -269,3 +269,34 @@ describe('GameRoom card selection', () => {
         expect(after[after.length - 1].cardId).toBe('high-stakes');
     });
 });
+
+describe('GameRoom setPaused intent', () => {
+    it('pauses and resumes the room session and broadcasts paused state to seated humans', () => {
+        const room = makeRoom();
+        const host = new FakeSocket();
+        const guest = new FakeSocket();
+        room.seatHuman(asSocket(host), 'Host');
+        room.seatHuman(asSocket(guest), 'Guest');
+        room.addBot(2);
+        room.addBot(3);
+        expect(room.start()).toEqual({ ok: true });
+
+        host.emitted.length = 0;
+        guest.emitted.length = 0;
+
+        room.applyIntent(asSocket(guest), { type: 'setPaused', paused: true });
+        const hostPaused = host.events('view') as PlayerView[];
+        const guestPaused = guest.events('view') as PlayerView[];
+        expect(hostPaused.at(-1)?.paused).toBe(true);
+        expect(hostPaused.at(-1)?.pausedBySeat).toBe(1);
+        expect(guestPaused.at(-1)?.paused).toBe(true);
+        expect(guestPaused.at(-1)?.pausedBySeat).toBe(1);
+
+        room.applyIntent(asSocket(host), { type: 'setPaused', paused: false });
+        const hostResumed = host.events('view') as PlayerView[];
+        const guestResumed = guest.events('view') as PlayerView[];
+        expect(hostResumed.at(-1)?.paused).toBe(false);
+        expect(hostResumed.at(-1)?.pausedBySeat).toBeUndefined();
+        expect(guestResumed.at(-1)?.paused).toBe(false);
+    });
+});
