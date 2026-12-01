@@ -59,15 +59,20 @@
 }
 
 [data-ui='chinoiserie'] .player-hand-container {
+    --tile-w: clamp(42px, min(5.2vw, 8.8dvh), 84px);
     background: transparent;
     border: none;
     box-shadow: none;
     border-radius: 0;
     padding:
         calc(var(--tile-h) * 0.11)
-        clamp(40px, calc(var(--tile-w) * 1.35), 86px)
+        clamp(42px, calc(var(--tile-w) * 1.28), 108px)
         calc(var(--tile-h) * 0.28);
     margin: 2px auto 0;
+}
+
+[data-ui='chinoiserie'] .tiles-row {
+    gap: 2px;
 }
 
 [data-ui='palm-springs'] .player-hand-container {
@@ -137,6 +142,7 @@
     }
 
     [data-ui='chinoiserie'] .player-hand-container {
+        --tile-w: clamp(36px, 11.4vw, 48px);
         background: linear-gradient(180deg, rgba(255, 198, 204, 0.72), rgba(218, 66, 86, 0.9));
         border: 1.5px solid rgba(255, 224, 228, 0.85);
         border-radius: 14px;
@@ -158,9 +164,17 @@
 
 /* Short landscape phones: single compact row */
 @media (max-height: 520px) and (min-width: 640px) {
-    .player-hand-container {
+    .player-hand-container,
+    [data-ui='chinoiserie'] .player-hand-container {
         --tile-w: clamp(28px, min(5.8vw, 11dvh), 44px);
         padding: 8px 18px 16px;
+    }
+
+    [data-ui='chinoiserie'] .player-hand-container {
+        padding:
+            calc(var(--tile-h) * 0.1)
+            clamp(26px, calc(var(--tile-w) * 1.2), 54px)
+            calc(var(--tile-h) * 0.25);
     }
 
     .tile-rack-svg.rack-layer-front {

@@ -94,10 +94,16 @@ const CRAK_NUMERALS: Record<number, string> = {
 // the artwork conveys the suit, the number confirms the count. A flat-face
 // chip sits behind it so it stays legible even where artwork reaches the
 // corner (e.g. the across-the-top pip/stick rows).
-const CornerNum: React.FC<{ value: number; color: string }> = ({ value, color }) => (
+const CornerNum: React.FC<{ value: number; color: string; transparentBg?: boolean }> = ({
+    value,
+    color,
+    transparentBg = false,
+}) => (
     <g>
-        <rect x={1.5} y={2} width={13} height={15} rx={3}
-            fill="var(--tile-face-flat)" opacity={0.85} />
+        {!transparentBg && (
+            <rect x={1.5} y={2} width={13} height={15} rx={3}
+                fill="var(--tile-face-flat)" opacity={0.85} />
+        )}
         <text x={8} y={14} textAnchor="middle" fontSize={12} fontWeight={800} fill={color}>{value}</text>
     </g>
 );
@@ -322,6 +328,16 @@ function styleEnvelope(style: TileArtStyle, id: string): StyleEnvelope {
                 groupProps: { filter: `url(#${id})` },
             };
         case 'chinoiserie':
+            // Kiln-glazed porcelain: subtle micro-emboss + crisp ink depth
+            return {
+                filter: (fid) => (
+                    <filter id={fid} x="-15%" y="-15%" width="130%" height="130%">
+                        <feDropShadow dx="0" dy="0.65" stdDeviation="0.35" floodColor="#18324a" floodOpacity="0.24" />
+                        <feDropShadow dx="-0.3" dy="-0.4" stdDeviation="0.2" floodColor="#ffffff" floodOpacity="0.55" />
+                    </filter>
+                ),
+                groupProps: { filter: `url(#${id})` },
+            };
         case 'palm-springs':
         case 'storybook':
         case 'classic':
@@ -330,10 +346,16 @@ function styleEnvelope(style: TileArtStyle, id: string): StyleEnvelope {
     }
 }
 
-const CornerBadge: React.FC<{ label: string | number; color: string }> = ({ label, color }) => (
+const CornerBadge: React.FC<{ label: string | number; color: string; transparentBg?: boolean }> = ({
+    label,
+    color,
+    transparentBg = false,
+}) => (
     <g>
-        <rect x={2} y={2.5} width={13} height={15} rx={3.5}
-            fill="var(--tile-face-flat)" opacity={0.9} />
+        {!transparentBg && (
+            <rect x={2} y={2.5} width={13} height={15} rx={3.5}
+                fill="var(--tile-face-flat)" opacity={0.9} />
+        )}
         <text x={8.5} y={14.5} textAnchor="middle" fontSize={12} fontWeight={800} fill={color}>{label}</text>
     </g>
 );
@@ -858,7 +880,7 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
                 art = (
                     <>
                         {suitArt}
-                        <CornerNum value={tile.value} color={suitColor} />
+                        <CornerNum value={tile.value} color={suitColor} transparentBg={style === 'chinoiserie'} />
                     </>
                 );
                 break;
@@ -904,7 +926,7 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
                                 fontFamily='"KaiTi", "STKaiti", Georgia, serif' fill={INK}>
                                 {WIND_CHARS[tile.wind]}
                             </text>
-                            <CornerBadge label={WIND_LETTERS[tile.wind]} color={BLUE} />
+                            <CornerBadge label={WIND_LETTERS[tile.wind]} color={BLUE} transparentBg />
                         </>
                     );
                 }
