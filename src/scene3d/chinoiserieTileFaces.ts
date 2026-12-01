@@ -4,17 +4,17 @@ export const CHINOISERIE_W = 512;
 export const CHINOISERIE_H = 680;
 
 const C_BG_TOP = '#fffdf8';
-const C_BG_BOT = '#f2e8d4';
-const C_COBALT = '#18497c';
-const C_COBALT_LIGHT = '#366da6';
-const C_JADE = '#146749';
-const C_JADE_LIGHT = '#2d8e68';
-const C_CRIMSON = '#c73243';
-const C_PEONY = '#dc5f75';
-const C_PEONY_SOFT = '#f3a4b2';
-const C_GOLD = '#c79b3e';
-const C_GOLD_BRIGHT = '#e4be64';
-const C_BARK = '#6b4728';
+const C_BG_BOT = '#efe2c9';
+const C_COBALT = '#0d366b';
+const C_COBALT_LIGHT = '#1f5696';
+const C_JADE = '#0a5738';
+const C_JADE_LIGHT = '#1c7c56';
+const C_CRIMSON = '#b8182a';
+const C_PEONY = '#c93855';
+const C_PEONY_SOFT = '#ea889b';
+const C_GOLD = '#b5801e';
+const C_GOLD_BRIGHT = '#d9a73b';
+const C_BARK = '#5c3b1f';
 
 const CHINESE_NUMS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 const WIND_CHARS: Record<string, string> = {
@@ -120,15 +120,15 @@ function drawCantonCorners(ctx: CanvasRenderingContext2D): void {
 
 function drawChinoiserieIndex(ctx: CanvasRenderingContext2D, label: string, color: string): void {
   ctx.save();
-  ctx.font = '700 66px Georgia, "Times New Roman", serif';
+  ctx.font = '900 96px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = 'rgba(255, 253, 248, 0.94)';
-  ctx.lineWidth = 10;
-  ctx.strokeText(label, 46, 36);
+  ctx.strokeStyle = 'rgba(255, 253, 248, 0.96)';
+  ctx.lineWidth = 14;
+  ctx.strokeText(label, 34, 24);
   ctx.fillStyle = color;
-  ctx.fillText(label, 46, 36);
+  ctx.fillText(label, 34, 24);
   ctx.restore();
 }
 
@@ -322,14 +322,14 @@ function drawChinoiserieBams(ctx: CanvasRenderingContext2D, value: number): void
     4: [[-78, -108, false, -1], [78, -108, false, 1], [-78, 108, false, -1], [78, 108, false, 1]],
     5: [[-94, -112, false, -1], [94, -112, false, 1], [0, 0, true, 0], [-94, 112, false, -1], [94, 112, false, 1]],
     6: [[-96, -112, false, -1], [0, -112, false, 0], [96, -112, false, 1], [-96, 112, false, -1], [0, 112, false, 0], [96, 112, false, 1]],
-    7: [[0, -162, true, 1], [-96, -8, false, -1], [0, -8, false, 0], [96, -8, false, 1], [-96, 148, false, -1], [0, 148, false, 0], [96, 148, false, 1]],
-    8: [[-102, -132, false, -1], [0, -132, false, 0], [102, -132, false, 1], [-52, 0, true, 0], [52, 0, true, 0], [-102, 132, false, -1], [0, 132, false, 0], [102, 132, false, 1]],
-    9: [[-106, -160, false, -1], [0, -160, true, 0], [106, -160, false, 1], [-106, 0, false, -1], [0, 0, true, 0], [106, 0, false, 1], [-106, 160, false, -1], [0, 160, true, 0], [106, 160, false, 1]],
+    7: [[0, -146, true, 1], [-94, -4, false, -1], [0, -4, false, 0], [94, -4, false, 1], [-94, 146, false, -1], [0, 146, false, 0], [94, 146, false, 1]],
+    8: [[-102, -124, false, -1], [0, -124, false, 0], [102, -124, false, 1], [-52, 4, true, 0], [52, 4, true, 0], [-102, 132, false, -1], [0, 132, false, 0], [102, 132, false, 1]],
+    9: [[-106, -144, false, -1], [0, -144, true, 0], [106, -144, false, 1], [-106, 6, false, -1], [0, 6, true, 0], [106, 6, false, 1], [-106, 156, false, -1], [0, 156, true, 0], [106, 156, false, 1]],
   };
 
   const stalkH = value >= 7 ? 124 : 162;
   for (const [dx, dy, accent, leaf] of layouts[value]) {
-    drawJadeBambooCane(ctx, cx + dx, cy + dy, stalkH, accent, leaf);
+    drawJadeBambooCane(ctx, cx + dx, cy + 14 + dy, stalkH, accent, leaf);
   }
 }
 
@@ -341,27 +341,27 @@ function drawChinoiserieCraks(ctx: CanvasRenderingContext2D, value: number): voi
 
   // Top Ming Cobalt Chinese Numeral
   ctx.fillStyle = C_COBALT;
-  ctx.font = '700 176px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
-  ctx.fillText(CHINESE_NUMS[value], cx, 214);
+  ctx.font = '800 176px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
+  ctx.fillText(CHINESE_NUMS[value], cx, 228);
 
   // Golden cloud-scroll divider
   ctx.strokeStyle = C_GOLD;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 4.5;
   ctx.beginPath();
-  ctx.moveTo(cx - 108, 336);
-  ctx.quadraticCurveTo(cx - 48, 320, cx, 336);
-  ctx.quadraticCurveTo(cx + 48, 352, cx + 108, 336);
+  ctx.moveTo(cx - 108, 354);
+  ctx.quadraticCurveTo(cx - 48, 338, cx, 354);
+  ctx.quadraticCurveTo(cx + 48, 370, cx + 108, 354);
   ctx.stroke();
 
   ctx.fillStyle = C_GOLD;
   ctx.beginPath();
-  ctx.arc(cx, 336, 8, 0, Math.PI * 2);
+  ctx.arc(cx, 354, 8, 0, Math.PI * 2);
   ctx.fill();
 
   // Bottom Cinnabar 萬 Character
   ctx.fillStyle = C_CRIMSON;
-  ctx.font = '700 198px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
-  ctx.fillText('萬', cx, 492);
+  ctx.font = '800 198px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
+  ctx.fillText('萬', cx, 506);
   ctx.restore();
 }
 
@@ -472,42 +472,42 @@ function drawChinoiserieDots(ctx: CanvasRenderingContext2D, value: number): void
       ],
     },
     7: {
-      r: 46,
+      r: 45,
       pts: [
-        [-92, -166, C_JADE, C_PEONY],
-        [0, -132, C_JADE, C_PEONY],
-        [92, -98, C_JADE, C_PEONY],
-        [-78, 28, C_CRIMSON, C_GOLD],
-        [78, 28, C_CRIMSON, C_GOLD],
-        [-78, 146, C_COBALT, C_PEONY],
-        [78, 146, C_COBALT, C_PEONY],
+        [-86, -130, C_JADE, C_PEONY],
+        [0, -102, C_JADE, C_PEONY],
+        [86, -74, C_JADE, C_PEONY],
+        [-78, 42, C_CRIMSON, C_GOLD],
+        [78, 42, C_CRIMSON, C_GOLD],
+        [-78, 158, C_COBALT, C_PEONY],
+        [78, 158, C_COBALT, C_PEONY],
       ],
     },
     8: {
-      r: 42,
+      r: 41,
       pts: [
-        [-78, -168, C_COBALT, C_PEONY],
-        [78, -168, C_COBALT, C_PEONY],
-        [-78, -56, C_COBALT, C_PEONY],
-        [78, -56, C_COBALT, C_PEONY],
-        [-78, 56, C_COBALT, C_PEONY],
-        [78, 56, C_COBALT, C_PEONY],
-        [-78, 168, C_COBALT, C_PEONY],
-        [78, 168, C_COBALT, C_PEONY],
+        [-78, -138, C_COBALT, C_PEONY],
+        [78, -138, C_COBALT, C_PEONY],
+        [-78, -32, C_COBALT, C_PEONY],
+        [78, -32, C_COBALT, C_PEONY],
+        [-78, 72, C_COBALT, C_PEONY],
+        [78, 72, C_COBALT, C_PEONY],
+        [-78, 176, C_COBALT, C_PEONY],
+        [78, 176, C_COBALT, C_PEONY],
       ],
     },
     9: {
-      r: 42,
+      r: 41,
       pts: [
-        [-106, -150, C_JADE, C_PEONY],
-        [0, -150, C_JADE, C_PEONY],
-        [106, -150, C_JADE, C_PEONY],
-        [-106, 0, C_CRIMSON, C_GOLD],
-        [0, 0, C_CRIMSON, C_GOLD],
-        [106, 0, C_CRIMSON, C_GOLD],
-        [-106, 150, C_COBALT, C_PEONY],
-        [0, 150, C_COBALT, C_PEONY],
-        [106, 150, C_COBALT, C_PEONY],
+        [-106, -122, C_JADE, C_PEONY],
+        [0, -122, C_JADE, C_PEONY],
+        [106, -122, C_JADE, C_PEONY],
+        [-106, 20, C_CRIMSON, C_GOLD],
+        [0, 20, C_CRIMSON, C_GOLD],
+        [106, 20, C_CRIMSON, C_GOLD],
+        [-106, 162, C_COBALT, C_PEONY],
+        [0, 162, C_COBALT, C_PEONY],
+        [106, 162, C_COBALT, C_PEONY],
       ],
     },
   };

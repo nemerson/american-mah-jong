@@ -13,15 +13,15 @@ import {
 } from './shared';
 
 const PS_WHITE = '#ffffff';
-const PS_AQUA_TINT = '#ecf9f8';
-const PS_TEAL = '#00a6a6';
-const PS_CORAL = '#ff5a3c';
-const PS_FLAMINGO = '#ff4d88';
-const PS_LIME = '#24b467';
-const PS_SUN = '#f6b128';
-const PS_NAVY = '#112a3d';
+const PS_AQUA_TINT = '#e4f6f4';
+const PS_TEAL = '#007d85';
+const PS_CORAL = '#e0351a';
+const PS_FLAMINGO = '#dc1f64';
+const PS_LIME = '#0d8c47';
+const PS_SUN = '#e69908';
+const PS_NAVY = '#091d2e';
 
-const PS_SANS = '800 66px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+const PS_SANS = '900 96px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
 
 export function drawPalmSpringsTileFace(ctx: CanvasRenderingContext2D, tile: Tile): void {
   const bg = ctx.createLinearGradient(0, 0, 0, FACE_H);
@@ -237,7 +237,7 @@ function drawPSCraks(ctx: CanvasRenderingContext2D, value: number): void {
 
   ctx.fillStyle = PS_NAVY;
   ctx.font = '800 176px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(CHINESE_NUMS[value], CX, 212);
+  ctx.fillText(CHINESE_NUMS[value], CX, 228);
 
   // Atomic 4-point starburst divider
   ctx.fillStyle = PS_SUN;
@@ -246,7 +246,7 @@ function drawPSCraks(ctx: CanvasRenderingContext2D, value: number): void {
     const a = (i * Math.PI) / 4;
     const r = i % 2 === 0 ? 34 : 11;
     const px = CX + Math.cos(a) * r;
-    const py = 336 + Math.sin(a) * r;
+    const py = 354 + Math.sin(a) * r;
     if (i === 0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   }
@@ -256,15 +256,15 @@ function drawPSCraks(ctx: CanvasRenderingContext2D, value: number): void {
   ctx.strokeStyle = PS_TEAL;
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(CX - 115, 336);
-  ctx.lineTo(CX - 44, 336);
-  ctx.moveTo(CX + 44, 336);
-  ctx.lineTo(CX + 115, 336);
+  ctx.moveTo(CX - 115, 354);
+  ctx.lineTo(CX - 44, 354);
+  ctx.moveTo(CX + 44, 354);
+  ctx.lineTo(CX + 115, 354);
   ctx.stroke();
 
   ctx.fillStyle = PS_CORAL;
   ctx.font = '800 198px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('萬', CX, 490);
+  ctx.fillText('萬', CX, 506);
   ctx.restore();
 }
 

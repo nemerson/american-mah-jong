@@ -29,7 +29,7 @@ export function getTileFaceTexture(
   const canvas = renderTileCanvas(tile, setId);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = Math.max(1, Math.min(8, maxAnisotropy));
+  texture.anisotropy = Math.max(4, Math.min(16, maxAnisotropy));
   texture.needsUpdate = true;
 
   if (textureCache.size >= MAX_CACHE_ENTRIES) {

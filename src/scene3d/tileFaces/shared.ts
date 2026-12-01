@@ -3,7 +3,7 @@ import type { Tile } from '../../types/mahjong';
 export const FACE_W = 512;
 export const FACE_H = 680;
 export const CX = FACE_W / 2;
-export const CY = FACE_H / 2 + 24;
+export const CY = FACE_H / 2 + 40;
 
 export const CHINESE_NUMS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 
@@ -48,34 +48,34 @@ export const BAM_LAYOUTS: Record<number, PipPos[]> = {
     { dx: 96, dy: 112 },
   ],
   7: [
-    { dx: 0, dy: -162, accent: true },
-    { dx: -96, dy: -8 },
-    { dx: 0, dy: -8 },
-    { dx: 96, dy: -8 },
-    { dx: -96, dy: 148 },
-    { dx: 0, dy: 148 },
-    { dx: 96, dy: 148 },
+    { dx: 0, dy: -146, accent: true },
+    { dx: -94, dy: -4 },
+    { dx: 0, dy: -4 },
+    { dx: 94, dy: -4 },
+    { dx: -94, dy: 146 },
+    { dx: 0, dy: 146 },
+    { dx: 94, dy: 146 },
   ],
   8: [
-    { dx: -102, dy: -134 },
-    { dx: 0, dy: -134 },
-    { dx: 102, dy: -134 },
-    { dx: -52, dy: 0, accent: true },
-    { dx: 52, dy: 0, accent: true },
-    { dx: -102, dy: 134 },
-    { dx: 0, dy: 134 },
-    { dx: 102, dy: 134 },
+    { dx: -102, dy: -124 },
+    { dx: 0, dy: -124 },
+    { dx: 102, dy: -124 },
+    { dx: -52, dy: 4, accent: true },
+    { dx: 52, dy: 4, accent: true },
+    { dx: -102, dy: 132 },
+    { dx: 0, dy: 132 },
+    { dx: 102, dy: 132 },
   ],
   9: [
-    { dx: -106, dy: -162, group: 0 },
-    { dx: 0, dy: -162, accent: true, group: 1 },
-    { dx: 106, dy: -162, group: 2 },
-    { dx: -106, dy: 0, group: 0 },
-    { dx: 0, dy: 0, accent: true, group: 1 },
-    { dx: 106, dy: 0, group: 2 },
-    { dx: -106, dy: 162, group: 0 },
-    { dx: 0, dy: 162, accent: true, group: 1 },
-    { dx: 106, dy: 162, group: 2 },
+    { dx: -106, dy: -144, group: 0 },
+    { dx: 0, dy: -144, accent: true, group: 1 },
+    { dx: 106, dy: -144, group: 2 },
+    { dx: -106, dy: 6, group: 0 },
+    { dx: 0, dy: 6, accent: true, group: 1 },
+    { dx: 106, dy: 6, group: 2 },
+    { dx: -106, dy: 156, group: 0 },
+    { dx: 0, dy: 156, accent: true, group: 1 },
+    { dx: 106, dy: 156, group: 2 },
   ],
 };
 
@@ -126,42 +126,42 @@ export const DOT_LAYOUTS: Record<number, { r: number; pts: PipPos[] }> = {
     ],
   },
   7: {
-    r: 46,
+    r: 45,
     pts: [
-      { dx: -92, dy: -166, group: 1 },
-      { dx: 0, dy: -132, group: 1 },
-      { dx: 92, dy: -98, group: 1 },
-      { dx: -78, dy: 28, accent: true, group: 2 },
-      { dx: 78, dy: 28, accent: true, group: 2 },
-      { dx: -78, dy: 146, group: 0 },
-      { dx: 78, dy: 146, group: 0 },
+      { dx: -86, dy: -146, group: 1 },
+      { dx: 0, dy: -116, group: 1 },
+      { dx: 86, dy: -86, group: 1 },
+      { dx: -78, dy: 30, accent: true, group: 2 },
+      { dx: 78, dy: 30, accent: true, group: 2 },
+      { dx: -78, dy: 144, group: 0 },
+      { dx: 78, dy: 144, group: 0 },
     ],
   },
   8: {
-    r: 42,
+    r: 41,
     pts: [
-      { dx: -78, dy: -168, group: 0 },
-      { dx: 78, dy: -168, group: 0 },
-      { dx: -78, dy: -56, group: 0 },
-      { dx: 78, dy: -56, group: 0 },
-      { dx: -78, dy: 56, group: 0 },
-      { dx: 78, dy: 56, group: 0 },
-      { dx: -78, dy: 168, group: 0 },
-      { dx: 78, dy: 168, group: 0 },
+      { dx: -78, dy: -152, group: 0 },
+      { dx: 78, dy: -152, group: 0 },
+      { dx: -78, dy: -46, group: 0 },
+      { dx: 78, dy: -46, group: 0 },
+      { dx: -78, dy: 58, group: 0 },
+      { dx: 78, dy: 58, group: 0 },
+      { dx: -78, dy: 162, group: 0 },
+      { dx: 78, dy: 162, group: 0 },
     ],
   },
   9: {
-    r: 42,
+    r: 41,
     pts: [
-      { dx: -106, dy: -150, group: 1 },
-      { dx: 0, dy: -150, group: 1 },
-      { dx: 106, dy: -150, group: 1 },
-      { dx: -106, dy: 0, accent: true, group: 2 },
-      { dx: 0, dy: 0, accent: true, group: 2 },
-      { dx: 106, dy: 0, accent: true, group: 2 },
-      { dx: -106, dy: 150, group: 0 },
-      { dx: 0, dy: 150, group: 0 },
-      { dx: 106, dy: 150, group: 0 },
+      { dx: -106, dy: -136, group: 1 },
+      { dx: 0, dy: -136, group: 1 },
+      { dx: 106, dy: -136, group: 1 },
+      { dx: -106, dy: 6, accent: true, group: 2 },
+      { dx: 0, dy: 6, accent: true, group: 2 },
+      { dx: 106, dy: 6, accent: true, group: 2 },
+      { dx: -106, dy: 148, group: 0 },
+      { dx: 0, dy: 148, group: 0 },
+      { dx: 106, dy: 148, group: 0 },
     ],
   },
 };
@@ -180,16 +180,16 @@ export function drawCornerIndex(
   label: string,
   opts: CornerIndexOptions,
 ): void {
-  const x = opts.x ?? 42;
-  const y = opts.y ?? 34;
+  const x = opts.x ?? 34;
+  const y = opts.y ?? 24;
   ctx.save();
-  ctx.font = opts.font ?? '700 66px Georgia, "Times New Roman", serif';
+  ctx.font = opts.font ?? '900 96px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.lineJoin = 'round';
   if (opts.haloColor) {
     ctx.strokeStyle = opts.haloColor;
-    ctx.lineWidth = 10;
+    ctx.lineWidth = 14;
     ctx.strokeText(label, x, y);
   }
   if (opts.glowColor) {

@@ -131,8 +131,8 @@ export class TableSceneController {
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.84;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 0.92;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -144,7 +144,7 @@ export class TableSceneController {
     this.envRT = this.pmrem.fromScene(roomEnv, 0.04);
     roomEnv.dispose();
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.52;
+    this.scene.environmentIntensity = 0.5;
 
     this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.5, 80);
     this.setupLights();
@@ -171,10 +171,10 @@ export class TableSceneController {
   }
 
   private setupLights(): void {
-    const hemi = new THREE.HemisphereLight('#fffdf5', '#4b6c61', 0.48);
+    const hemi = new THREE.HemisphereLight('#fffdf5', '#4b6c61', 0.42);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight('#fff8ea', 1.38);
+    const sun = new THREE.DirectionalLight('#fff8ea', 1.18);
     sun.position.set(-8.5, 16.5, 7.5);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -188,7 +188,7 @@ export class TableSceneController {
     sun.shadow.normalBias = 0.018;
     this.scene.add(sun);
 
-    const rimLight = new THREE.DirectionalLight('#daf3ef', 0.28);
+    const rimLight = new THREE.DirectionalLight('#daf3ef', 0.22);
     rimLight.position.set(9.5, 8.5, -7.5);
     this.scene.add(rimLight);
   }
@@ -432,7 +432,7 @@ export class TableSceneController {
       }
 
       // Opponent exposed melds laid flat face-up cleanly between their wall & compass letters
-      const expScale = 0.6;
+      const expScale = 0.66;
       const swappableExps = swappableJokersByOwner.get(seatIndex);
       let flatIndex = 0;
       for (let eIdx = 0; eIdx < seat.exposures.length; eIdx++) {
@@ -442,7 +442,7 @@ export class TableSceneController {
           const t = groupTiles[tIdx];
           const key = `exp-${seatIndex}-${eIdx}-${tIdx}-${t.id}`;
           activeKeys.add(key);
-          const spacing = flatIndex * 0.48 + eIdx * 0.14;
+          const spacing = flatIndex * 0.52 + eIdx * 0.14;
           const yFlat = 0.158 + (TILE_DEPTH * expScale) / 2;
 
           let pos: [number, number, number];
@@ -478,7 +478,7 @@ export class TableSceneController {
     // 2. Human player's own flat exposures positioned cleanly on front-right mat clear of action HUD
     const mySeat = view.seats[view.mySeat];
     if (mySeat && mySeat.exposures.length > 0) {
-      const myScale = 0.68;
+      const myScale = 0.72;
       let cursorX = 2.65;
       const yFlat = 0.158 + (TILE_DEPTH * myScale) / 2;
 
@@ -496,17 +496,17 @@ export class TableSceneController {
             [-Math.PI / 2, 0, 0],
             myScale,
           );
-          cursorX += 0.54;
+          cursorX += 0.58;
         }
         cursorX += 0.18;
       }
     }
 
     // 3. Center Discards inside/over the center tray at larger readable scale
-    const discScale = 0.86;
-    const cols = 9;
-    const dx = 0.7;
-    const dz = 0.92;
+    const discScale = 0.96;
+    const cols = 8;
+    const dx = 0.78;
+    const dz = 1.02;
     const discCount = view.discards.length;
     const rows = Math.max(1, Math.ceil(discCount / cols));
     const yDisc = trayFloorY + (TILE_DEPTH * discScale) / 2;
@@ -517,11 +517,11 @@ export class TableSceneController {
       const col = i % cols;
       const rowCount = row === rows - 1 ? discCount - row * cols : cols;
       const rowStartX = -((rowCount - 1) * dx) / 2;
-      const startZ = -((Math.min(rows, 4) - 1) * dz) / 2 - 0.45;
-      const stackLevel = Math.floor(i / (cols * 4));
+      const startZ = -((Math.min(rows, 3) - 1) * dz) / 2 - 0.45;
+      const stackLevel = Math.floor(i / (cols * 3));
 
       const px = rowStartX + col * dx;
-      const pz = startZ + (row % 4) * dz;
+      const pz = startZ + (row % 3) * dz;
       const py = yDisc + stackLevel * (TILE_DEPTH * discScale + 0.02);
 
       const isLatest = i === discCount - 1;

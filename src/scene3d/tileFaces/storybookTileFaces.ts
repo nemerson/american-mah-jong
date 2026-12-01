@@ -14,14 +14,14 @@ import {
 } from './shared';
 
 const SB_PARCHMENT_TOP = '#fcf4de';
-const SB_PARCHMENT_BOT = '#e9d6ae';
-const SB_INK = '#221d18';
-const SB_INDIGO = '#2b476b';
-const SB_VERMILION = '#b83221';
-const SB_MOSS = '#2d6238';
-const SB_GOLD = '#c48f2e';
+const SB_PARCHMENT_BOT = '#e5cf9f';
+const SB_INK = '#17120d';
+const SB_INDIGO = '#173256';
+const SB_VERMILION = '#a61c10';
+const SB_MOSS = '#195226';
+const SB_GOLD = '#b27a18';
 
-const SB_SERIF = '800 66px Georgia, "Palatino Linotype", serif';
+const SB_SERIF = '900 96px Georgia, "Palatino Linotype", serif';
 
 export function drawStorybookTileFace(ctx: CanvasRenderingContext2D, tile: Tile): void {
   const bg = ctx.createLinearGradient(0, 0, 0, FACE_H);
@@ -256,19 +256,19 @@ function drawSBCraks(ctx: CanvasRenderingContext2D, value: number): void {
 
   ctx.fillStyle = SB_INK;
   ctx.font = '800 176px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
-  ctx.fillText(CHINESE_NUMS[value], CX, 212);
+  ctx.fillText(CHINESE_NUMS[value], CX, 228);
 
   // Carved indigo wave divider
   ctx.strokeStyle = SB_INDIGO;
   ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.moveTo(CX - 118, 336);
-  ctx.bezierCurveTo(CX - 56, 304, CX + 56, 368, CX + 118, 336);
+  ctx.moveTo(CX - 118, 354);
+  ctx.bezierCurveTo(CX - 56, 322, CX + 56, 386, CX + 118, 354);
   ctx.stroke();
 
   ctx.fillStyle = SB_VERMILION;
   ctx.font = '800 198px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
-  ctx.fillText('萬', CX, 492);
+  ctx.fillText('萬', CX, 506);
   ctx.restore();
 }
 

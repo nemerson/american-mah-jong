@@ -317,9 +317,9 @@ export function createTileMeshHandle(
     const tex = getTileFaceTexture(tile, tileSetId, maxAnisotropy);
     faceMat = new THREE.MeshStandardMaterial({
       map: tex,
-      roughness: 0.56,
+      roughness: 0.88,
       metalness: 0.0,
-      envMapIntensity: 0.22,
+      envMapIntensity: 0.05,
     });
     faceMesh = new THREE.Mesh(resources.facePlateGeom, faceMat);
     faceMesh.position.z = TILE_DEPTH * 0.46 + 0.026;

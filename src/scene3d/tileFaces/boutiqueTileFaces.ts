@@ -43,77 +43,77 @@ const BOUTIQUE_THEMES: Record<BoutiqueSetId, BoutiqueTheme> = {
   ivory: {
     id: 'ivory',
     bgTop: '#fffdf7',
-    bgBot: '#efe4cf',
-    borderOuter: 'rgba(130, 108, 76, 0.34)',
-    borderInner: 'rgba(182, 142, 62, 0.42)',
-    inkPrimary: '#1a2638',
-    inkBam: '#176641',
-    inkCrak: '#b92c2c',
-    inkDot: '#1e487a',
-    inkAccent: '#c9882c',
-    inkGold: '#ba8926',
-    font: '700 64px Georgia, "Times New Roman", serif',
-    halo: 'rgba(255, 253, 247, 0.94)',
+    bgBot: '#ecdcc0',
+    borderOuter: 'rgba(115, 92, 60, 0.42)',
+    borderInner: 'rgba(170, 126, 40, 0.5)',
+    inkPrimary: '#111b2b',
+    inkBam: '#0b5431',
+    inkCrak: '#ab1818',
+    inkDot: '#12386b',
+    inkAccent: '#b87214',
+    inkGold: '#a87518',
+    font: '900 94px Georgia, "Times New Roman", serif',
+    halo: 'rgba(255, 253, 247, 0.96)',
   },
   bakelite: {
     id: 'bakelite',
-    bgTop: '#f6d586',
-    bgBot: '#dca03e',
-    borderOuter: '#4a2912',
-    borderInner: '#7d4a1b',
-    inkPrimary: '#2f1909',
-    inkBam: '#195432',
-    inkCrak: '#962216',
-    inkDot: '#1b3b62',
-    inkAccent: '#7a4510',
-    inkGold: '#fff1c1',
-    font: '800 64px "Trebuchet MS", "Arial Narrow", sans-serif',
-    halo: 'rgba(246, 213, 134, 0.9)',
+    bgTop: '#f3cb70',
+    bgBot: '#d18f28',
+    borderOuter: '#3b1e0a',
+    borderInner: '#6b3a10',
+    inkPrimary: '#241105',
+    inkBam: '#0d4724',
+    inkCrak: '#8a140b',
+    inkDot: '#102b52',
+    inkAccent: '#6b3708',
+    inkGold: '#ffefc0',
+    font: '900 94px "Trebuchet MS", "Arial Narrow", sans-serif',
+    halo: 'rgba(243, 203, 112, 0.92)',
   },
   jade: {
     id: 'jade',
-    bgTop: '#e3f1df',
-    bgBot: '#bfd8bc',
-    borderOuter: '#275438',
-    borderInner: 'rgba(255, 255, 255, 0.55)',
-    inkPrimary: '#153422',
-    inkBam: '#175432',
-    inkCrak: '#982c2c',
-    inkDot: '#19525e',
-    inkAccent: '#8d6e2c',
-    inkGold: '#c29b45',
-    font: '700 64px Georgia, serif',
-    halo: 'rgba(227, 241, 223, 0.92)',
+    bgTop: '#dcf0d7',
+    bgBot: '#afd0ac',
+    borderOuter: '#1b472b',
+    borderInner: 'rgba(255, 255, 255, 0.65)',
+    inkPrimary: '#0c2617',
+    inkBam: '#0b4a26',
+    inkCrak: '#8c1717',
+    inkDot: '#0f4252',
+    inkAccent: '#785818',
+    inkGold: '#b3892c',
+    font: '900 94px Georgia, serif',
+    halo: 'rgba(220, 240, 215, 0.94)',
   },
   onyx: {
     id: 'onyx',
     bgTop: '#242730',
     bgBot: '#111318',
     borderOuter: '#d9b258',
-    borderInner: 'rgba(232, 200, 120, 0.48)',
-    inkPrimary: '#f2e3b6',
-    inkBam: '#5ad197',
-    inkCrak: '#eb645b',
-    inkDot: '#6ac4f2',
-    inkAccent: '#e8bd58',
-    inkGold: '#f0ca6a',
-    font: '700 64px Georgia, "Times New Roman", serif',
-    halo: 'rgba(17, 19, 24, 0.94)',
+    borderInner: 'rgba(232, 200, 120, 0.55)',
+    inkPrimary: '#f7e9be',
+    inkBam: '#4be096',
+    inkCrak: '#ff5d52',
+    inkDot: '#5cd0ff',
+    inkAccent: '#f0c456',
+    inkGold: '#f4ce6a',
+    font: '900 94px Georgia, "Times New Roman", serif',
+    halo: 'rgba(17, 19, 24, 0.96)',
   },
   rose: {
     id: 'rose',
-    bgTop: '#fcf0f2',
-    bgBot: '#f0cfd6',
-    borderOuter: '#a64d64',
-    borderInner: '#c88c66',
-    inkPrimary: '#542434',
-    inkBam: '#3b7359',
-    inkCrak: '#b03556',
-    inkDot: '#495a88',
-    inkAccent: '#c4835b',
-    inkGold: '#d1986e',
-    font: '600 62px Georgia, "Palatino Linotype", serif',
-    halo: 'rgba(252, 240, 242, 0.92)',
+    bgTop: '#fae6ea',
+    bgBot: '#e8bec8',
+    borderOuter: '#8f2e49',
+    borderInner: '#ad6b42',
+    inkPrimary: '#3f1222',
+    inkBam: '#1f5e42',
+    inkCrak: '#9c193f',
+    inkDot: '#2f4078',
+    inkAccent: '#ab6339',
+    inkGold: '#b8794b',
+    font: '800 92px Georgia, "Palatino Linotype", serif',
+    halo: 'rgba(250, 230, 234, 0.94)',
   },
   neon: {
     id: 'neon',
@@ -121,29 +121,29 @@ const BOUTIQUE_THEMES: Record<BoutiqueSetId, BoutiqueTheme> = {
     bgBot: '#090713',
     borderOuter: '#35e8ff',
     borderInner: '#ff3fb4',
-    inkPrimary: '#e9f7ff',
+    inkPrimary: '#f0f9ff',
     inkBam: '#3effa8',
     inkCrak: '#ff3fb4',
     inkDot: '#35e8ff',
     inkAccent: '#ffe24a',
     inkGold: '#ffe24a',
-    font: '800 64px "Segoe UI", system-ui, sans-serif',
+    font: '900 94px "Segoe UI", system-ui, sans-serif',
     glow: '#35e8ff',
   },
   watercolor: {
     id: 'watercolor',
     bgTop: '#fffcf6',
-    bgBot: '#f1ebe0',
-    borderOuter: 'rgba(104, 146, 150, 0.34)',
-    borderInner: 'rgba(204, 118, 146, 0.34)',
-    inkPrimary: '#364652',
-    inkBam: '#458a6c',
-    inkCrak: '#c75666',
-    inkDot: '#5280ad',
-    inkAccent: '#df9456',
-    inkGold: '#d4a652',
-    font: '600 62px Georgia, "Palatino Linotype", serif',
-    halo: 'rgba(255, 252, 246, 0.9)',
+    bgBot: '#ede4d5',
+    borderOuter: 'rgba(72, 118, 124, 0.45)',
+    borderInner: 'rgba(182, 86, 118, 0.45)',
+    inkPrimary: '#243542',
+    inkBam: '#25704f',
+    inkCrak: '#b53147',
+    inkDot: '#2c6094',
+    inkAccent: '#cc7431',
+    inkGold: '#ba892e',
+    font: '800 92px Georgia, "Palatino Linotype", serif',
+    halo: 'rgba(255, 252, 246, 0.94)',
   },
 };
 
@@ -386,7 +386,7 @@ function drawBoutiqueStalk(
   if (th.id === 'rose') {
     // Open delicate copperplate botanical reed linework
     ctx.strokeStyle = color;
-    ctx.lineWidth = 4.5;
+    ctx.lineWidth = 6.5;
     ctx.beginPath();
     ctx.roundRect(-w / 2, -h / 2, w, h, w / 2);
     ctx.stroke();
@@ -409,7 +409,7 @@ function drawBoutiqueStalk(
   }
 
   if (th.id === 'watercolor') {
-    ctx.globalAlpha = 0.82;
+    ctx.globalAlpha = 0.92;
   }
 
   ctx.fillStyle = color;
@@ -586,23 +586,23 @@ function drawBoutiqueCraks(
     ctx.shadowBlur = 18;
   }
   ctx.fillStyle = th.inkPrimary;
-  ctx.font = '700 176px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
-  ctx.fillText(CHINESE_NUMS[value], CX, 212);
+  ctx.font = '800 176px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
+  ctx.fillText(CHINESE_NUMS[value], CX, 228);
 
   // Set-specific horizontal divider
   ctx.shadowBlur = 0;
   ctx.fillStyle = th.inkGold;
   if (th.id === 'bakelite' || th.id === 'onyx') {
     ctx.beginPath();
-    ctx.moveTo(CX - 90, 336);
-    ctx.lineTo(CX, 322);
-    ctx.lineTo(CX + 90, 336);
-    ctx.lineTo(CX, 350);
+    ctx.moveTo(CX - 90, 354);
+    ctx.lineTo(CX, 340);
+    ctx.lineTo(CX + 90, 354);
+    ctx.lineTo(CX, 368);
     ctx.closePath();
     ctx.fill();
   } else {
     ctx.beginPath();
-    ctx.arc(CX, 336, 9, 0, Math.PI * 2);
+    ctx.arc(CX, 354, 9, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -611,8 +611,8 @@ function drawBoutiqueCraks(
     ctx.shadowBlur = 18;
   }
   ctx.fillStyle = th.inkCrak;
-  ctx.font = '700 198px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
-  ctx.fillText('萬', CX, 492);
+  ctx.font = '800 198px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
+  ctx.fillText('萬', CX, 506);
   ctx.restore();
 }
 
@@ -643,7 +643,7 @@ function drawBoutiqueDotPip(
   if (th.id === 'rose') {
     // Open lace compass-rose linework
     ctx.strokeStyle = col;
-    ctx.lineWidth = Math.max(3, r * 0.09);
+    ctx.lineWidth = Math.max(4.5, r * 0.12);
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
     ctx.stroke();
@@ -724,17 +724,17 @@ function drawBoutiqueDotPip(
 
   if (th.id === 'watercolor') {
     // Soft translucent multi-ring pigment bloom
-    ctx.globalAlpha = 0.78;
+    ctx.globalAlpha = 0.92;
     ctx.fillStyle = col;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.72;
     ctx.fillStyle = th.bgTop;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = 0.96;
     ctx.fillStyle = th.inkAccent;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
