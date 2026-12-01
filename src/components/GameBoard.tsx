@@ -722,38 +722,95 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     return (
         <div className={`game-board${isPaused ? ' is-paused' : ''}`}>
-            <MatDecorationLayer matId={matId} />
-            <button
-                type="button"
-                className="action-btn reference-btn"
-                onClick={() => setShowCard(s => !s)}
-                aria-expanded={showCard}
-                title="View winning hands reference card & switch cards"
-            >
-                {activeCard.badge} {activeCard.shortName} Card
-            </button>
+            {/* Layer 1: Tilted 3D perspective tabletop mat, standing opponent walls, & discard arena */}
+            <div className="table-perspective-stage">
+                <div className="table-mat-surface">
+                    <MatDecorationLayer matId={matId} />
+                    <div className="table-mat-grid">
+                        <OpponentSeat
+                            seat={acrossSeat}
+                            position="across"
+                            env={env}
+                            isActive={isAcrossActive}
+                            isEast={view.eastPlayerIndex === (view.mySeat + 2) % 4}
+                            score={view.scores[(view.mySeat + 2) % 4] ?? 0}
+                            swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 2) % 4)}
+                        />
+                        <OpponentSeat
+                            seat={leftSeat}
+                            position="left"
+                            env={env}
+                            isActive={isLeftActive}
+                            isEast={view.eastPlayerIndex === (view.mySeat + 3) % 4}
+                            score={view.scores[(view.mySeat + 3) % 4] ?? 0}
+                            swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 3) % 4)}
+                        />
 
-            {/* Opponents — laid out around the center via CSS Grid areas */}
-            <OpponentSeat
-                seat={acrossSeat}
-                position="across"
-                env={env}
-                isActive={isAcrossActive}
-                isEast={view.eastPlayerIndex === (view.mySeat + 2) % 4}
-                score={view.scores[(view.mySeat + 2) % 4] ?? 0}
-                swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 2) % 4)}
-            />
-            <OpponentSeat
-                seat={leftSeat}
-                position="left"
-                env={env}
-                isActive={isLeftActive}
-                isEast={view.eastPlayerIndex === (view.mySeat + 3) % 4}
-                score={view.scores[(view.mySeat + 3) % 4] ?? 0}
-                swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 3) % 4)}
-            />
+                        <div className="center-table">
+                            <div className="discard-pile">
+                                {matId === 'chinoiserie' && <ChinoiserieDiscardDish />}
+                                <AnimatePresence>
+                                    {tableCallout && (
+                                        <motion.div
+                                            key={tableCallout.id}
+                                            className={`table-callout tone-${tableCallout.tone ?? 'gold'}`}
+                                            role="status"
+                                            initial={{ opacity: 0, y: 8, scale: 0.92 }}
+                                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                                            exit={{ opacity: 0, y: -6, scale: 0.95 }}
+                                            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+                                        >
+                                            {tableCallout.text}
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                                {view.discards.length === 0 ? (
+                                    <div className="empty-discards">No Discards Yet</div>
+                                ) : (
+                                    <div className="recent-discards-container" ref={discardsContainerRef}>
+                                        {view.discards.map((tile, i) => {
+                                            const isLatestClaimable = i === view.discards.length - 1 && view.phase === 'call';
+                                            const clickable = isLatestClaimable && (canHumanWinOnDiscard || canHumanCall);
+                                            return (
+                                                <motion.div
+                                                    key={`${tile.id}-${i}`}
+                                                    layout="position"
+                                                    initial={{ opacity: 0, scale: 0.65, y: -14 }}
+                                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                                    transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                                                    className={`discarded-tile-wrapper ${isLatestClaimable ? 'latest-discard' : ''} ${clickable ? 'is-clickable' : ''}`.trim()}
+                                                >
+                                                    <MahJongTile
+                                                        tile={tile}
+                                                        selected={isLatestClaimable}
+                                                        onClick={clickable
+                                                            ? (canHumanWinOnDiscard ? handleCallMahJong : handleCall)
+                                                            : undefined}
+                                                    />
+                                                </motion.div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
 
-            <div className="center-table">
+                        <OpponentSeat
+                            seat={rightSeat}
+                            position="right"
+                            env={env}
+                            isActive={isRightActive}
+                            isEast={view.eastPlayerIndex === (view.mySeat + 1) % 4}
+                            score={view.scores[(view.mySeat + 1) % 4] ?? 0}
+                            swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 1) % 4)}
+                        />
+                    </div>
+                    <div className="table-mat-thickness" aria-hidden="true" />
+                </div>
+            </div>
+
+            {/* Layer 2: Upright un-tilted HUD, overlays, & foreground player rack/controls */}
+            <div className="table-top-hud">
                 <div className={`phase-indicator title-glow${isMyActiveTurn ? ' is-my-turn' : ''}`}>
                     {getPhaseLabel()}
                 </div>
@@ -779,64 +836,17 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                         </motion.div>
                     )}
                 </AnimatePresence>
-
-                <div className="discard-pile">
-                    {matId === 'chinoiserie' && <ChinoiserieDiscardDish />}
-                    <AnimatePresence>
-                        {tableCallout && (
-                            <motion.div
-                                key={tableCallout.id}
-                                className={`table-callout tone-${tableCallout.tone ?? 'gold'}`}
-                                role="status"
-                                initial={{ opacity: 0, y: 8, scale: 0.92 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={{ opacity: 0, y: -6, scale: 0.95 }}
-                                transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-                            >
-                                {tableCallout.text}
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                    {view.discards.length === 0 ? (
-                        <div className="empty-discards">No Discards Yet</div>
-                    ) : (
-                        <div className="recent-discards-container" ref={discardsContainerRef}>
-                            {view.discards.map((tile, i) => {
-                                const isLatestClaimable = i === view.discards.length - 1 && view.phase === 'call';
-                                const clickable = isLatestClaimable && (canHumanWinOnDiscard || canHumanCall);
-                                return (
-                                    <motion.div
-                                        key={`${tile.id}-${i}`}
-                                        layout="position"
-                                        initial={{ opacity: 0, scale: 0.65, y: -14 }}
-                                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                                        transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-                                        className={`discarded-tile-wrapper ${isLatestClaimable ? 'latest-discard' : ''} ${clickable ? 'is-clickable' : ''}`.trim()}
-                                    >
-                                        <MahJongTile
-                                            tile={tile}
-                                            selected={isLatestClaimable}
-                                            onClick={clickable
-                                                ? (canHumanWinOnDiscard ? handleCallMahJong : handleCall)
-                                                : undefined}
-                                        />
-                                    </motion.div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
             </div>
 
-            <OpponentSeat
-                seat={rightSeat}
-                position="right"
-                env={env}
-                isActive={isRightActive}
-                isEast={view.eastPlayerIndex === (view.mySeat + 1) % 4}
-                score={view.scores[(view.mySeat + 1) % 4] ?? 0}
-                swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 1) % 4)}
-            />
+            <button
+                type="button"
+                className="action-btn reference-btn"
+                onClick={() => setShowCard(s => !s)}
+                aria-expanded={showCard}
+                title="View winning hands reference card & switch cards"
+            >
+                {activeCard.badge} {activeCard.shortName} Card
+            </button>
 
             {/* Status Message */}
             <AnimatePresence>

@@ -1,44 +1,66 @@
 .game-board {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-        "across across across"
-        "left   center right"
-        "human  human  human";
-    gap: clamp(4px, 1dvh, 10px) clamp(6px, 1vw, 16px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
     height: 100%;
     width: 100%;
     position: relative;
-    border-radius: 16px;
-    padding: clamp(8px, 1.4dvh, 14px) clamp(8px, 1.4vw, 16px);
+    padding: 0;
     box-sizing: border-box;
     overflow: hidden;
+    background: transparent;
+}
+
+.table-perspective-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    perspective: 1050px;
+    perspective-origin: 50% 42%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.table-mat-surface {
+    pointer-events: auto;
+    position: relative;
+    width: min(94vw, 1340px);
+    height: min(86dvh, 760px);
+    transform: rotateX(23deg) translateY(-3.5%);
+    transform-style: preserve-3d;
+    transform-origin: 50% 54%;
+    border-radius: 18px;
+    padding: clamp(10px, 1.6dvh, 18px) clamp(14px, 1.8vw, 24px);
+    box-sizing: border-box;
+    overflow: visible;
     /* felt: subtle weave + warm parlor overhead light pool over radial vignette */
     background:
         radial-gradient(ellipse 68% 54% at 50% 42%, rgba(255, 240, 200, 0.085) 0%, transparent 72%),
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E") repeat,
         radial-gradient(ellipse 90% 75% at 50% 42%, var(--mat-center) 0%, var(--mat-edge) 100%);
     box-shadow:
-        inset 0 2px 22px rgba(0, 0, 0, 0.62),
-        inset 0 0 90px rgba(0, 0, 0, 0.34),
-        0 0 0 1px rgba(212, 175, 55, 0.22);
+        inset 0 2px 22px rgba(0, 0, 0, 0.56),
+        inset 0 0 90px rgba(0, 0, 0, 0.3),
+        0 0 0 1px rgba(212, 175, 55, 0.28),
+        0 28px 65px rgba(0, 0, 0, 0.48);
 }
 
-/* double-hairline brass inlay trim inside the wooden rail */
-.game-board::before {
+/* double-hairline stitched inlay trim inside the mat border */
+.table-mat-surface::before {
     content: '';
     position: absolute;
     inset: 8px;
     border: 1px solid var(--mat-trim);
     box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.14), inset 0 0 0 4px rgba(212, 175, 55, 0.12);
-    border-radius: 11px;
+    border-radius: 12px;
     pointer-events: none;
     z-index: 1;
 }
 
 /* Optional themed motif painted UNDER the tiles. */
-.game-board::after {
+.table-mat-surface::after {
     content: '';
     position: absolute;
     inset: 10px;
@@ -58,10 +80,37 @@
             rgba(0, 0, 0, 0.85) 52%, #000 80%, transparent 100%);
 }
 
-/* The board's real content must sit above the motif/trim layers. */
-.game-board > * {
+/* Physical 12px stitched edge thickness along the front lip of the tilted mat */
+.table-mat-thickness {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    top: calc(100% - 2px);
+    height: 12px;
+    border-radius: 0 0 18px 18px;
+    background: linear-gradient(180deg, var(--mat-edge) 0%, rgba(12, 16, 14, 0.92) 100%);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.45);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+    transform: rotateX(-55deg);
+    transform-origin: top center;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.table-mat-grid {
     position: relative;
     z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) clamp(86px, 14dvh, 136px);
+    grid-template-areas:
+        "across across across"
+        "left   center right"
+        "spacer spacer spacer";
+    gap: clamp(4px, 0.9dvh, 10px) clamp(8px, 1.1vw, 16px);
+    transform-style: preserve-3d;
 }
 
 /* ---- Opponents ---------------------------------------------------------- */
@@ -70,29 +119,30 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     min-width: 0;
     min-height: 0;
+    transform-style: preserve-3d;
 }
 
 .seat-across {
     grid-area: across;
     justify-self: center;
-    padding: 0 110px;
+    padding: 0 120px;
 }
 
 .seat-left {
     grid-area: left;
     justify-self: start;
     align-self: center;
-    max-width: clamp(90px, 14vw, 180px);
+    max-width: clamp(104px, 15vw, 195px);
 }
 
 .seat-right {
     grid-area: right;
     justify-self: end;
     align-self: center;
-    max-width: clamp(90px, 14vw, 180px);
+    max-width: clamp(104px, 15vw, 195px);
 }
 
 .opponent-header {
@@ -102,9 +152,11 @@
     padding: 3px 10px;
     border-radius: 999px;
     background: var(--surface-glass);
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     backdrop-filter: blur(6px);
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.36);
+    transform: rotateX(-22deg) translateZ(16px);
+    transform-origin: center bottom;
     transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -193,30 +245,34 @@
 
 .opponent-rack {
     display: flex;
-    gap: 3px;
-    background: rgba(0, 0, 0, 0.28);
-    padding: 6px 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(212, 175, 55, 0.16);
+    align-items: flex-end;
+    gap: 2px;
+    background: linear-gradient(180deg, rgba(64, 38, 18, 0.72), rgba(28, 16, 7, 0.88));
+    padding: 5px 8px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.3);
     box-shadow:
-        inset 0 2px 6px rgba(0, 0, 0, 0.45),
-        0 2px 8px rgba(0, 0, 0, 0.25);
+        0 6px 14px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 224, 150, 0.18);
+    transform-style: preserve-3d;
 }
 
 .mini-tile-back {
-    width: clamp(10px, 1.2vw, 15px);
-    height: clamp(14px, 1.7vw, 21px);
-    border-radius: 3px;
+    position: relative;
+    width: clamp(16px, 2vw, 25px);
+    height: clamp(24px, 3.3dvh, 36px);
+    border-radius: 3.5px;
     background: var(--tile-back-bg);
     border: 1px solid var(--tile-back-border);
     box-shadow:
-        0 2px 3px rgba(0, 0, 0, 0.5),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2),
-        inset 0 -1px 1px rgba(0, 0, 0, 0.3);
+        inset 0 4px 0 rgba(255, 255, 255, 0.48),
+        inset -2px 0 0 rgba(0, 0, 0, 0.16),
+        2px 6px 7px rgba(0, 0, 0, 0.42);
+    transform: rotateX(-22deg);
+    transform-origin: bottom center;
 }
 
-/* Side opponents stack horizontally rotated tile backs without CSS transform
-   so their grid footprint stays narrow. */
+/* Side opponents stack horizontally in 3D prism perspective showing white inner face + colored outer back */
 .seat-left .opponent-rack,
 .seat-right .opponent-rack {
     flex-direction: column;
@@ -226,11 +282,45 @@
 
 .seat-left .mini-tile-back,
 .seat-right .mini-tile-back {
-    width: clamp(14px, 1.6vw, 20px);
-    height: clamp(8px, 1dvh, 13px);
+    width: clamp(26px, 2.8vw, 36px);
+    height: clamp(13px, 1.9dvh, 19px);
+    transform: none;
 }
 
-/* ---- Center table & discards ------------------------------------------- */
+.seat-left .mini-tile-back {
+    box-shadow:
+        inset 0 3px 0 rgba(255, 255, 255, 0.52),
+        inset -9px 0 0 var(--tile-face-flat),
+        inset -11px 0 2px rgba(0, 0, 0, 0.18),
+        4px 5px 8px rgba(0, 0, 0, 0.42);
+}
+
+.seat-right .mini-tile-back {
+    box-shadow:
+        inset 0 3px 0 rgba(255, 255, 255, 0.52),
+        inset 9px 0 0 var(--tile-face-flat),
+        inset 11px 0 2px rgba(0, 0, 0, 0.18),
+        4px 5px 8px rgba(0, 0, 0, 0.42);
+}
+
+/* ---- Center table, top-left floating HUD & discards -------------------- */
+
+.table-top-hud {
+    position: absolute;
+    top: 54px;
+    left: clamp(12px, 1.6vw, 24px);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    pointer-events: none;
+    max-width: min(360px, 42vw);
+}
+
+.table-top-hud .paused-banner {
+    pointer-events: auto;
+}
 
 .center-table {
     grid-area: center;
@@ -243,6 +333,7 @@
     justify-content: center;
     gap: clamp(6px, 1.2dvh, 14px);
     padding: 4px 0;
+    transform-style: preserve-3d;
 }
 
 .phase-indicator {
@@ -387,9 +478,14 @@
 /* ---- Human player area ------------------------------------------------- */
 
 .human-player-area {
-    grid-area: human;
+    grid-row: 2 / 3;
+    grid-column: 1 / -1;
+    position: relative;
+    z-index: 35;
     min-width: 0;
     width: 100%;
+    padding: 0 clamp(8px, 1.5vw, 18px) clamp(6px, 1.2dvh, 14px);
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -719,12 +815,12 @@
     backdrop-filter: blur(8px);
 }
 
-/* Anchor the reference card strictly to the upper table area (rows 1–2)
-   so the player's hand, exposures, and action buttons in row 3 stay
+/* Anchor the reference card strictly to the upper table area (row 1)
+   so the player's hand, exposures, and action buttons in row 2 stay
    completely visible, sharp, and interactive right beneath it. */
 .game-board > .reference-overlay {
     position: absolute;
-    grid-row: 1 / 3;
+    grid-row: 1 / 2;
     grid-column: 1 / -1;
     inset: 0;
     z-index: 160;
@@ -903,30 +999,62 @@
 /* ---- Mobile Portrait (<= 639px) ---------------------------------------- */
 
 @media (max-width: 639px) {
-    .game-board {
+    .table-perspective-stage {
+        position: static;
+        perspective: none;
+        display: block;
+        pointer-events: auto;
+        grid-row: 1 / 2;
+        min-height: 0;
+        padding: 4px;
+    }
+
+    .table-mat-surface {
+        width: 100%;
+        height: 100%;
+        transform: none;
+        transform-style: flat;
+        border-radius: 14px;
+        padding: 46px 8px 8px;
+        overflow: hidden;
+    }
+
+    .table-mat-thickness {
+        display: none;
+    }
+
+    .table-mat-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-rows: auto minmax(0, 1fr);
         grid-template-areas:
             "left   across right"
-            "center center center"
-            "human  human  human";
-        padding: 44px 8px 8px;
+            "center center center";
         gap: 6px;
+        transform-style: flat;
+    }
+
+    .table-top-hud {
+        top: 46px;
+        left: 10px;
+        right: 10px;
+        max-width: none;
+        align-items: center;
     }
 
     .seat-across,
     .seat-left,
     .seat-right {
         max-width: none;
+        padding: 4px 5px;
         justify-self: stretch;
         align-self: start;
         background: var(--surface-glass);
         border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 9px;
-        padding: 4px 5px;
     }
 
     .opponent-header {
+        transform: none;
         background: none;
         border: none;
         box-shadow: none;
@@ -977,6 +1105,10 @@
         padding: 8px 6px 6px;
     }
 
+    .human-player-area {
+        padding: 2px 6px 6px;
+    }
+
     .action-btn.is-hidden-slot {
         display: none;
     }
@@ -1000,8 +1132,53 @@
 /* ---- Short Landscape Phones (height <= 520px) -------------------------- */
 
 @media (max-height: 520px) and (min-width: 640px) {
+    .table-perspective-stage {
+        position: static;
+        perspective: none;
+        display: block;
+        pointer-events: auto;
+        grid-row: 1 / 2;
+        min-height: 0;
+        padding: 4px 6px;
+    }
+
+    .table-mat-surface {
+        width: 100%;
+        height: 100%;
+        transform: none;
+        transform-style: flat;
+        border-radius: 14px;
+        padding: 8px 12px;
+        overflow: hidden;
+    }
+
+    .table-mat-thickness {
+        display: none;
+    }
+
+    .table-mat-grid {
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas:
+            "across across across"
+            "left   center right";
+        transform-style: flat;
+    }
+
+    .table-top-hud {
+        top: 40px;
+        left: 8px;
+    }
+
     .seat-across {
         padding: 0 90px;
+    }
+
+    .opponent-header {
+        transform: none;
+    }
+
+    .mini-tile-back {
+        transform: none;
     }
 
     .opponent-rack {
@@ -1024,7 +1201,7 @@
    Full Selectable Environments (Chinoiserie, Palm Springs, Storybook)
    ============================================================================ */
 
-.game-board > .mat-decor-layer {
+.table-mat-surface > .mat-decor-layer {
     position: absolute;
     inset: 0;
     pointer-events: none;
@@ -1070,15 +1247,15 @@
 }
 
 .opponent-avatar-badge {
-    width: clamp(28px, 3vw, 38px);
-    height: clamp(28px, 3vw, 38px);
+    width: clamp(34px, 3.6vw, 46px);
+    height: clamp(34px, 3.6vw, 46px);
     border-radius: 50%;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.38);
 }
 
 .opponent-avatar-badge.is-initial {
@@ -1096,19 +1273,22 @@
 
 /* ---- Shared Mat Overrides (work even in Mix & Match custom mode) -------- */
 
-[data-mat='chinoiserie'] .game-board {
+[data-mat='chinoiserie'] .table-mat-surface {
     background:
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cpath d='M0 40h80M40 0v80' stroke='%23907f60' stroke-width='0.5' opacity='0.12'/%3E%3C/svg%3E") repeat,
         radial-gradient(ellipse 85% 75% at 50% 44%, #fbf7ed 0%, #ede4d1 100%);
     box-shadow:
-        0 4px 0 #c9bda6,
-        0 18px 42px rgba(20, 44, 32, 0.44),
+        0 28px 65px rgba(20, 44, 32, 0.48),
         inset 0 1px 0 rgba(255, 255, 255, 0.85),
         inset 0 0 0 2.5px #5d947b,
         inset 0 0 36px rgba(93, 148, 123, 0.14);
 }
 
-[data-mat='chinoiserie'] .game-board::before {
+[data-mat='chinoiserie'] .table-mat-thickness {
+    background: linear-gradient(180deg, #e5dac2 0%, #bfb299 58%, #5d947b 100%);
+}
+
+[data-mat='chinoiserie'] .table-mat-surface::before {
     inset: 7px;
     border: 1.5px dashed rgba(79, 134, 108, 0.58);
     box-shadow: none;
@@ -1130,7 +1310,7 @@
     height: calc(100% + 16px);
     pointer-events: none;
     z-index: 0;
-    filter: drop-shadow(0 12px 18px rgba(24, 52, 38, 0.28));
+    filter: drop-shadow(0 12px 18px rgba(24, 52, 38, 0.3));
 }
 
 [data-mat='chinoiserie'] .discard-pile > :not(.chinoiserie-dish-svg):not(.table-callout) {
@@ -1142,18 +1322,21 @@
     color: rgba(65, 92, 76, 0.65);
 }
 
-[data-mat='palm-springs'] .game-board {
+[data-mat='palm-springs'] .table-mat-surface {
     background:
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M0 32h64M32 0v64' stroke='%23ffffff' stroke-width='0.6' opacity='0.14'/%3E%3C/svg%3E") repeat,
         radial-gradient(ellipse 85% 75% at 50% 45%, #76cfd0 0%, #48a7aa 100%);
     box-shadow:
-        0 4px 0 #318083,
-        0 18px 42px rgba(16, 54, 58, 0.38),
+        0 28px 65px rgba(16, 54, 58, 0.42),
         inset 0 1px 0 rgba(255, 255, 255, 0.65),
         inset 0 0 0 3px #ffffff;
 }
 
-[data-mat='palm-springs'] .game-board::before {
+[data-mat='palm-springs'] .table-mat-thickness {
+    background: linear-gradient(180deg, #429ea1 0%, #2b797c 65%, #1d5759 100%);
+}
+
+[data-mat='palm-springs'] .table-mat-surface::before {
     inset: 8px;
     border: 2px dashed rgba(255, 255, 255, 0.45);
     box-shadow: none;
@@ -1170,18 +1353,21 @@
         0 10px 22px rgba(10, 44, 48, 0.24);
 }
 
-[data-mat='storybook'] .game-board {
+[data-mat='storybook'] .table-mat-surface {
     background:
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M0 36h72M36 0v72' stroke='%23ffffff' stroke-width='0.5' opacity='0.06'/%3E%3C/svg%3E") repeat,
         radial-gradient(ellipse 82% 72% at 50% 44%, #3f5a78 0%, #1d2f44 100%);
     box-shadow:
-        0 5px 0 #132131,
-        0 20px 46px rgba(14, 7, 2, 0.65),
+        0 30px 68px rgba(14, 7, 2, 0.68),
         inset 0 1px 0 rgba(255, 232, 175, 0.24),
         inset 0 0 0 2.5px #d4af37;
 }
 
-[data-mat='storybook'] .game-board::before {
+[data-mat='storybook'] .table-mat-thickness {
+    background: linear-gradient(180deg, #273b52 0%, #162436 62%, #d4af37 100%);
+}
+
+[data-mat='storybook'] .table-mat-surface::before {
     inset: 8px;
     border: 1.5px dashed rgba(228, 188, 99, 0.68);
     box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.16);
@@ -1199,7 +1385,7 @@
         0 14px 28px rgba(0, 0, 0, 0.56);
 }
 
-/* Generous 3D flat-lying discard spacing & tabletop perspective */
+/* Generous flat-lying discard spacing inside the 3D tilted mat (no double-rotateX) */
 [data-mat='chinoiserie'] .recent-discards-container,
 [data-mat='palm-springs'] .recent-discards-container,
 [data-mat='storybook'] .recent-discards-container {
@@ -1207,20 +1393,7 @@
     padding: clamp(10px, 1.3vw, 16px);
 }
 
-[data-mat='chinoiserie'] .discarded-tile-wrapper,
-[data-mat='palm-springs'] .discarded-tile-wrapper,
-[data-mat='storybook'] .discarded-tile-wrapper {
-    transform: perspective(560px) rotateX(8deg);
-    transform-origin: center center;
-}
-
-[data-mat='chinoiserie'] .discarded-tile-wrapper:hover,
-[data-mat='palm-springs'] .discarded-tile-wrapper:hover,
-[data-mat='storybook'] .discarded-tile-wrapper:hover {
-    transform: perspective(560px) rotateX(4deg) scale(1.12) translateY(-2px);
-}
-
-/* Standing 3D opponent walls directly on the woven mat */
+/* Standing 3D opponent walls & slim matching rails directly on the woven mat */
 [data-mat='chinoiserie'] .opponent-rack,
 [data-mat='palm-springs'] .opponent-rack,
 [data-mat='storybook'] .opponent-rack {
@@ -1228,19 +1401,42 @@
     border: none;
     box-shadow: none;
     padding: 3px 4px;
-    gap: 3px;
+    gap: 2.5px;
+}
+
+[data-mat='chinoiserie'] .seat-across .opponent-rack {
+    background: linear-gradient(180deg, rgba(246, 128, 140, 0.42), rgba(204, 62, 78, 0.78));
+    border-bottom: 3px solid #9e2938;
+    border-radius: 6px;
+    padding: 2px 6px 4px;
+}
+
+[data-mat='palm-springs'] .seat-across .opponent-rack {
+    background: linear-gradient(180deg, rgba(164, 238, 232, 0.45), rgba(76, 192, 186, 0.78));
+    border-bottom: 3px solid #2b7e7a;
+    border-radius: 6px;
+    padding: 2px 6px 4px;
+}
+
+[data-mat='storybook'] .seat-across .opponent-rack {
+    background: linear-gradient(180deg, #b87738, #703e12);
+    border: 1px solid #d4af37;
+    border-radius: 6px;
+    padding: 2px 6px 4px;
 }
 
 [data-mat='chinoiserie'] .seat-across .mini-tile-back,
 [data-mat='palm-springs'] .seat-across .mini-tile-back,
 [data-mat='storybook'] .seat-across .mini-tile-back {
-    width: clamp(13px, 1.45vw, 18px);
-    height: clamp(19px, 2.3vw, 27px);
-    border-radius: 3.5px;
+    width: clamp(18px, 2.2vw, 28px);
+    height: clamp(28px, 3.8dvh, 40px);
+    border-radius: 4px;
     box-shadow:
-        inset 0 3px 0 rgba(255, 255, 255, 0.44),
+        inset 0 4px 0 rgba(255, 255, 255, 0.52),
         inset -2px 0 0 rgba(0, 0, 0, 0.16),
-        1px 4px 5px rgba(0, 0, 0, 0.36);
+        2px 7px 8px rgba(0, 0, 0, 0.42);
+    transform: rotateX(-22deg);
+    transform-origin: bottom center;
 }
 
 [data-mat='chinoiserie'] .seat-left .mini-tile-back,
@@ -1249,13 +1445,10 @@
 [data-mat='palm-springs'] .seat-right .mini-tile-back,
 [data-mat='storybook'] .seat-left .mini-tile-back,
 [data-mat='storybook'] .seat-right .mini-tile-back {
-    width: clamp(18px, 1.9vw, 24px);
-    height: clamp(10px, 1.25dvh, 14px);
-    border-radius: 3px;
-    box-shadow:
-        inset 0 2px 0 rgba(255, 255, 255, 0.4),
-        inset -2px -1px 0 rgba(0, 0, 0, 0.18),
-        2px 3px 5px rgba(0, 0, 0, 0.36);
+    width: clamp(28px, 3vw, 38px);
+    height: clamp(14px, 2.1dvh, 21px);
+    border-radius: 3.5px;
+    transform: none;
 }
 
 /* Alternating orange / flamingo-pink backs on Palm Springs opponent walls */
