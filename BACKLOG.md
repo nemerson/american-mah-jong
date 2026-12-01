@@ -69,8 +69,6 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
 - [ ] **Richer bot play** — let bots perform joker swaps on their turn and score discards
   by safety (preferring tiles already discarded and avoiding opponent exposures) rather
   than always shedding `unused[0]`.
-- [ ] **Audio & multi-hand sessions** — subtle tile clack/call/win sound effects and
-  persistent multi-round scoring with East rotation.
 - [ ] **Local custom card JSON loader** — optional runtime loader for user-supplied card
   JSON files (gitignored) so players can use custom/house cards without shipping
   third-party copyrighted cards in the repository.
@@ -78,6 +76,22 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
 ---
 
 ## Completed (for reference)
+
+### Audio & multi-hand sessions ✅ (2026-12-01)
+- **Procedural Web Audio engine (`src/audio/soundEngine.ts`)** — zero-dependency
+  synthesized sounds for tile clicks, felt discards, Charleston/deal shuffles,
+  exposure/joker-swap/call-ready chimes, Mahjong win fanfare, and wall games;
+  persistent 1-click mute toggle (`🔊`/`🔇`) next to **Table & Tiles** in
+  `SettingsPanel.tsx`.
+- **Multi-hand sessions & scoring** — `handNumber`, cumulative `scores`, and
+  `lastHandDelta` threaded through `GameState`, `PlayerView`, `GameSession`, and
+  `viewFor`; zero-sum NMJL payout math (`calculateHandPayout`, `applyWin`: self-draw
+  `2×` from all 3 opponents, discard win `2×` from discarder + `1×` from others,
+  wall game `0`); automatic East rotation on `newGame` (`Next Hand`) and full session
+  reset via `resetSession`.
+- **Live HUD & Session Scoreboard** — live `E` (East) pills, cumulative seat scores,
+  and `Hand #N` counter on the board plus an end-of-hand Session Scoreboard in
+  `GameBoard.tsx`.
 
 ### Responsive desktop & mobile layout ✅ (2026-12-01)
 - **Fluid tile sizing & `100dvh` shell** — `--tile-w`/`--tile-h`/`--tile-depth` CSS

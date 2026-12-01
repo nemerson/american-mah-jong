@@ -1,4 +1,4 @@
-import type { Tile, Player } from '../types/mahjong';
+import type { GameState, Tile, Player } from '../types/mahjong';
 import type { WinResult } from './handMatcher';
 import { matchVariant } from './handMatcher';
 import { DEFAULT_CARD_ID, getCardById, type CardSection } from './cardData';
@@ -115,4 +115,58 @@ export function checkMahJong(
         }
     }
     return null;
+}
+
+/**
+ * Calculate zero-sum American Mah Jong hand payouts per seat:
+ * - Self-draw (no discarder): each of the 3 opponents pays 2× points (winner +6×).
+ * - Discard win: discarder pays 2× points, the other 2 opponents pay 1× (winner +4×).
+ */
+export function calculateHandPayout(
+    points: number,
+    winnerIndex: number,
+    discarderIndex?: number,
+    seatCount = 4,
+): number[] {
+    const delta = Array.from({ length: seatCount }, () => 0);
+    let totalWon = 0;
+    for (let seat = 0; seat < seatCount; seat++) {
+        if (seat === winnerIndex) continue;
+        const payment = discarderIndex === undefined || seat === discarderIndex
+            ? points * 2
+            : points;
+        delta[seat] = -payment;
+        totalWon += payment;
+    }
+    delta[winnerIndex] = totalWon;
+    return delta;
+}
+
+/**
+ * Finalize a winning hand: compute zero-sum payouts, update cumulative
+ * session scores, record `lastHandDelta`, and set `phase: 'end'`.
+ */
+export function applyWin(
+    state: GameState,
+    winnerIndex: number,
+    win: WinResult,
+    discarderIndex?: number,
+): GameState {
+    const delta = calculateHandPayout(win.points, winnerIndex, discarderIndex, state.players.length);
+    const baseScores = state.scores.length === state.players.length
+        ? state.scores
+        : Array.from({ length: state.players.length }, () => 0);
+    const scores = baseScores.map((s, i) => s + delta[i]);
+    return {
+        ...state,
+        phase: 'end',
+        scores,
+        lastHandDelta: delta,
+        winner: {
+            playerIndex: winnerIndex,
+            ...win,
+            selfDraw: discarderIndex === undefined,
+            discarderIndex,
+        },
+    };
 }

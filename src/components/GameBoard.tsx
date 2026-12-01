@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { CardId, Player, Tile } from '../types/mahjong';
 import type { GameTransport, PlayerView, PlayerSeatView } from '../net/types';
 import { createLocalTransport } from '../net/createTransport';
@@ -6,10 +6,14 @@ import { CARDS, DEFAULT_CARD_ID, getCardById } from '../engine/cardData';
 import { checkMahJong, getTileKey } from '../engine/rules';
 import { exposureKey, isValidExposure, resolveCallTiles } from '../engine/calls';
 import { BLIND_PASS_PHASES } from '../engine/charleston';
+import { soundEngine } from '../audio/soundEngine';
 import { PlayerHand } from './PlayerHand';
 import { MahJongTile } from './Tile';
 import { WinningHandsReference } from './WinningHandsReference';
 import './GameBoard.css';
+
+const formatScore = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
+const scoreClass = (n: number): string => (n > 0 ? ' is-pos' : n < 0 ? ' is-neg' : '');
 
 const CARD_STORAGE_KEY = 'amj-card-id';
 const TARGET_STORAGE_KEY = 'amj-target-hand';
@@ -69,11 +73,17 @@ const OpponentSeat: React.FC<{
     seat: PlayerSeatView;
     position: 'across' | 'left' | 'right';
     isActive: boolean;
+    isEast: boolean;
+    score: number;
     swappableExposureIndices?: Set<number>;
-}> = ({ seat, position, isActive, swappableExposureIndices }) => (
+}> = ({ seat, position, isActive, isEast, score, swappableExposureIndices }) => (
     <div className={`opponent-seat seat-${position}${isActive ? ' is-active-seat' : ''}`}>
         <div className="opponent-header">
             <span className={`player-label${isActive ? ' is-active' : ''}`}>{seat.name}</span>
+            {isEast && <span className="east-pill" title="East (Dealer)">E</span>}
+            <span className={`seat-score${scoreClass(score)}`} title="Session score">
+                {formatScore(score)}
+            </span>
             <span className="opponent-count-badge" aria-hidden="true">{seat.handCount}</span>
         </div>
         <div className="opponent-rack" role="img" aria-label={`${seat.handCount} face-down tiles`}>
@@ -137,6 +147,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const [handOrder, setHandOrder] = useState<string[]>([]);
     const [showCard, setShowCard] = useState(false);
     const [targetKey, setTargetKey] = useState<string | null>(() => readSavedTargetKey());
+    const prevViewRef = useRef<PlayerView | null>(null);
 
     useEffect(() => {
         const unsub = transport.subscribe(setView);
@@ -149,6 +160,51 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     useEffect(() => {
         transport.setPaused?.(isPaused);
     }, [transport, isPaused]);
+
+    useEffect(() => {
+        const prev = prevViewRef.current;
+        prevViewRef.current = view;
+        if (!prev || !view) return;
+
+        if (prev.phase !== 'end' && view.phase === 'end') {
+            if (view.winner) soundEngine.playMahjongFanfare();
+            else soundEngine.playWallGame();
+            return;
+        }
+
+        if (
+            view.handNumber !== prev.handNumber
+            || view.charlestonPhase !== prev.charlestonPhase
+            || (prev.phase === 'end' && view.phase === 'charleston')
+        ) {
+            soundEngine.playTileShuffle();
+            return;
+        }
+
+        const countExposures = (v: PlayerView) => v.seats.reduce((n, s) => n + s.exposures.length, 0);
+        const countExposedJokers = (v: PlayerView) => v.seats.reduce(
+            (n, s) => n + s.exposures.flat().filter(t => t.type === 'joker').length,
+            0,
+        );
+        if (countExposures(view) > countExposures(prev) || countExposedJokers(view) < countExposedJokers(prev)) {
+            soundEngine.playCallChime();
+            return;
+        }
+
+        if (view.discards.length > prev.discards.length) {
+            soundEngine.playTileDiscard();
+            const discard = view.discards[view.discards.length - 1];
+            const mySeat = view.seats[view.mySeat];
+            if (
+                view.phase === 'call'
+                && view.currentPlayerIndex !== view.mySeat
+                && mySeat
+                && resolveCallTiles(seatAsPlayer(mySeat), discard, []) !== null
+            ) {
+                setTimeout(() => soundEngine.playCallChime(), 110);
+            }
+        }
+    }, [view]);
 
     useEffect(() => {
         if (!showCard) return;
@@ -189,6 +245,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     const handleTileClick = (tile: Tile) => {
         if (selectedTileIds.includes(tile.id)) {
+            soundEngine.playTileClick();
             setSelectedTileIds(selectedTileIds.filter(id => id !== tile.id));
         } else {
             // In charleston, allow up to 3 selections (jokers may never be passed)
@@ -200,16 +257,19 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                 }
                 const maxTiles = 3;
                 if (selectedTileIds.length < maxTiles) {
+                    soundEngine.playTileClick();
                     setSelectedTileIds([...selectedTileIds, tile.id]);
                 }
             } else if (view.phase === 'call' && view.currentPlayerIndex !== view.mySeat) {
                 // During a call window, allow selecting 2–4 tiles (including jokers)
                 // to explicitly call a Pung, Kong, or Quint.
                 if (selectedTileIds.length < 4) {
+                    soundEngine.playTileClick();
                     setSelectedTileIds([...selectedTileIds, tile.id]);
                 }
             } else {
                 // Normal play, just 1 selection
+                soundEngine.playTileClick();
                 setSelectedTileIds([tile.id]);
             }
         }
@@ -407,6 +467,14 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         resumeClock();
     };
 
+    const handleResetSession = () => {
+        transport.send({ type: 'resetSession' });
+        setSelectedTileIds([]);
+        setStatusMessage(null);
+        setHandOrder([]);
+        resumeClock();
+    };
+
     const handleSelectCard = (cardId: CardId) => {
         if (!transport.setCard || cardId === view.cardId) return;
         try { localStorage.setItem(CARD_STORAGE_KEY, cardId); } catch { /* localStorage unavailable */ }
@@ -468,12 +536,16 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                 seat={acrossSeat}
                 position="across"
                 isActive={isAcrossActive}
+                isEast={view.eastPlayerIndex === (view.mySeat + 2) % 4}
+                score={view.scores[(view.mySeat + 2) % 4] ?? 0}
                 swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 2) % 4)}
             />
             <OpponentSeat
                 seat={leftSeat}
                 position="left"
                 isActive={isLeftActive}
+                isEast={view.eastPlayerIndex === (view.mySeat + 3) % 4}
+                score={view.scores[(view.mySeat + 3) % 4] ?? 0}
                 swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 3) % 4)}
             />
 
@@ -481,8 +553,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                 <div className={`phase-indicator title-glow${isMyActiveTurn ? ' is-my-turn' : ''}`}>
                     {getPhaseLabel()}
                 </div>
-                <div className="wall-counter">
-                    Tiles remaining: {view.wallCount}
+                <div className="session-meta">
+                    <span className="wall-counter">Hand #{view.handNumber}</span>
+                    <span className="wall-counter">Tiles remaining: {view.wallCount}</span>
                 </div>
                 {isPaused && (
                     <div className="paused-banner" role="status">
@@ -512,6 +585,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                 seat={rightSeat}
                 position="right"
                 isActive={isRightActive}
+                isEast={view.eastPlayerIndex === (view.mySeat + 1) % 4}
+                score={view.scores[(view.mySeat + 1) % 4] ?? 0}
                 swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 1) % 4)}
             />
 
@@ -540,13 +615,21 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                         <h2 className="end-title">
                             {winner
                                 ? winner.playerIndex === view.mySeat
-                                    ? '🀄 Mah Jong — You win! 🎉'
-                                    : `🀄 ${view.seats[winner.playerIndex].name} wins`
-                                : 'Wall game — no winner'}
+                                    ? `Hand #${view.handNumber} · 🀄 Mah Jong — You win! 🎉`
+                                    : `Hand #${view.handNumber} · 🀄 ${view.seats[winner.playerIndex].name} wins`
+                                : `Hand #${view.handNumber} · Wall game — no winner`}
                         </h2>
                         {winner && (
                             <p className="end-detail">
-                                {winner.section} #{winner.handNumber} — {winner.points} points ({activeCard.name})
+                                {winner.section} #{winner.handNumber} — {winner.points} pts ({activeCard.name})
+                                {winner.selfDraw !== undefined && (
+                                    <>
+                                        {' · '}
+                                        {winner.selfDraw
+                                            ? 'Self-Draw (2× all)'
+                                            : `Off ${view.seats[winner.discarderIndex!]?.name ?? 'discard'} (2× discarder)`}
+                                    </>
+                                )}
                             </p>
                         )}
                         {winnerPlayer && (
@@ -558,9 +641,39 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 ))}
                             </div>
                         )}
-                        <button className="action-btn primary-btn" onClick={handleNewGame}>
-                            New Game
-                        </button>
+                        <div className="session-scoreboard" aria-label="Session scoreboard">
+                            <div className="scoreboard-row scoreboard-head">
+                                <span>Player</span>
+                                <span>Hand #{view.handNumber}</span>
+                                <span>Total</span>
+                            </div>
+                            {view.seats.map((seat, idx) => {
+                                const delta = view.lastHandDelta?.[idx] ?? 0;
+                                const total = view.scores[idx] ?? 0;
+                                return (
+                                    <div
+                                        key={seat.id}
+                                        className={`scoreboard-row${idx === winner?.playerIndex ? ' is-winner' : ''}`}
+                                    >
+                                        <span className="scoreboard-name">
+                                            {seat.name}
+                                            {idx === view.mySeat && ' (You)'}
+                                            {idx === view.eastPlayerIndex && <span className="east-pill" title="East (Dealer)">E</span>}
+                                        </span>
+                                        <span className={`scoreboard-num${scoreClass(delta)}`}>{formatScore(delta)}</span>
+                                        <span className={`scoreboard-num scoreboard-total${scoreClass(total)}`}>{formatScore(total)}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <div className="end-actions">
+                            <button className="action-btn primary-btn" onClick={handleNewGame}>
+                                Next Hand (Hand #{view.handNumber + 1})
+                            </button>
+                            <button className="action-btn" onClick={handleResetSession}>
+                                Reset Session
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
@@ -587,7 +700,13 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                         <span className="pinned-target-pts">{pinnedTargetHand.points}</span>
                     </button>
                 )}
-                <div className="tile-count">Your tiles: {humanPlayer.hand.length}</div>
+                <div className="tile-count">
+                    {view.eastPlayerIndex === view.mySeat && <span className="east-pill" title="You are East (Dealer)">East</span>}
+                    <span>Your tiles: {humanPlayer.hand.length}</span>
+                    <span className={`seat-score${scoreClass(view.scores[view.mySeat] ?? 0)}`} title="Your session score">
+                        Score: {formatScore(view.scores[view.mySeat] ?? 0)}
+                    </span>
+                </div>
                 <div className="player-actions">
                     {view.phase === 'charleston' ? (
                         <>

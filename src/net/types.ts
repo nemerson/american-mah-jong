@@ -32,6 +32,9 @@ export interface PlayerView {
     wallCount: number;
     currentPlayerIndex: number;
     eastPlayerIndex: number;
+    handNumber: number;
+    scores: number[];
+    lastHandDelta?: number[];
     phase: GamePhase;
     charlestonPhase?: GameCharlestonPhase;
     winner?: WinInfo;
@@ -58,7 +61,8 @@ export type Intent =
     | { type: 'charlestonPass'; tileIds: string[] }
     | { type: 'stopCharleston' }
     | { type: 'callMahJong' }
-    | { type: 'newGame' };
+    | { type: 'newGame' }
+    | { type: 'resetSession' };
 
 // ---- Lobby (multiplayer pre-game) -----------------------------------------
 

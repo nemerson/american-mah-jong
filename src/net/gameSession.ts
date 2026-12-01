@@ -10,7 +10,7 @@ import {
     decideBotClaim,
     type Claim,
 } from '../engine/calls';
-import { checkMahJong } from '../engine/rules';
+import { applyWin, checkMahJong } from '../engine/rules';
 import {
     executeCharlestonPasses,
     stopCharleston,
@@ -171,10 +171,33 @@ export class GameSession {
             }
             case 'newGame': {
                 if (state.phase !== 'end') return;
+                this.nextHand();
+                return;
+            }
+            case 'resetSession': {
+                if (state.phase !== 'end') return;
                 this.reset();
                 return;
             }
         }
+    }
+
+    private nextHand(): void {
+        const seatCount = this.state.players.length;
+        const eastIndex = (this.state.eastPlayerIndex + 1) % seatCount;
+        const handNumber = this.state.handNumber + 1;
+        const scores = [...this.state.scores];
+        this.windowKey = '';
+        this.state = initializeGame(this.names, {
+            ...this.init,
+            cardId: this.cardId,
+            eastIndex,
+            handNumber,
+            scores,
+        });
+        this.clock.start();
+        this.syncWindow();
+        this.notify();
     }
 
     private reset(): void {
@@ -342,6 +365,6 @@ export class GameSession {
             : checkMahJong(player, undefined, card);
 
         if (!win) return null;
-        return { ...state, phase: 'end', winner: { playerIndex: seat, ...win } };
+        return applyWin(state, seat, win, claimableDiscard ? state.currentPlayerIndex : undefined);
     }
 }

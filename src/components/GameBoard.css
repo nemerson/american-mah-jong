@@ -126,6 +126,43 @@
     color: rgba(255, 255, 255, 0.8);
 }
 
+.east-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(212, 175, 55, 0.2);
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    color: var(--accent-gold);
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    line-height: 1.2;
+}
+
+.seat-score {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.64rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.72);
+    font-variant-numeric: tabular-nums;
+}
+
+.seat-score.is-pos,
+.scoreboard-num.is-pos {
+    color: #6ee7b7;
+}
+
+.seat-score.is-neg,
+.scoreboard-num.is-neg {
+    color: #fca5a5;
+}
+
 .opponent-rack {
     display: flex;
     gap: 3px;
@@ -186,6 +223,13 @@
 .phase-indicator.is-my-turn {
     color: var(--accent-gold);
     animation: pulseGold 1.5s ease-in-out infinite;
+}
+
+.session-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
 }
 
 .wall-counter {
@@ -329,7 +373,11 @@
 }
 
 .tile-count {
-    color: rgba(255, 255, 255, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.65);
     font-size: 0.72rem;
     letter-spacing: 1px;
     text-align: center;
@@ -625,6 +673,68 @@
 
 .end-hand .exposure-tile-wrapper {
     --tile-w: clamp(30px, 5vw, 44px);
+}
+
+.session-scoreboard {
+    margin: 0 auto 20px;
+    width: min(440px, 100%);
+    border-radius: 10px;
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    background: rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    text-align: left;
+}
+
+.scoreboard-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 7px 14px;
+    font-size: 0.82rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.scoreboard-row.scoreboard-head {
+    border-top: none;
+    background: rgba(212, 175, 55, 0.12);
+    color: var(--accent-gold);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+
+.scoreboard-row.is-winner {
+    background: rgba(16, 185, 129, 0.1);
+}
+
+.scoreboard-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.scoreboard-num {
+    min-width: 54px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.scoreboard-total {
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.end-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
 }
 
 /* ---- Mobile Portrait (<= 639px) ---------------------------------------- */

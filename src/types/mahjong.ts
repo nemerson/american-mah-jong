@@ -52,6 +52,10 @@ export interface WinInfo {
     handNumber: number;
     description: string;
     points: number;
+    /** True when won by self-draw from the wall; false when won off a discard. */
+    selfDraw?: boolean;
+    /** Seat index of the discarder whose tile completed Mahjong (omitted on self-draw). */
+    discarderIndex?: number;
 }
 
 export interface GameState {
@@ -61,6 +65,12 @@ export interface GameState {
     players: Player[];
     currentPlayerIndex: number;
     eastPlayerIndex: number;
+    /** 1-based hand count within the current multi-hand session. */
+    handNumber: number;
+    /** Cumulative score per seat index [s0, s1, s2, s3] across hands. */
+    scores: number[];
+    /** Per-seat score delta for the hand that just ended (set when phase === 'end'). */
+    lastHandDelta?: number[];
     phase: 'setup' | 'charleston' | 'draw' | 'discard' | 'call' | 'end';
     charlestonPhase?: 'firstRight' | 'firstAcross' | 'firstLeft' | 'secondLeft' | 'secondAcross' | 'secondRight' | 'courtesy';
     winner?: WinInfo; // set when the game ends with a mahjong; absent on a wall game

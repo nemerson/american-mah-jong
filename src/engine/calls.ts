@@ -1,6 +1,6 @@
 import type { GameState, Player, Tile } from '../types/mahjong';
 import { getCardById } from './cardData';
-import { getTileKey, checkMahJong } from './rules';
+import { getTileKey, checkMahJong, applyWin } from './rules';
 import { decideBotCall } from './bot';
 
 // Calling a discard: the claimed tile plus matching tiles from the caller's
@@ -120,13 +120,16 @@ export function resolveBotClaims(state: GameState): GameState | null {
 
         const win = checkMahJong(bot, discard, card);
         if (win) {
-            return {
-                ...state,
-                discards: state.discards.slice(0, -1),
-                players: state.players.map((p, i) => i === idx ? { ...p, hand: [...p.hand, discard] } : p),
-                phase: 'end',
-                winner: { playerIndex: idx, ...win },
-            };
+            return applyWin(
+                {
+                    ...state,
+                    discards: state.discards.slice(0, -1),
+                    players: state.players.map((p, i) => i === idx ? { ...p, hand: [...p.hand, discard] } : p),
+                },
+                idx,
+                win,
+                state.currentPlayerIndex,
+            );
         }
 
         if (decideBotCall(bot, discard, card)) {
@@ -180,14 +183,17 @@ export function resolveClaims(state: GameState, claims: Claim[]): GameState | nu
     if (mahjongs.length > 0) {
         const winner = mahjongs[0];
         const win = checkMahJong(state.players[winner.seat], discard, card)!;
-        return {
-            ...state,
-            discards: state.discards.slice(0, -1),
-            players: state.players.map((p, i) =>
-                i === winner.seat ? { ...p, hand: [...p.hand, discard] } : p),
-            phase: 'end',
-            winner: { playerIndex: winner.seat, ...win },
-        };
+        return applyWin(
+            {
+                ...state,
+                discards: state.discards.slice(0, -1),
+                players: state.players.map((p, i) =>
+                    i === winner.seat ? { ...p, hand: [...p.hand, discard] } : p),
+            },
+            winner.seat,
+            win,
+            state.currentPlayerIndex,
+        );
     }
 
     const exposures = eligible

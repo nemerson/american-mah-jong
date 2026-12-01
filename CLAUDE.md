@@ -33,7 +33,7 @@ npm run dev:server   # tsx watch server/index.ts (hot-reload server only)
 npm run build:server # esbuild → dist-server/index.mjs
 
 # Quality
-npm test                  # vitest run — 625 tests across 13 files
+npm test                  # vitest run — 630 tests across 14 files
 npm run lint              # eslint — keep it at zero errors
 npm run typecheck:server  # tsc type-check server/ only (does not emit)
 ```
@@ -127,6 +127,11 @@ pending timers.
 - `cardData.ts` — the 4 selectable cards (`CARDS`, `DEFAULT_CARD_ID`, `getCardById`): display segments AND validation specs side by side
 - `rules.ts` — `checkMahJong`, `getTileKey`, legacy `checkPattern`
 - `bot.ts` — card-aware decisions via `findBestTarget`
+
+### Audio & multi-hand sessions
+
+- `src/audio/soundEngine.ts` — procedural Web Audio API sound effects (tile click, discard clack, shuffle, call chime, Mahjong fanfare, wall game) with persistent mute state (`amj-sound-muted` in `localStorage`) toggled in `SettingsPanel.tsx`.
+- Multi-hand scoring (`calculateHandPayout` / `applyWin` in `rules.ts`) tracks cumulative `scores`, `handNumber`, and `lastHandDelta` across hands; `newGame` advances to the next hand with East rotation, while `resetSession` resets scores and dealer to seat 0.
 
 ### Visual / theme layer
 

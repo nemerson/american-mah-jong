@@ -22,6 +22,8 @@ function makeCallState(discarderIndex: number, callerHand: Tile[], discard: Tile
         players,
         currentPlayerIndex: discarderIndex,
         eastPlayerIndex: 0,
+        handNumber: 1,
+        scores: [0, 0, 0, 0],
         phase: 'call',
     };
 }
@@ -126,6 +128,8 @@ describe('resolveBotClaims', () => {
             ],
             currentPlayerIndex: 0, // human discarded
             eastPlayerIndex: 0,
+            handNumber: 1,
+            scores: [0, 0, 0, 0],
             phase: 'call',
         };
     }
@@ -162,7 +166,9 @@ describe('resolveBotClaims', () => {
         const next = resolveBotClaims(makeState(botHand, suit('dots', 6)));
         expect(next).not.toBeNull();
         expect(next!.phase).toBe('end');
-        expect(next!.winner).toMatchObject({ playerIndex: 1, points: 25 });
+        expect(next!.winner).toMatchObject({ playerIndex: 1, points: 25, selfDraw: false, discarderIndex: 0 });
+        expect(next!.lastHandDelta).toEqual([-50, 100, -25, -25]);
+        expect(next!.scores).toEqual([-50, 100, -25, -25]);
         expect(next!.players[1].hand).toHaveLength(14);
     });
 });
@@ -180,6 +186,8 @@ describe('joker exchange', () => {
             players: [human, owner, makePlayer(2, []), makePlayer(3, [])],
             currentPlayerIndex: 0,
             eastPlayerIndex: 0,
+            handNumber: 1,
+            scores: [0, 0, 0, 0],
             phase: 'discard',
         };
     }

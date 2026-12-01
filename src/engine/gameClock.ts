@@ -3,7 +3,7 @@ import { getCardById } from './cardData';
 import { drawTile, discardTile, advanceTurn } from './game';
 import { decideBotDiscard } from './bot';
 import { resolveBotClaims } from './calls';
-import { checkMahJong } from './rules';
+import { applyWin, checkMahJong } from './rules';
 
 // The game clock: timed, authority-side progression — automatic draws, bot
 // discards, and the call-window countdown. Extracted from the old useGameLoop
@@ -101,7 +101,7 @@ export function createGameClock(deps: GameClockDeps): GameClock {
                     const card = getCardById(s.cardId).sections;
                     const win = checkMahJong(bot, undefined, card);
                     if (win) {
-                        setState({ ...s, phase: 'end', winner: { playerIndex: s.currentPlayerIndex, ...win } });
+                        setState(applyWin(s, s.currentPlayerIndex, win));
                         return;
                     }
 

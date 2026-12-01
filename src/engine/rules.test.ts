@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { checkPattern, countTiles } from './rules';
+import { applyWin, calculateHandPayout, checkPattern, countTiles } from './rules';
+import { initializeGame } from './game';
 import type { Tile, Suit, Wind, Dragon, FlowerTile, SuitedTile } from '../types/mahjong';
 
 describe('Mah Jong Win Condition Engine', () => {
@@ -97,6 +98,39 @@ describe('Mah Jong Win Condition Engine', () => {
 
             const result = checkPattern(counts, 2, [5, 4, 3, 2]);
             expect(result).toBe(true);
+        });
+    });
+
+    describe('multi-hand payouts (calculateHandPayout & applyWin)', () => {
+        it('pays 2x from all three opponents on a self-draw win', () => {
+            const delta = calculateHandPayout(25, 1);
+            expect(delta).toEqual([-50, 150, -50, -50]);
+            expect(delta.reduce((a, b) => a + b, 0)).toBe(0);
+        });
+
+        it('pays 2x from the discarder and 1x from other opponents on a discard win', () => {
+            const delta = calculateHandPayout(25, 0, 2);
+            expect(delta).toEqual([100, -25, -50, -25]);
+            expect(delta.reduce((a, b) => a + b, 0)).toBe(0);
+        });
+
+        it('accumulates onto prior session scores and records winner details', () => {
+            const state = initializeGame(['P0', 'B1', 'B2', 'B3'], {
+                handNumber: 2,
+                scores: [100, -25, -50, -25],
+            });
+            const win = { section: '2026', handNumber: 1, description: 'Any 3 suits', points: 30 };
+
+            const next = applyWin(state, 2, win, 0);
+            expect(next.phase).toBe('end');
+            expect(next.lastHandDelta).toEqual([-60, -30, 120, -30]);
+            expect(next.scores).toEqual([40, -55, 70, -55]);
+            expect(next.winner).toMatchObject({
+                playerIndex: 2,
+                points: 30,
+                selfDraw: false,
+                discarderIndex: 0,
+            });
         });
     });
 });

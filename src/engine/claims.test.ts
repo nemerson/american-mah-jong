@@ -27,6 +27,8 @@ function callState(hands: Record<number, Tile[]>, discard: Tile): GameState {
         players,
         currentPlayerIndex: 0,
         eastPlayerIndex: 0,
+        handNumber: 1,
+        scores: [0, 0, 0, 0],
         phase: 'call',
     };
 }

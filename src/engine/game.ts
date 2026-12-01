@@ -9,6 +9,10 @@ export interface InitOptions {
     isBot?: boolean[];
     /** Which playing card governs this game. Defaults to DEFAULT_CARD_ID. */
     cardId?: CardId;
+    /** 1-based hand number within a multi-hand session. Defaults to 1. */
+    handNumber?: number;
+    /** Starting cumulative scores per seat. Defaults to all zeros. */
+    scores?: number[];
 }
 
 export function initializeGame(playerNames: string[], options: InitOptions = {}): GameState {
@@ -36,6 +40,8 @@ export function initializeGame(playerNames: string[], options: InitOptions = {})
         players,
         currentPlayerIndex: eastPlayerIndex,
         eastPlayerIndex,
+        handNumber: options.handNumber ?? 1,
+        scores: options.scores ? [...options.scores] : playerNames.map(() => 0),
         phase: 'charleston', // Start with Charleston phase
         charlestonPhase: 'firstRight',
     };
@@ -43,8 +49,8 @@ export function initializeGame(playerNames: string[], options: InitOptions = {})
 
 export function drawTile(state: GameState, playerIndex: number): GameState {
     if (state.wall.length === 0) {
-        // Handle wall out of tiles (game over/draw depending on rules, simplifying for now)
-        return { ...state, phase: 'end' };
+        // Wall exhausted (wall game — no winner, zero score change)
+        return { ...state, phase: 'end', lastHandDelta: state.players.map(() => 0) };
     }
 
     const newWall = [...state.wall];

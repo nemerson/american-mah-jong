@@ -145,11 +145,28 @@ describe('GameSession newGame guard', () => {
 
         // All-bot table resolves the entire Charleston synchronously on reset and
         // lands directly on East's opening discard with a fresh 99-tile wall.
+        const scoresBefore = [...botSession.getState().scores];
         botSession.applyIntent(0, { type: 'newGame' });
         expect(botSession.getState().phase).toBe('discard');
+        expect(botSession.getState().handNumber).toBe(2);
+        expect(botSession.getState().eastPlayerIndex).toBe(1);
+        expect(botSession.getState().scores).toEqual(scoresBefore);
         expect(botSession.getState().wall).toHaveLength(99);
         expect(botSession.getState().discards).toHaveLength(0);
         expect(botSession.getState().winner).toBeUndefined();
+
+        // resetSession is ignored mid-hand, and resets handNumber/scores/East after end.
+        botSession.applyIntent(0, { type: 'resetSession' });
+        expect(botSession.getState().handNumber).toBe(2);
+
+        for (let i = 0; i < 200 && botSession.getState().phase !== 'end'; i++) {
+            vi.advanceTimersByTime(5000);
+        }
+        expect(botSession.getState().phase).toBe('end');
+        botSession.applyIntent(0, { type: 'resetSession' });
+        expect(botSession.getState().handNumber).toBe(1);
+        expect(botSession.getState().eastPlayerIndex).toBe(0);
+        expect(botSession.getState().scores).toEqual([0, 0, 0, 0]);
         botSession.dispose();
     });
 });

@@ -1,8 +1,15 @@
-.settings-toggle {
+.top-left-controls {
     position: fixed;
     top: clamp(10px, 1.8dvh, 22px);
     left: clamp(10px, 1.5vw, 24px);
     z-index: 150;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.settings-toggle,
+.sound-toggle {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -20,7 +27,18 @@
     transition: all 0.2s;
 }
 
-.settings-toggle:hover {
+.sound-toggle {
+    padding: 7px 11px;
+    font-size: 0.88rem;
+    line-height: 1;
+}
+
+.sound-toggle.is-muted {
+    opacity: 0.65;
+}
+
+.settings-toggle:hover,
+.sound-toggle:hover {
     border-color: var(--accent-gold);
     color: var(--accent-gold);
     transform: translateY(-1px);
@@ -282,11 +300,20 @@
 }
 
 @media (max-width: 639px) {
-    .settings-toggle {
+    .top-left-controls {
         top: 12px;
         left: 12px;
+        gap: 6px;
+    }
+
+    .settings-toggle {
         padding: 6px 10px;
         font-size: 0.72rem;
+    }
+
+    .sound-toggle {
+        padding: 6px 9px;
+        font-size: 0.82rem;
     }
 
     .settings-panel {

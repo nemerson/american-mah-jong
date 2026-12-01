@@ -28,9 +28,16 @@ describe('viewFor callWindowMs', () => {
         expect(view.callWindowMs).toBeUndefined();
     });
 
-    it('exposes the active cardId on the view', () => {
-        const base = initializeGame(['You', 'B1', 'B2', 'B3'], { cardId: 'high-stakes' });
-        const view = viewFor(base, 0);
+    it('exposes the active cardId and session scoring fields on the view', () => {
+        const base = initializeGame(['You', 'B1', 'B2', 'B3'], {
+            cardId: 'high-stakes',
+            handNumber: 3,
+            scores: [150, -50, -50, -50],
+        });
+        const view = viewFor({ ...base, lastHandDelta: [150, -50, -50, -50] }, 0);
         expect(view.cardId).toBe('high-stakes');
+        expect(view.handNumber).toBe(3);
+        expect(view.scores).toEqual([150, -50, -50, -50]);
+        expect(view.lastHandDelta).toEqual([150, -50, -50, -50]);
     });
 });
