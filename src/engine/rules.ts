@@ -1,7 +1,7 @@
 import type { Tile, Player } from '../types/mahjong';
 import type { WinResult } from './handMatcher';
 import { matchVariant } from './handMatcher';
-import { internationalMahjongCard } from './cardData';
+import { internationalMahjongCard, type CardSection } from './cardData';
 
 export type { WinResult } from './handMatcher';
 
@@ -83,24 +83,27 @@ export function checkPattern(counts: Map<string, number>, jokers: number, requir
 }
 
 /**
- * Validate a full 14-tile hand (concealed tiles + exposures + an optional
- * just-discarded tile) against every hand on the card. Returns the first
- * matching card hand with its points, or null if nothing matches.
+ * Validate a full 14-tile hand (concealed tiles + optional discard + locked
+ * exposures) against every hand on the card. Returns the first matching card
+ * hand with its points, or null if nothing matches.
  */
-export function checkMahJong(player: Player, discard?: Tile): WinResult | null {
-    const allTiles = [...player.hand];
-    if (discard) allTiles.push(discard);
-    for (const exp of player.exposures) {
-        allTiles.push(...exp);
-    }
+export function checkMahJong(
+    player: Player,
+    discard?: Tile,
+    card: CardSection[] = internationalMahjongCard,
+): WinResult | null {
+    const concealedTiles = discard ? [...player.hand, discard] : [...player.hand];
+    const exposedCount = player.exposures.reduce((sum, exp) => sum + exp.length, 0);
+    if (concealedTiles.length + exposedCount !== 14) return null;
 
-    if (allTiles.length !== 14) return null;
-
-    for (const section of internationalMahjongCard) {
+    for (const section of card) {
         for (let i = 0; i < section.hands.length; i++) {
             const hand = section.hands[i];
+            if (hand.concealed && (player.exposures.length > 0 || discard !== undefined)) {
+                continue;
+            }
             for (const variant of hand.variants) {
-                if (matchVariant(allTiles, variant)) {
+                if (matchVariant(concealedTiles, variant, player.exposures)) {
                     return {
                         section: section.name,
                         handNumber: i + 1,

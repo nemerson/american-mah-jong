@@ -40,6 +40,29 @@ export function defaultCallTiles(player: Player, discard: Tile): Tile[] | null {
 }
 
 /**
+ * Resolve which hand tiles to commit on a call: if the player explicitly
+ * selected a valid exposure combination (e.g. 2 naturals + 1 joker for a
+ * kong, 3 naturals + 1 joker for a quint, or 2 of 3 naturals for a pung),
+ * honour that exact selection; otherwise fall back to `defaultCallTiles`
+ * so one-click calling continues to work seamlessly.
+ */
+export function resolveCallTiles(
+    player: Player,
+    discard: Tile,
+    selectedTileIds: string[],
+): Tile[] | null {
+    if (selectedTileIds.length > 0) {
+        const selected = selectedTileIds
+            .map(id => player.hand.find(t => t.id === id))
+            .filter((t): t is Tile => t !== undefined);
+        if (selected.length === selectedTileIds.length && isValidExposure(discard, selected)) {
+            return selected;
+        }
+    }
+    return defaultCallTiles(player, discard);
+}
+
+/**
  * Execute a call: the latest discard plus the given hand tiles become a new
  * exposure for the caller, who then continues with their own discard.
  * During the call phase currentPlayerIndex is still the discarder, so a

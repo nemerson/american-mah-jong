@@ -286,14 +286,45 @@ export function scoreVariantFit(tiles: Tile[], variant: HandVariant): VariantFit
     return best;
 }
 
-/** Check 14 tiles against a single hand variant. */
-export function matchVariant(tiles: Tile[], variant: HandVariant): boolean {
+/**
+ * Extract the locked concrete groups corresponding to a player's face-up
+ * exposures. Each exposure must be 3–5 tiles of a single kind (with at least
+ * one natural tile and any remaining slots filled by jokers). Returns null if
+ * any exposure is malformed.
+ */
+function extractExposedGroups(exposures: Tile[][]): ConcreteGroup[] | null {
+    const groups: ConcreteGroup[] = [];
+    for (const exp of exposures) {
+        if (exp.length < 3 || exp.length > 5) return null;
+        let key: string | null = null;
+        for (const t of exp) {
+            if (t.type === 'joker') continue;
+            const k = tileKey(t);
+            if (key === null) key = k;
+            else if (key !== k) return null;
+        }
+        if (key === null) return null;
+        groups.push({ key, size: exp.length });
+    }
+    return groups;
+}
+
+/** Check 14 tiles (concealed + locked exposures) against a single hand variant. */
+export function matchVariant(
+    concealedTiles: Tile[],
+    variant: HandVariant,
+    exposures: Tile[][] = [],
+): boolean {
     const total = variant.groups.reduce((sum, g) => sum + g.size, 0);
-    if (tiles.length !== total) return false;
+    const exposedCount = exposures.reduce((sum, exp) => sum + exp.length, 0);
+    if (concealedTiles.length + exposedCount !== total) return false;
+
+    const exposedGroups = extractExposedGroups(exposures);
+    if (!exposedGroups) return false;
 
     const counts = new Map<string, number>();
     let jokers = 0;
-    for (const t of tiles) {
+    for (const t of concealedTiles) {
         if (t.type === 'joker') {
             jokers++;
         } else {
@@ -304,9 +335,15 @@ export function matchVariant(tiles: Tile[], variant: HandVariant): boolean {
 
     for (const binding of suitBindings(suitsUsed(variant))) {
         for (const base of baseCandidates(variant)) {
-            const found = forEachConcretization(variant.groups, binding, base, concrete =>
-                allocate(concrete, counts, jokers)
-            );
+            const found = forEachConcretization(variant.groups, binding, base, concrete => {
+                const remaining = [...concrete];
+                for (const eg of exposedGroups) {
+                    const idx = remaining.findIndex(g => g.key === eg.key && g.size === eg.size);
+                    if (idx === -1) return false;
+                    remaining.splice(idx, 1);
+                }
+                return allocate(remaining, counts, jokers);
+            });
             if (found) return true;
         }
     }

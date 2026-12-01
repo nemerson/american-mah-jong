@@ -32,7 +32,7 @@ npm run dev:server   # tsx watch server/index.ts (hot-reload server only)
 npm run build:server # esbuild → dist-server/index.mjs
 
 # Quality
-npm test                  # vitest run — 259 tests across 13 files
+npm test                  # vitest run — 270 tests across 13 files
 npm run lint              # eslint — keep it at zero errors
 npm run typecheck:server  # tsc type-check server/ only (does not emit)
 ```
@@ -206,9 +206,11 @@ parity; `soap` is the white dragon used as zero; dragons map to suits
   decision point (entry to secondLeft) via `stopCharleston`. On the 3rd and 6th
   passes a blind pass is allowed: pick 0-3 of your own tiles, the rest are taken
   unseen from the incoming stack. Bots always pass 3 of their own and never blind-pass.
-- Calling: discard + 2 matching naturals minimum (or 1 natural + 1 joker); the call
-  window gives the human exclusive priority (bots wait 6s of an 8s window) when they
-  can use the tile, otherwise a quick 4s window with bots acting at 1.5s.
+- Calling: discard + 2 matching naturals minimum (or 1 natural + 1 joker for default
+  one-click calling; players may also select 2–4 matching naturals/jokers in hand to
+  explicitly call a Pung, Kong, or Quint); the call window gives the human exclusive
+  priority (bots wait 6s of an 8s window) when they can use the tile, otherwise a quick
+  4s window with bots acting at 1.5s.
 - Mahjong on a discard beats exposure calls; you can't claim your own discard.
 - All flowers are interchangeable; wall exhaustion = wall game (no winner).
 

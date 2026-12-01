@@ -2,16 +2,20 @@ import { describe, it, expect } from 'vitest';
 import { executeCharlestonPasses, stopCharleston } from './charleston';
 import type { CharlestonPass } from './charleston';
 import { initializeGame } from './game';
+import type { Tile } from '../types/mahjong';
+
+const nonJokers = (hand: Tile[], count: number): Tile[] =>
+    hand.filter(t => t.type !== 'joker').slice(0, count);
 
 describe('The Charleston', () => {
     it('should correctly pass tiles to the right', () => {
         const state = initializeGame(['Player1', 'Bot1', 'Bot2', 'Bot3']);
 
-        // Take the first 3 tiles from each player to act as their pass
-        const p0PassTiles = state.players[0].hand.slice(0, 3);
-        const p1PassTiles = state.players[1].hand.slice(0, 3);
-        const p2PassTiles = state.players[2].hand.slice(0, 3);
-        const p3PassTiles = state.players[3].hand.slice(0, 3);
+        // Take the first 3 non-joker tiles from each player to act as their pass
+        const p0PassTiles = nonJokers(state.players[0].hand, 3);
+        const p1PassTiles = nonJokers(state.players[1].hand, 3);
+        const p2PassTiles = nonJokers(state.players[2].hand, 3);
+        const p3PassTiles = nonJokers(state.players[3].hand, 3);
 
         const passes: CharlestonPass[] = [
             { fromIndex: 0, toIndex: 1, tiles: p0PassTiles },
@@ -55,13 +59,13 @@ describe('The Charleston', () => {
     describe('blind pass (third and sixth passes)', () => {
         function makeBlindPasses(state: ReturnType<typeof initializeGame>, blindCount: number) {
             // Player 0 passes (3 - blindCount) own tiles, rest blind from incoming
-            const p0Chosen = state.players[0].hand.slice(0, 3 - blindCount);
-            const p1PassTiles = state.players[1].hand.slice(0, 3); // player 1 passes to 0 on a left pass
+            const p0Chosen = nonJokers(state.players[0].hand, 3 - blindCount);
+            const p1PassTiles = nonJokers(state.players[1].hand, 3); // player 1 passes to 0 on a left pass
             const passes: CharlestonPass[] = [
                 { fromIndex: 0, toIndex: -1, tiles: p0Chosen, blindCount },
                 { fromIndex: 1, toIndex: -1, tiles: p1PassTiles },
-                { fromIndex: 2, toIndex: -1, tiles: state.players[2].hand.slice(0, 3) },
-                { fromIndex: 3, toIndex: -1, tiles: state.players[3].hand.slice(0, 3) }
+                { fromIndex: 2, toIndex: -1, tiles: nonJokers(state.players[2].hand, 3) },
+                { fromIndex: 3, toIndex: -1, tiles: nonJokers(state.players[3].hand, 3) }
             ];
             return { passes, p0Chosen, p1PassTiles };
         }
@@ -110,12 +114,36 @@ describe('The Charleston', () => {
         it('rejects passes where chosen plus blind does not equal 3', () => {
             const state = initializeGame(['Player1', 'Bot1', 'Bot2', 'Bot3']);
             const passes: CharlestonPass[] = [
-                { fromIndex: 0, toIndex: -1, tiles: state.players[0].hand.slice(0, 2), blindCount: 2 },
-                { fromIndex: 1, toIndex: -1, tiles: state.players[1].hand.slice(0, 3) },
-                { fromIndex: 2, toIndex: -1, tiles: state.players[2].hand.slice(0, 3) },
-                { fromIndex: 3, toIndex: -1, tiles: state.players[3].hand.slice(0, 3) }
+                { fromIndex: 0, toIndex: -1, tiles: nonJokers(state.players[0].hand, 2), blindCount: 2 },
+                { fromIndex: 1, toIndex: -1, tiles: nonJokers(state.players[1].hand, 3) },
+                { fromIndex: 2, toIndex: -1, tiles: nonJokers(state.players[2].hand, 3) },
+                { fromIndex: 3, toIndex: -1, tiles: nonJokers(state.players[3].hand, 3) }
             ];
             expect(() => executeCharlestonPasses(state, 'firstLeft', passes)).toThrow();
+        });
+    });
+
+    describe('joker restriction', () => {
+        it('rejects passing jokers in standard and courtesy phases', () => {
+            const state = initializeGame(['Player1', 'Bot1', 'Bot2', 'Bot3']);
+            const jokerTile: Tile = { type: 'joker', id: 'forced-joker' };
+            state.players[0].hand[0] = jokerTile;
+
+            const standardPasses: CharlestonPass[] = [
+                { fromIndex: 0, toIndex: 1, tiles: [jokerTile, ...nonJokers(state.players[0].hand, 2)] },
+                { fromIndex: 1, toIndex: 2, tiles: nonJokers(state.players[1].hand, 3) },
+                { fromIndex: 2, toIndex: 3, tiles: nonJokers(state.players[2].hand, 3) },
+                { fromIndex: 3, toIndex: 0, tiles: nonJokers(state.players[3].hand, 3) },
+            ];
+            expect(() => executeCharlestonPasses(state, 'firstRight', standardPasses)).toThrow();
+
+            const courtesyPasses: CharlestonPass[] = [
+                { fromIndex: 0, toIndex: 2, tiles: [jokerTile] },
+                { fromIndex: 1, toIndex: 3, tiles: [] },
+                { fromIndex: 2, toIndex: 0, tiles: nonJokers(state.players[2].hand, 1) },
+                { fromIndex: 3, toIndex: 1, tiles: [] },
+            ];
+            expect(() => executeCharlestonPasses(state, 'courtesy', courtesyPasses)).toThrow();
         });
     });
 

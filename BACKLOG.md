@@ -69,9 +69,36 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
   layout for rotated hands. Explicitly deferred — tackle when the game reaches mobile
   users.
 
+### Future enhancements
+- [ ] **Optional "Best Matching Hands" helper** — surface the top 3–5 closest card hands
+  in `WinningHandsReference` using `scoreVariantFit` as a toggleable beginner/practice aid.
+- [ ] **Richer bot play** — let bots perform joker swaps on their turn and score discards
+  by safety (preferring tiles already discarded and avoiding opponent exposures) rather
+  than always shedding `unused[0]`.
+- [ ] **Audio & multi-hand sessions** — subtle tile clack/call/win sound effects and
+  persistent multi-round scoring with East rotation.
+- [ ] **Local custom card JSON loader** — optional runtime loader for user-supplied card
+  JSON files (gitignored) so players can use custom/house cards without shipping
+  third-party copyrighted cards in the repository.
+
 ---
 
 ## Completed (for reference)
+
+### Rules & edge-case fixes ✅ (2026-12-01)
+- **Locked exposures & concealed (`C`) hand support** — `matchVariant` now validates
+  `exposures` as locked 3–5 tile single-kind groups instead of pooling them with concealed
+  tiles, preventing exposed pungs from splitting/merging across groups. `CardHand` gains an
+  optional `concealed` flag enforced by `checkMahJong` (no exposures, self-draw only).
+- **Charleston joker restriction** — `executeCharlestonPasses`, `GameSession.registerCharlestonPass`,
+  and `GameBoard.handleTileClick` / `handleCharlestonPass` reject passing jokers in the
+  Charleston (normal and courtesy phases), with deterministic non-joker test helpers.
+- **Explicit tile selection on discard calls** — added `resolveCallTiles` and multi-tile
+  (2–4) selection during the call window in `GameBoard` so players can explicitly call a
+  Pung, Kong, or Quint (including joker-assisted combinations) while preserving one-click
+  default calling.
+- **Mid-game `newGame` guard** — `GameSession.applyIntent` ignores `newGame` intents
+  unless `state.phase === 'end'`, preventing premature mid-hand resets in multiplayer.
 
 ### Phase 3 — Polish track ✅ (2026-06-20)
 - **Synced countdown UI / `callWindowMs` plumbing** — `GameClock` tracks the

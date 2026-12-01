@@ -25,6 +25,7 @@ export interface CardHand {
     description: string;
     points: number;
     variants: HandVariant[];
+    concealed?: boolean;
 }
 
 export interface CardSection {

@@ -81,8 +81,11 @@ export function executeCharlestonPasses(
     const sourceOf: number[] = [];
     directions.forEach((target, from) => { sourceOf[target] = from; });
 
-    // Validate tile counts; blind passes only on the third and sixth passes
+    // Validate tile counts and forbid jokers; blind passes only on the third and sixth passes
     for (const pass of byFrom) {
+        if (pass.tiles.some(t => t.type === 'joker')) {
+            throw new Error("Jokers cannot be passed in the Charleston.");
+        }
         const blind = pass.blindCount ?? 0;
         if (blind < 0 || blind > 3) throw new Error("Blind count must be between 0 and 3.");
         if (blind > 0 && !BLIND_PASS_PHASES.includes(phase)) {

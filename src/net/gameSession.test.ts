@@ -9,7 +9,7 @@ import { GameSession } from './gameSession';
 afterEach(() => vi.useRealTimers());
 
 const ids = (session: GameSession, seat: number, n: number) =>
-    session.getState().players[seat].hand.slice(0, n).map(t => t.id);
+    session.getState().players[seat].hand.filter(t => t.type !== 'joker').slice(0, n).map(t => t.id);
 
 describe('GameSession Charleston collection', () => {
     it('single-player: one human pass resolves the whole phase at once', () => {
@@ -52,6 +52,21 @@ describe('GameSession Charleston collection', () => {
         expect(session.getState().charlestonPhase).toBe('courtesy');
         session.dispose();
     });
+    it('rejects passing a joker in the Charleston', () => {
+        const session = new GameSession();
+        const hand = session.getState().players[0].hand;
+        // Ensure a joker is present in seat 0's hand for a deterministic test.
+        const joker = hand.find(t => t.type === 'joker') ?? (() => {
+            const j = { type: 'joker' as const, id: 'test-joker' };
+            hand[0] = j;
+            return j;
+        })();
+        const twoOthers = hand.filter(t => t.type !== 'joker').slice(0, 2).map(t => t.id);
+
+        expect(() => session.applyIntent(0, { type: 'charlestonPass', tileIds: [joker.id, ...twoOthers] })).toThrow();
+        expect(session.getState().charlestonPhase).toBe('firstRight');
+        session.dispose();
+    });
 });
 
 // Run the whole Charleston in single-player to reach live play, where seat 0
@@ -59,7 +74,10 @@ describe('GameSession Charleston collection', () => {
 function playToDiscard(session: GameSession): void {
     const passOwnThree = () => {
         const seat0 = session.getState().players[0];
-        session.applyIntent(0, { type: 'charlestonPass', tileIds: seat0.hand.slice(0, 3).map(t => t.id) });
+        session.applyIntent(0, {
+            type: 'charlestonPass',
+            tileIds: seat0.hand.filter(t => t.type !== 'joker').slice(0, 3).map(t => t.id),
+        });
     };
     // firstRight, firstAcross, firstLeft, secondLeft, secondAcross, secondRight, courtesy
     for (let i = 0; i < 6; i++) passOwnThree();
@@ -94,5 +112,44 @@ describe('GameSession call window', () => {
         session.dispose();
         vi.advanceTimersByTime(20000);
         expect(session.getState().phase).toBe(phaseBefore);
+    });
+});
+
+describe('GameSession newGame guard', () => {
+    it('ignores newGame mid-hand and allows it once the game has ended', () => {
+        vi.useFakeTimers();
+        const session = new GameSession(); // seat 0 human, 1-3 bots
+        const initialWall = session.getState().wall;
+
+        // Mid-Charleston: ignored
+        session.applyIntent(0, { type: 'newGame' });
+        expect(session.getState().phase).toBe('charleston');
+        expect(session.getState().wall).toBe(initialWall);
+
+        // Mid-discard: ignored
+        playToDiscard(session);
+        expect(session.getState().phase).toBe('discard');
+        session.applyIntent(1, { type: 'newGame' });
+        expect(session.getState().phase).toBe('discard');
+        session.dispose();
+
+        // All-bot game played to completion: allowed once phase === 'end'
+        const botSession = new GameSession({
+            names: ['B0', 'B1', 'B2', 'B3'],
+            init: { isBot: [true, true, true, true] },
+        });
+        for (let i = 0; i < 200 && botSession.getState().phase !== 'end'; i++) {
+            vi.advanceTimersByTime(5000);
+        }
+        expect(botSession.getState().phase).toBe('end');
+
+        // All-bot table resolves the entire Charleston synchronously on reset and
+        // lands directly on East's opening discard with a fresh 99-tile wall.
+        botSession.applyIntent(0, { type: 'newGame' });
+        expect(botSession.getState().phase).toBe('discard');
+        expect(botSession.getState().wall).toHaveLength(99);
+        expect(botSession.getState().discards).toHaveLength(0);
+        expect(botSession.getState().winner).toBeUndefined();
+        botSession.dispose();
     });
 });

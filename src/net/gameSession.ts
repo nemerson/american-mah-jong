@@ -161,6 +161,7 @@ export class GameSession {
                 return;
             }
             case 'newGame': {
+                if (state.phase !== 'end') return;
                 this.reset();
                 return;
             }
@@ -243,6 +244,9 @@ export class GameSession {
         const isBlind = BLIND_PASS_PHASES.includes(phase);
 
         const ownTiles = state.players[seat].hand.filter(t => tileIds.includes(t.id));
+        if (ownTiles.some(t => t.type === 'joker')) {
+            throw new Error('Jokers cannot be passed in the Charleston');
+        }
         const validCount = isCourtesy || isBlind ? ownTiles.length <= 3 : ownTiles.length === 3;
         if (!validCount) throw new Error('Invalid number of tiles for this pass');
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { matchVariant } from './handMatcher';
 import type { HandVariant } from './handMatcher';
-import { internationalMahjongCard } from './cardData';
+import { internationalMahjongCard, type CardSection } from './cardData';
 import { checkMahJong } from './rules';
 import type { Tile, Suit, Wind, Dragon, Player } from '../types/mahjong';
 
@@ -185,6 +185,91 @@ describe('hand matcher', () => {
                 ...[1, 2, 3, 4, 5].map(v => suit('craks', v)),
             ]);
             expect(checkMahJong(player)).toBeNull();
+        });
+    });
+
+    describe('locked exposures and concealed hands', () => {
+        const makePlayer = (hand: Tile[], exposures: Tile[][] = []): Player =>
+            ({ id: 'p0', name: 'Test', isBot: false, hand, exposures });
+
+        it('matches when exposed pung/kong (including with jokers) matches exact groups', () => {
+            // Year #2: 222 000 2222 6666
+            const year = findVariant('Year of the Horse 2026', 1);
+            const concealed = [
+                ...repeat(3, () => suit('bams', 2)),
+                ...repeat(3, () => dragon('white')),
+            ];
+            const exposures = [
+                [...repeat(3, () => suit('craks', 2)), joker()],
+                repeat(4, () => suit('dots', 6)),
+            ];
+            expect(matchVariant(concealed, year, exposures)).toBe(true);
+        });
+
+        it('rejects splitting or merging an exposed pung into another group size', () => {
+            // Year #2 requires a kong of 6 dots: an exposed pung of 6 dots + 1 concealed 6 dot cannot merge.
+            const year = findVariant('Year of the Horse 2026', 1);
+            const concealed = [
+                ...repeat(3, () => suit('bams', 2)),
+                ...repeat(3, () => dragon('white')),
+                ...repeat(4, () => suit('craks', 2)),
+                suit('dots', 6),
+            ];
+            const exposures = [repeat(3, () => suit('dots', 6))];
+            expect(matchVariant(concealed, year, exposures)).toBe(false);
+
+            // Lucky Eights #6: FF 11 77 88 / 22 66 88 (all pairs) cannot be won with an exposed pung.
+            const allPairs = findVariant('Lucky Eights', 5);
+            const pairConcealed = [
+                ...repeat(2, flower),
+                suit('bams', 1), suit('bams', 1), suit('bams', 7), suit('bams', 7),
+                suit('craks', 2), suit('craks', 2), suit('craks', 6), suit('craks', 6), suit('craks', 8),
+            ];
+            expect(matchVariant(pairConcealed, allPairs, [repeat(3, () => suit('bams', 8))])).toBe(false);
+        });
+
+        it('matches multiple exposures of the same tile kind and size', () => {
+            // Flower Bouquet #1: FFF 1111 FFF DD DD
+            const bouquet = findVariant('Flower Bouquet', 0);
+            const concealed = [
+                ...repeat(4, () => suit('bams', 1)),
+                ...repeat(2, () => dragon('red')),
+                ...repeat(2, () => dragon('white')),
+            ];
+            const exposures = [
+                repeat(3, flower),
+                [flower(), flower(), joker()],
+            ];
+            expect(matchVariant(concealed, bouquet, exposures)).toBe(true);
+        });
+
+        it('enforces concealed hands (no exposures, self-draw only)', () => {
+            const customCard: CardSection[] = [{
+                name: 'Custom',
+                hands: [{
+                    ...internationalMahjongCard[0].hands[1], // Year #2: 222 000 2222 6666
+                    concealed: true,
+                }],
+            }];
+
+            const fullConcealed = makePlayer([
+                ...repeat(3, () => suit('bams', 2)),
+                ...repeat(3, () => dragon('white')),
+                ...repeat(4, () => suit('craks', 2)),
+                ...repeat(4, () => suit('dots', 6)),
+            ]);
+            expect(checkMahJong(fullConcealed, undefined, customCard)).not.toBeNull();
+
+            // Winning off a discard is forbidden on a concealed hand
+            const waitingConcealed = makePlayer(fullConcealed.hand.slice(0, 13));
+            expect(checkMahJong(waitingConcealed, fullConcealed.hand[13], customCard)).toBeNull();
+
+            // Having any exposure is forbidden on a concealed hand
+            const exposedPlayer = makePlayer(
+                fullConcealed.hand.slice(3),
+                [fullConcealed.hand.slice(0, 3)],
+            );
+            expect(checkMahJong(exposedPlayer, undefined, customCard)).toBeNull();
         });
     });
 });

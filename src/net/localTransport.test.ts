@@ -31,7 +31,7 @@ describe('LocalTransport', () => {
         t.subscribe(v => { view = v; });
 
         expect(view.charlestonPhase).toBe('firstRight');
-        const threeOwnTiles = view.seats[0].hand!.slice(0, 3).map(tile => tile.id);
+        const threeOwnTiles = view.seats[0].hand!.filter(tile => tile.type !== 'joker').slice(0, 3).map(tile => tile.id);
 
         t.send({ type: 'charlestonPass', tileIds: threeOwnTiles });
 
@@ -56,7 +56,7 @@ describe('LocalTransport', () => {
 
         expect(view).toBeDefined();
         expect(view.charlestonPhase).toBe('firstRight');
-        const threeOwnTiles = view.seats[0].hand!.slice(0, 3).map(tile => tile.id);
+        const threeOwnTiles = view.seats[0].hand!.filter(tile => tile.type !== 'joker').slice(0, 3).map(tile => tile.id);
 
         t.send({ type: 'charlestonPass', tileIds: threeOwnTiles });
 

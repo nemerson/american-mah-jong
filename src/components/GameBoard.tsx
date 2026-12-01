@@ -3,7 +3,7 @@ import type { Player, Tile } from '../types/mahjong';
 import type { GameTransport, PlayerView, PlayerSeatView } from '../net/types';
 import { createLocalTransport } from '../net/createTransport';
 import { checkMahJong, getTileKey } from '../engine/rules';
-import { defaultCallTiles, exposureKey } from '../engine/calls';
+import { exposureKey, isValidExposure, resolveCallTiles } from '../engine/calls';
 import { BLIND_PASS_PHASES } from '../engine/charleston';
 import { PlayerHand } from './PlayerHand';
 import { MahJongTile } from './Tile';
@@ -160,10 +160,21 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         if (selectedTileIds.includes(tile.id)) {
             setSelectedTileIds(selectedTileIds.filter(id => id !== tile.id));
         } else {
-            // In charleston, allow up to 3 selections
+            // In charleston, allow up to 3 selections (jokers may never be passed)
             if (view.phase === 'charleston') {
+                if (tile.type === 'joker') {
+                    setStatusMessage('Jokers cannot be passed in the Charleston.');
+                    setTimeout(() => setStatusMessage(null), 3000);
+                    return;
+                }
                 const maxTiles = 3;
                 if (selectedTileIds.length < maxTiles) {
+                    setSelectedTileIds([...selectedTileIds, tile.id]);
+                }
+            } else if (view.phase === 'call' && view.currentPlayerIndex !== view.mySeat) {
+                // During a call window, allow selecting 2–4 tiles (including jokers)
+                // to explicitly call a Pung, Kong, or Quint.
+                if (selectedTileIds.length < 4) {
                     setSelectedTileIds([...selectedTileIds, tile.id]);
                 }
             } else {
@@ -197,18 +208,28 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const callWindowMs = view.phase === 'call' ? view.callWindowMs : undefined;
     const showCallCountdown = callWindowMs !== undefined && callWindowMs > 0;
 
-    // The human may call when someone else discarded and the tiles in hand
-    // can legally join the discard as an exposure
-    const canHumanCall = view.phase === 'call'
+    // The human may call when someone else discarded and either their selected
+    // hand tiles form a valid exposure or defaultCallTiles finds one.
+    const canInspectCall = view.phase === 'call'
         && view.currentPlayerIndex !== view.mySeat
-        && latestDiscard !== null
-        && defaultCallTiles(humanPlayer, latestDiscard) !== null;
+        && latestDiscard !== null;
+    const selectedCallTiles = (() => {
+        if (!canInspectCall || !latestDiscard || selectedTileIds.length === 0) return null;
+        const picked = selectedTileIds
+            .map(id => myHand.find(t => t.id === id))
+            .filter((t): t is Tile => t !== undefined);
+        return picked.length === selectedTileIds.length && isValidExposure(latestDiscard, picked)
+            ? picked
+            : null;
+    })();
+    const callTiles = canInspectCall && latestDiscard
+        ? resolveCallTiles(humanPlayer, latestDiscard, selectedTileIds)
+        : null;
+    const canHumanCall = callTiles !== null;
 
     const handleCall = () => {
-        if (!canHumanCall || !latestDiscard) return;
-        const tiles = defaultCallTiles(humanPlayer, latestDiscard);
-        if (!tiles) return;
-        transport.send({ type: 'call', handTileIds: tiles.map(t => t.id) });
+        if (!callTiles) return;
+        transport.send({ type: 'call', handTileIds: callTiles.map(t => t.id) });
         setSelectedTileIds([]);
         setStatusMessage(null);
         resumeClock();
@@ -218,6 +239,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const handlePassCall = () => {
         if (view.phase !== 'call') return;
         transport.send({ type: 'passCall' });
+        setSelectedTileIds([]);
         resumeClock();
     };
 
@@ -298,6 +320,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         const isBlind = BLIND_PASS_PHASES.includes(view.charlestonPhase);
         const validCount = isCourtesy || isBlind ? selectedTileIds.length <= 3 : selectedTileIds.length === 3;
         if (!validCount) return;
+        if (selectedTileIds.some(id => myHand.find(t => t.id === id)?.type === 'joker')) return;
 
         transport.send({ type: 'charlestonPass', tileIds: selectedTileIds });
         setSelectedTileIds([]); // Clear selection after pass
@@ -507,11 +530,19 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                     className={`action-btn ${canHumanCall ? 'call-ready' : ''}`}
                                     disabled={!canHumanCall}
                                     onClick={handleCall}
-                                    title={view.phase === 'call' && !canHumanCall
-                                        ? 'You need two matching tiles in hand (or one plus a joker) to call'
-                                        : undefined}
+                                    title={canHumanCall
+                                        ? 'Click to call, or select 2–4 matching tiles/jokers first to choose a Pung, Kong, or Quint'
+                                        : view.phase === 'call'
+                                            ? 'Select 2–4 matching tiles or jokers to call this discard'
+                                            : undefined}
                                 >
-                                    Call Discard
+                                    {selectedCallTiles
+                                        ? selectedCallTiles.length === 2
+                                            ? 'Call Pung'
+                                            : selectedCallTiles.length === 3
+                                                ? 'Call Kong'
+                                                : 'Call Quint'
+                                        : 'Call Discard'}
                                 </button>
                                 {showCallCountdown && (
                                     <span

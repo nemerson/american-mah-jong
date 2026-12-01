@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { callDiscard, defaultCallTiles, exchangeJoker, findExposedJokers, isValidExposure, resolveBotClaims } from './calls';
+import { callDiscard, defaultCallTiles, exchangeJoker, findExposedJokers, isValidExposure, resolveBotClaims, resolveCallTiles } from './calls';
 import type { GameState, Player, Tile, Suit, Dragon } from '../types/mahjong';
 
 let nextId = 0;
@@ -46,6 +46,36 @@ describe('calling discards', () => {
 
         const noNaturals = makePlayer(0, [joker(), joker(), suit('dots', 1)]);
         expect(defaultCallTiles(noNaturals, five)).toBeNull();
+    });
+
+    it('honours explicit tile selection (kongs, quints, partial pungs) and falls back to default', () => {
+        const five = suit('bams', 5);
+        const n1 = suit('bams', 5);
+        const n2 = suit('bams', 5);
+        const n3 = suit('bams', 5);
+        const j1 = joker();
+        const j2 = joker();
+        const unrelated = suit('dots', 1);
+        const player = makePlayer(0, [n1, n2, n3, j1, j2, unrelated]);
+
+        // Empty selection falls back to defaultCallTiles (all 3 naturals)
+        expect(resolveCallTiles(player, five, [])!.map(t => t.id)).toEqual([n1.id, n2.id, n3.id]);
+
+        // Explicit 2-natural Pung instead of taking all 3 naturals
+        expect(resolveCallTiles(player, five, [n1.id, n2.id])!.map(t => t.id)).toEqual([n1.id, n2.id]);
+
+        // Explicit Kong with 2 naturals + 1 joker
+        expect(resolveCallTiles(player, five, [n1.id, n2.id, j1.id])!.map(t => t.id)).toEqual([n1.id, n2.id, j1.id]);
+
+        // Explicit Quint with 3 naturals + 1 joker
+        expect(resolveCallTiles(player, five, [n1.id, n2.id, n3.id, j1.id])!.map(t => t.id)).toEqual([n1.id, n2.id, n3.id, j1.id]);
+
+        // Explicit 2-joker Pung when holding 0 naturals
+        const onlyJokers = makePlayer(0, [j1, j2, unrelated]);
+        expect(resolveCallTiles(onlyJokers, five, [j1.id, j2.id])!.map(t => t.id)).toEqual([j1.id, j2.id]);
+
+        // Invalid selection falls back to defaultCallTiles
+        expect(resolveCallTiles(player, five, [unrelated.id])!.map(t => t.id)).toEqual([n1.id, n2.id, n3.id]);
     });
 
     it('moves the discard and hand tiles into a new exposure and gives the caller the turn', () => {
