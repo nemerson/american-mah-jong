@@ -1,75 +1,6 @@
 import React, { useId } from 'react';
 import type { UiSkinId } from '../theme/themes';
 
-// Reusable botanical peony + cherry blossom branch SVG cluster positioned in a
-// 260x200 corner viewBox; rotated/mirrored cleanly across all 4 corners of the
-// Chinoiserie linen mat.
-const ChinoiserieCornerArt: React.FC<{ className: string }> = ({ className }) => (
-    <svg className={className} viewBox="0 0 280 210" aria-hidden="true">
-        {/* Flowing stems & cherry blossom twigs */}
-        <path d="M8 178 Q58 140 120 96 Q178 58 248 24" fill="none" stroke="#6d523d" strokeWidth="2.8" strokeLinecap="round" />
-        <path d="M52 146 Q104 148 164 118" fill="none" stroke="#6d523d" strokeWidth="2" strokeLinecap="round" />
-        <path d="M126 92 Q154 44 196 14" fill="none" stroke="#6d523d" strokeWidth="1.8" strokeLinecap="round" />
-
-        {/* Layered sage & emerald botanical leaves */}
-        <g fill="#4d7f63" stroke="#2d543e" strokeWidth="1">
-            <path d="M70 124 Q88 94 114 96 Q102 122 70 124 Z" />
-            <path d="M104 112 Q128 118 144 138 Q116 138 104 112 Z" fill="#639678" />
-            <path d="M148 76 Q174 58 198 66 Q180 88 148 76 Z" />
-            <path d="M36 92 Q54 62 78 66 Q66 94 36 92 Z" fill="#6a9e7e" />
-            <path d="M174 112 Q196 98 214 106 Q198 122 174 112 Z" fill="#6a9e7e" />
-        </g>
-
-        {/* Hero multi-layered pink peony */}
-        <g transform="translate(64, 58)">
-            <ellipse cx="0" cy="-18" rx="18" ry="14" fill="#f2a7b4" stroke="#bd5c6f" strokeWidth="1" />
-            <ellipse cx="18" cy="-8" rx="17" ry="13" transform="rotate(32 18 -8)" fill="#f6bac5" stroke="#bd5c6f" strokeWidth="1" />
-            <ellipse cx="15" cy="14" rx="17" ry="13" transform="rotate(72 15 14)" fill="#ee9aa9" stroke="#bd5c6f" strokeWidth="1" />
-            <ellipse cx="-8" cy="18" rx="17" ry="13" transform="rotate(-55 -8 18)" fill="#f6bac5" stroke="#bd5c6f" strokeWidth="1" />
-            <ellipse cx="-19" cy="-4" rx="17" ry="13" transform="rotate(-25 -19 -4)" fill="#f2a7b4" stroke="#bd5c6f" strokeWidth="1" />
-            <circle cx="0" cy="0" r="14" fill="#f9cdd5" stroke="#c7687b" strokeWidth="1" />
-            <circle cx="0" cy="0" r="7" fill="#eab54d" />
-            <circle cx="-3" cy="-2" r="1.5" fill="#9c6a12" />
-            <circle cx="3" cy="-1" r="1.5" fill="#9c6a12" />
-            <circle cx="0" cy="3" r="1.5" fill="#9c6a12" />
-        </g>
-
-        {/* Secondary blush peony */}
-        <g transform="translate(124, 122) scale(0.72)">
-            <circle cx="-12" cy="-8" r="14" fill="#f5b8c3" stroke="#be6173" strokeWidth="1.2" />
-            <circle cx="12" cy="-8" r="14" fill="#f8ccd4" stroke="#be6173" strokeWidth="1.2" />
-            <circle cx="0" cy="12" r="15" fill="#f1a2b1" stroke="#be6173" strokeWidth="1.2" />
-            <circle cx="0" cy="0" r="11" fill="#fadbe1" stroke="#be6173" strokeWidth="1.2" />
-            <circle cx="0" cy="0" r="5" fill="#eab54d" />
-        </g>
-
-        {/* Small cherry blossoms along outer twig */}
-        {[
-            { x: 184, y: 48, s: 0.78 },
-            { x: 222, y: 30, s: 0.65 },
-            { x: 248, y: 54, s: 0.55 },
-            { x: 162, y: 112, s: 0.62 },
-        ].map((b, idx) => (
-            <g key={idx} transform={`translate(${b.x}, ${b.y}) scale(${b.s})`}>
-                {[0, 72, 144, 216, 288].map(a => (
-                    <ellipse key={a} cx="0" cy="-9" rx="5.5" ry="7.5" transform={`rotate(${a})`}
-                        fill="#fbd8df" stroke="#c86b7f" strokeWidth="0.9" />
-                ))}
-                <circle cx="0" cy="0" r="3.5" fill="#eab54d" />
-            </g>
-        ))}
-
-        {/* Small sky-blue forget-me-not accents */}
-        <g transform="translate(32, 128) scale(0.75)">
-            {[0, 72, 144, 216, 288].map(a => (
-                <circle key={a} cx={Math.sin((a * Math.PI) / 180) * 7} cy={-Math.cos((a * Math.PI) / 180) * 7} r="4.5"
-                    fill="#8eb8e5" stroke="#4774a8" strokeWidth="0.9" />
-            ))}
-            <circle cx="0" cy="0" r="3" fill="#f4ca64" />
-        </g>
-    </svg>
-);
-
 // Japanese wave + cloud scroll corner filigree in stitched gold thread for Storybook Woodblock
 const StorybookCornerArt: React.FC<{ className: string }> = ({ className }) => (
     <svg className={className} viewBox="0 0 220 180" aria-hidden="true">
@@ -165,14 +96,12 @@ export const MatDecorationLayer: React.FC<{ matId: string }> = ({ matId }) => {
     if (matId === 'chinoiserie') {
         return (
             <div className="mat-decor-layer chinoiserie-decor" aria-hidden="true">
-                <ChinoiserieCornerArt className="mat-corner corner-tl" />
-                <ChinoiserieCornerArt className="mat-corner corner-tr" />
-                <ChinoiserieCornerArt className="mat-corner corner-bl" />
-                <ChinoiserieCornerArt className="mat-corner corner-br" />
-                <span className="mat-compass compass-n">N</span>
-                <span className="mat-compass compass-e">E</span>
-                <span className="mat-compass compass-s">S</span>
-                <span className="mat-compass compass-w">W</span>
+                <img
+                    src="./assets/chinoiserie/table-backdrop.jpg"
+                    className="chinoiserie-backdrop-img"
+                    alt=""
+                    draggable={false}
+                />
             </div>
         );
     }
@@ -199,49 +128,9 @@ export const MatDecorationLayer: React.FC<{ matId: string }> = ({ matId }) => {
     return null;
 };
 
-// Scalloped 10-lobe cream-porcelain dish with glazed ceramic depth & jade trim
-export const ChinoiserieDiscardDish: React.FC = () => {
-    const rawId = useId();
-    const gradId = `dish-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
-    return (
-        <svg className="chinoiserie-dish-svg" viewBox="0 0 360 230" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-                <radialGradient id={gradId} cx="46%" cy="38%" r="62%">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="68%" stopColor="#f3ede0" />
-                    <stop offset="100%" stopColor="#d9ceb7" />
-                </radialGradient>
-            </defs>
-            {/* Soft directional shadow on the linen mat */}
-            <path
-                d="M44 64 C52 24, 108 12, 146 26 C166 10, 194 10, 214 26 C252 12, 308 24, 316 64 C350 84, 350 150, 316 170 C308 208, 252 218, 214 204 C194 220, 166 220, 146 204 C108 218, 52 208, 44 170 C10 150, 10 84, 44 64 Z"
-                fill="rgba(22, 42, 32, 0.28)"
-                transform="translate(3, 10)"
-            />
-            {/* Porcelain rim thickness & outer jade edge */}
-            <path
-                d="M44 64 C52 24, 108 12, 146 26 C166 10, 194 10, 214 26 C252 12, 308 24, 316 64 C350 84, 350 150, 316 170 C308 208, 252 218, 214 204 C194 220, 166 220, 146 204 C108 218, 52 208, 44 170 C10 150, 10 84, 44 64 Z"
-                fill={`url(#${gradId})`}
-                stroke="#4f886e"
-                strokeWidth="5.5"
-            />
-            {/* Glazed porcelain top sheen */}
-            <path
-                d="M48 67 C56 30, 110 19, 147 32 C166 17, 194 17, 213 32 C250 19, 304 30, 312 67 C344 86, 344 148, 312 167"
-                fill="none"
-                stroke="rgba(255, 255, 255, 0.85)"
-                strokeWidth="2.4"
-            />
-            {/* Inner recessed dish well */}
-            <path
-                d="M58 72 C66 38, 114 28, 149 40 C166 26, 194 26, 211 40 C246 28, 294 38, 302 72 C330 90, 330 144, 302 162 C294 195, 246 203, 211 190 C194 204, 166 204, 149 190 C114 203, 66 195, 58 162 C30 144, 30 90, 58 72 Z"
-                fill="none"
-                stroke="rgba(89, 145, 120, 0.36)"
-                strokeWidth="2"
-            />
-        </svg>
-    );
-};
+// The glazed porcelain scalloped dish is painted directly into table-backdrop.jpg
+// so discarded tiles sit natively inside the center dish under unified sunlight.
+export const ChinoiserieDiscardDish: React.FC = () => null;
 
 // Milled 3D gold DEALER coin token for Palm Springs Resort Pop
 export const DealerCoin: React.FC = () => {
@@ -279,21 +168,12 @@ export const TileRackOverlay: React.FC<{ skin: UiSkinId; layer: 'back' | 'front'
     if (layer === 'back') {
         if (skin === 'chinoiserie') {
             return (
-                <svg className="tile-rack-svg rack-layer-back" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true">
-                    <defs>
-                        <linearGradient id={`${uid}-cb`} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#ffd8dc" stopOpacity="0.95" />
-                            <stop offset="35%" stopColor="#f48492" stopOpacity="0.86" />
-                            <stop offset="100%" stopColor="#cf3d52" stopOpacity="0.92" />
-                        </linearGradient>
-                    </defs>
-                    {/* Left & right angled acrylic end cheeks */}
-                    <polygon points="10,22 28,6 28,96 4,104" fill="#e26273" opacity="0.88" />
-                    <polygon points="990,22 972,6 972,96 996,104" fill="#c9485b" opacity="0.9" />
-                    {/* Sloped trapezoidal coral-pink translucent acrylic backwall */}
-                    <polygon points="24,6 976,6 994,104 6,104" fill={`url(#${uid}-cb)`} stroke="#ffe4e8" strokeWidth="2" />
-                    <line x1="28" y1="10" x2="972" y2="10" stroke="#ffffff" strokeWidth="2.5" opacity="0.72" />
-                </svg>
+                <img
+                    src="./assets/chinoiserie/rack-back.png"
+                    className="tile-rack-img rack-layer-back"
+                    alt=""
+                    draggable={false}
+                />
             );
         }
         if (skin === 'palm-springs') {
@@ -343,29 +223,12 @@ export const TileRackOverlay: React.FC<{ skin: UiSkinId; layer: 'back' | 'front'
     // Front shelf + physical hardware layer
     if (skin === 'chinoiserie') {
         return (
-            <svg className="tile-rack-svg rack-layer-front" viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true">
-                <defs>
-                    <linearGradient id={`${uid}-cf`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#ffacb6" stopOpacity="0.88" />
-                        <stop offset="55%" stopColor="#e34d61" stopOpacity="0.96" />
-                        <stop offset="100%" stopColor="#a62235" stopOpacity="0.98" />
-                    </linearGradient>
-                    <linearGradient id={`${uid}-brass`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#fff7cc" />
-                        <stop offset="45%" stopColor="#deb046" />
-                        <stop offset="100%" stopColor="#855910" />
-                    </linearGradient>
-                </defs>
-                {/* Translucent coral front cradle lip */}
-                <path d="M4,6 L996,6 L992,38 Q990,42 982,42 L18,42 Q10,42 8,38 Z"
-                    fill={`url(#${uid}-cf)`} stroke="#ffd4da" strokeWidth="1.5" />
-                <line x1="12" y1="8" x2="988" y2="8" stroke="#ffffff" strokeWidth="1.8" opacity="0.7" />
-                {/* Gleaming metallic brass pusher bar & turned finial end caps */}
-                <rect x="26" y="18" width="948" height="12" rx="6" fill={`url(#${uid}-brass)`} stroke="#8f6314" strokeWidth="1" />
-                <line x1="32" y1="21" x2="968" y2="21" stroke="#fffbe0" strokeWidth="1.6" opacity="0.8" />
-                <rect x="14" y="12" width="14" height="24" rx="5" fill={`url(#${uid}-brass)`} stroke="#fff0b3" strokeWidth="1.2" />
-                <rect x="972" y="12" width="14" height="24" rx="5" fill={`url(#${uid}-brass)`} stroke="#fff0b3" strokeWidth="1.2" />
-            </svg>
+            <img
+                src="./assets/chinoiserie/rack-front.png"
+                className="tile-rack-img rack-layer-front"
+                alt=""
+                draggable={false}
+            />
         );
     }
     if (skin === 'palm-springs') {
@@ -441,6 +304,19 @@ export const OpponentAvatar: React.FC<{
         );
     }
 
+    if (skin === 'chinoiserie') {
+        return (
+            <span className="opponent-avatar-badge skin-chinoiserie" aria-hidden="true">
+                <img
+                    src={`./assets/chinoiserie/avatar-${position}.jpg`}
+                    className="opponent-avatar-img"
+                    alt=""
+                    draggable={false}
+                />
+            </span>
+        );
+    }
+
     return (
         <span className={`opponent-avatar-badge skin-${skin}`} aria-hidden="true">
             <svg viewBox="0 0 64 64" className="opponent-avatar-svg">
@@ -449,52 +325,6 @@ export const OpponentAvatar: React.FC<{
                         <circle cx="32" cy="32" r="28" />
                     </clipPath>
                 </defs>
-
-                {skin === 'chinoiserie' && (
-                    <g clipPath={`url(#${clipId})`}>
-                        <circle cx="32" cy="32" r="28" fill="#d9ece5" />
-                        {position === 'across' && (
-                            <>
-                                {/* Smiling young man in tan jacket */}
-                                <path d="M12 64 Q16 44 32 44 Q48 44 52 64 Z" fill="#b7895c" />
-                                <path d="M26 44 L32 52 L38 44 Z" fill="#fffaf0" />
-                                <rect x="27" y="36" width="10" height="10" rx="4" fill="#eec0a2" />
-                                <ellipse cx="32" cy="27" rx="11.5" ry="13.5" fill="#f3cab0" />
-                                <path d="M19 25 Q20 11 32 11 Q44 11 45 25 Q40 17 32 18 Q23 17 19 25 Z" fill="#4f3324" />
-                                <circle cx="27" cy="26" r="1.6" fill="#2d2018" />
-                                <circle cx="37" cy="26" r="1.6" fill="#2d2018" />
-                                <path d="M28 33 Q32 36 36 33" fill="none" stroke="#a65b4c" strokeWidth="1.8" strokeLinecap="round" />
-                            </>
-                        )}
-                        {position === 'left' && (
-                            <>
-                                {/* Woman with yellow collar & pink hair blossom */}
-                                <path d="M11 64 Q16 44 32 44 Q48 44 53 64 Z" fill="#e9bd4f" />
-                                <rect x="27" y="36" width="10" height="10" rx="4" fill="#f2c6ac" />
-                                <path d="M18 39 Q18 13 32 13 Q46 13 46 39 Z" fill="#3a2621" />
-                                <ellipse cx="32" cy="28" rx="11" ry="12.5" fill="#f6d2bc" />
-                                <path d="M21 24 Q28 16 42 23 Q36 13 24 17 Z" fill="#3a2621" />
-                                <circle cx="27" cy="27" r="1.6" fill="#2c1d19" />
-                                <circle cx="37" cy="27" r="1.6" fill="#2c1d19" />
-                                <path d="M28 34 Q32 37 36 34" fill="none" stroke="#c95b68" strokeWidth="1.8" strokeLinecap="round" />
-                                <circle cx="43" cy="21" r="4.5" fill="#f27d93" />
-                                <circle cx="43" cy="21" r="1.8" fill="#fae078" />
-                            </>
-                        )}
-                        {position === 'right' && (
-                            <>
-                                {/* Smiling man in floral aqua collar */}
-                                <path d="M12 64 Q16 44 32 44 Q48 44 52 64 Z" fill="#3b7e8c" />
-                                <rect x="27" y="36" width="10" height="10" rx="4" fill="#e5b090" />
-                                <ellipse cx="32" cy="27" rx="11.5" ry="13.5" fill="#ebb99b" />
-                                <path d="M19 25 Q21 10 33 11 Q44 12 45 25 Q39 17 31 18 Q24 18 19 25 Z" fill="#3e271d" />
-                                <circle cx="27" cy="26" r="1.6" fill="#281a14" />
-                                <circle cx="37" cy="26" r="1.6" fill="#281a14" />
-                                <path d="M28 33 Q32 36 36 33" fill="none" stroke="#9e5344" strokeWidth="1.8" strokeLinecap="round" />
-                            </>
-                        )}
-                    </g>
-                )}
 
                 {skin === 'palm-springs' && (
                     <g clipPath={`url(#${clipId})`}>

@@ -17,7 +17,8 @@
         0 18px 34px rgba(0, 0, 0, 0.55);
 }
 
-.tile-rack-svg {
+.tile-rack-svg,
+.tile-rack-img {
     position: absolute;
     pointer-events: none;
     display: block;
@@ -40,12 +41,33 @@
     filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
 }
 
+/* Photorealistic two-layer coral-pink translucent acrylic & brass rack */
+.tile-rack-img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+}
+
+.tile-rack-img.rack-layer-back {
+    z-index: 0;
+    filter: drop-shadow(0 16px 26px rgba(24, 52, 38, 0.42));
+}
+
+.tile-rack-img.rack-layer-front {
+    z-index: 5;
+}
+
 [data-ui='chinoiserie'] .player-hand-container {
-    background: linear-gradient(180deg, rgba(255, 224, 228, 0.36) 0%, rgba(235, 100, 116, 0.55) 100%);
-    border-color: rgba(255, 206, 212, 0.85);
-    box-shadow:
-        inset 0 3px 8px rgba(255, 255, 255, 0.5),
-        0 18px 36px rgba(24, 52, 38, 0.45);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding:
+        calc(var(--tile-h) * 0.11)
+        clamp(40px, calc(var(--tile-w) * 1.35), 86px)
+        calc(var(--tile-h) * 0.28);
+    margin: 2px auto 0;
 }
 
 [data-ui='palm-springs'] .player-hand-container {
@@ -109,8 +131,17 @@
         padding: 10px 6px 14px;
     }
 
-    .tile-rack-svg.rack-layer-back {
+    .tile-rack-svg.rack-layer-back,
+    .tile-rack-img {
         display: none;
+    }
+
+    [data-ui='chinoiserie'] .player-hand-container {
+        background: linear-gradient(180deg, rgba(255, 198, 204, 0.72), rgba(218, 66, 86, 0.9));
+        border: 1.5px solid rgba(255, 224, 228, 0.85);
+        border-radius: 14px;
+        padding: 10px 6px 14px;
+        box-shadow: 0 10px 24px rgba(24, 52, 38, 0.35);
     }
 
     .tile-rack-svg.rack-layer-front {
