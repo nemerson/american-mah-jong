@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { callDiscard, defaultCallTiles, exchangeJoker, findExposedJokers, isValidExposure, resolveBotClaims, resolveCallTiles } from './calls';
+import { callDiscard, canCallDiscard, defaultCallTiles, exchangeJoker, findExposedJokers, isValidExposure, resolveBotClaims, resolveCallTiles } from './calls';
 import { DEFAULT_CARD_ID } from './cardData';
 import type { GameState, Player, Tile, Suit, Dragon } from '../types/mahjong';
 
@@ -50,6 +50,15 @@ describe('calling discards', () => {
 
         const noNaturals = makePlayer(0, [joker(), joker(), suit('dots', 1)]);
         expect(defaultCallTiles(noNaturals, five)).toBeNull();
+    });
+
+    it('detects whether a player can legally call a discard (including 2-joker pungs)', () => {
+        const five = suit('bams', 5);
+        expect(canCallDiscard(makePlayer(0, [suit('bams', 5), suit('bams', 5)]), five)).toBe(true);
+        expect(canCallDiscard(makePlayer(0, [suit('bams', 5), joker()]), five)).toBe(true);
+        expect(canCallDiscard(makePlayer(0, [joker(), joker(), suit('dots', 1)]), five)).toBe(true);
+        expect(canCallDiscard(makePlayer(0, [suit('bams', 5), suit('dots', 1)]), five)).toBe(false);
+        expect(canCallDiscard(makePlayer(0, [suit('bams', 5), suit('bams', 5)]), joker())).toBe(false);
     });
 
     it('honours explicit tile selection (kongs, quints, partial pungs) and falls back to default', () => {

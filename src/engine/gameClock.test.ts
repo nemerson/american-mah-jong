@@ -85,4 +85,39 @@ describe('gameClock', () => {
 
         expect(get().phase).toBe('draw'); // frozen
     });
+
+    it('freezes remaining call-window time while stopped and resumes from where it left off', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(0);
+        const base = initializeGame(['You', 'B1', 'B2', 'B3']);
+        let state: GameState = { ...base, phase: 'call', currentPlayerIndex: 1 };
+        const resolveCallWindow = vi.fn(() => {
+            state = { ...state, phase: 'draw', currentPlayerIndex: 2 };
+            clock.onStateChanged();
+        });
+        const clock = createGameClock({
+            getState: () => state,
+            setState: (next) => { state = next; clock.onStateChanged(); },
+            getCallWindowMs: () => 7000,
+            resolveCallWindow,
+        });
+
+        clock.start();
+        vi.advanceTimersByTime(2500);
+        expect(clock.callWindowRemainingMs()).toBe(4500);
+
+        // Pause: timer freezes at 4500ms regardless of how long we wait.
+        clock.stop();
+        vi.advanceTimersByTime(20000);
+        expect(resolveCallWindow).not.toHaveBeenCalled();
+        expect(clock.callWindowRemainingMs()).toBe(4500);
+
+        // Resume: completes after the remaining 4500ms, not immediately and not 7000ms.
+        clock.start();
+        vi.advanceTimersByTime(4499);
+        expect(resolveCallWindow).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(resolveCallWindow).toHaveBeenCalledTimes(1);
+        clock.stop();
+    });
 });

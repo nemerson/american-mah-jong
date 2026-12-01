@@ -4,8 +4,8 @@ import { DEFAULT_CARD_ID, getCardById } from '../engine/cardData';
 import { createGameClock, type GameClock } from '../engine/gameClock';
 import { initializeGame, discardTile, advanceTurn, type InitOptions } from '../engine/game';
 import {
+    canCallDiscard,
     exchangeJoker,
-    defaultCallTiles,
     resolveClaims,
     decideBotClaim,
     type Claim,
@@ -38,11 +38,11 @@ import { decideBotCharlestonPass, decideBotCourtesyCount } from '../engine/bot';
 
 const DEFAULT_NAMES = ['You', 'Bot 1', 'Bot 2', 'Bot 3'];
 
-// Call-window timing. A human who can use the discard gets a generous window;
-// when only bots could possibly act we still wait briefly so resolution feels
-// natural, but don't make anyone sit through a long countdown.
-const HUMAN_CALL_WINDOW_MS = 8000;
-const BOT_ONLY_CALL_WINDOW_MS = 1500;
+// Call-window timing. A human who can use the discard gets a 7-second window
+// to study the table or call/pass; when only bots could act we move on quickly
+// so nobody sits through a countdown for an uncallable discard.
+const HUMAN_CALL_WINDOW_MS = 7000;
+const BOT_ONLY_CALL_WINDOW_MS = 1800;
 
 export interface GameSessionOptions {
     names?: string[];
@@ -59,6 +59,7 @@ export class GameSession {
 
     // Per-seat bot flags, derived once from init (defaults to "seat 0 human").
     private readonly isBot: boolean[];
+    private paused = false;
 
     // Ephemeral collection state, valid only within the current window. Both
     // are keyed by seat and reset whenever a new window opens.
@@ -105,8 +106,11 @@ export class GameSession {
     }
 
     setPaused(paused: boolean): void {
+        if (this.paused === paused) return;
+        this.paused = paused;
         if (paused) this.clock.stop();
         else this.clock.start();
+        this.notify();
     }
 
     /** Switch the active card and start a fresh game with it. */
@@ -121,7 +125,7 @@ export class GameSession {
     // torn down and re-subscribed (e.g. a StrictMode dev remount) resume timed
     // progression instead of staying frozen.
     resume(): void {
-        this.clock.start();
+        if (!this.paused) this.clock.start();
     }
 
     dispose(): void {
@@ -195,6 +199,7 @@ export class GameSession {
             handNumber,
             scores,
         });
+        this.paused = false;
         this.clock.start();
         this.syncWindow();
         this.notify();
@@ -203,6 +208,7 @@ export class GameSession {
     private reset(): void {
         this.windowKey = '';
         this.state = initializeGame(this.names, { ...this.init, cardId: this.cardId });
+        this.paused = false;
         this.clock.start();
         this.syncWindow();
         this.notify();
@@ -231,7 +237,7 @@ export class GameSession {
         const anyHumanCanUse = state.players.some((p, seat) =>
             !this.isBot[seat]
             && seat !== state.currentPlayerIndex
-            && (defaultCallTiles(p, discard) !== null || checkMahJong(p, discard, card) !== null));
+            && (canCallDiscard(p, discard) || checkMahJong(p, discard, card) !== null));
         return anyHumanCanUse ? HUMAN_CALL_WINDOW_MS : BOT_ONLY_CALL_WINDOW_MS;
     }
 

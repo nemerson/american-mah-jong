@@ -23,6 +23,21 @@ export function isValidExposure(discard: Tile, handTiles: Tile[]): boolean {
 }
 
 /**
+ * True if the player can legally form any exposure (pung/kong/quint) with this
+ * discard — including 2+ jokers with no matching natural, which `defaultCallTiles`
+ * intentionally declines to auto-commit on one click.
+ */
+export function canCallDiscard(player: Player, discard: Tile): boolean {
+    if (discard.type === 'joker') return false;
+    const key = getTileKey(discard);
+    let usable = 0;
+    for (const tile of player.hand) {
+        if (tile.type === 'joker' || getTileKey(tile) === key) usable++;
+    }
+    return usable >= 2;
+}
+
+/**
  * Default tile selection for a one-click call: every matching natural in
  * hand (capped at 4, for up to a quint), or one natural plus a joker when
  * that's the only way to reach a pung. Jokers are never spent beyond that.

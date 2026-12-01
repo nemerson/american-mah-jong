@@ -584,6 +584,16 @@
     box-shadow: 0 0 6px rgba(212, 175, 55, 0.7);
 }
 
+.call-countdown.is-paused {
+    animation-play-state: paused;
+    opacity: 0.7;
+}
+
+.game-board.is-paused .phase-indicator.is-my-turn,
+.game-board.is-paused .action-btn.call-ready {
+    animation-play-state: paused;
+}
+
 @keyframes callCountdownDeplete {
     from {
         transform: scaleX(1);

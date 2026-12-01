@@ -77,6 +77,19 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
 
 ## Completed (for reference)
 
+### Pause & call-window timing fix ✅ (2026-12-01)
+- **7-second human call decision timer (`src/net/gameSession.ts`, `src/engine/calls.ts`)** —
+  set `HUMAN_CALL_WINDOW_MS` to `7000` ms (`1800` ms when only bots can act) and added
+  `canCallDiscard` so humans holding 2+ jokers (in addition to naturals or Mahjong wins)
+  always receive the full 7-second decision window. Only actionable discards render the
+  depleting countdown bar in `GameBoard.tsx`.
+- **Reliable Pause/Resume & `P` shortcut (`src/engine/gameClock.ts`, `src/net/gameSession.ts`, `src/components/GameBoard.tsx`)** —
+  `GameClock.stop()` now snapshots remaining call-window time so resuming picks up from
+  the exact millisecond left; `GameSession.setPaused()` prevents `resume()` from unpausing
+  and notifies listeners immediately; `GameBoard` toggles pause synchronously (plus `P`
+  hotkey) and freezes the call-window bar via `animation-play-state: paused` rather than
+  restarting or shifting it.
+
 ### Visual overhaul & animations ✅ (2026-12-01)
 - **Typography & Reference Card readability (`WinningHandsReference.tsx`, `WinningHandsReference.css`, `index.css`)** —
   upgraded typography to `Cinzel` (display headers), `JetBrains Mono` (tabular card patterns),

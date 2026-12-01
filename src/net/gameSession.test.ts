@@ -113,6 +113,57 @@ describe('GameSession call window', () => {
         vi.advanceTimersByTime(20000);
         expect(session.getState().phase).toBe(phaseBefore);
     });
+
+    it('gives a human 7 seconds to decide when they can call a discard (including with 2 jokers) and honors pause', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(0);
+        const session = new GameSession();
+        playToDiscard(session);
+
+        // Force a callable non-joker discard from seat 1 via exact phase-by-phase
+        // timer steps so we land at 0ms elapsed in 'call' with 7000ms remaining.
+        const state = session.getState();
+        state.players[0].hand[0] = { type: 'joker', id: 'human-j1' };
+        state.players[0].hand[1] = { type: 'joker', id: 'human-j2' };
+        const discardId = state.players[0].hand[2].id;
+        session.applyIntent(0, { type: 'discard', tileId: discardId });
+
+        for (let step = 0; step < 12; step++) {
+            const s = session.getState();
+            const top = s.discards[s.discards.length - 1];
+            if (s.phase === 'call' && s.currentPlayerIndex !== 0 && top && top.type !== 'joker') {
+                break;
+            }
+            if (s.phase === 'draw') vi.advanceTimersByTime(600);
+            else if (s.phase === 'discard') vi.advanceTimersByTime(1000);
+            else if (s.phase === 'call') vi.advanceTimersByTime(7000);
+            else break;
+        }
+        expect(session.getState().phase).toBe('call');
+        expect(session.getCallWindowRemainingMs()).toBe(7000);
+
+        const listener = vi.fn();
+        session.onChange(listener);
+
+        vi.advanceTimersByTime(2000);
+        expect(session.getCallWindowRemainingMs()).toBe(5000);
+
+        // Pausing notifies listeners immediately and freezes both the timer and phase.
+        session.setPaused(true);
+        expect(listener).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(15000);
+        expect(session.getState().phase).toBe('call');
+        expect(session.getCallWindowRemainingMs()).toBe(5000);
+
+        // Resuming restores the 5000ms remainder and resolves after 5000ms.
+        session.setPaused(false);
+        expect(listener).toHaveBeenCalledTimes(2);
+        vi.advanceTimersByTime(4999);
+        expect(session.getState().phase).toBe('call');
+        vi.advanceTimersByTime(1);
+        expect(session.getState().phase).not.toBe('call');
+        session.dispose();
+    });
 });
 
 describe('GameSession newGame guard', () => {

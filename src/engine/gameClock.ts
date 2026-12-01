@@ -71,11 +71,21 @@ export function createGameClock(deps: GameClockDeps): GameClock {
     // undefined when no call window is running. Used to report the remaining
     // countdown without a separate ticking timer.
     let callDeadline: number | undefined;
+    // When paused (`stop()`) mid-call-window, snapshot the remaining ms and the
+    // progress key so resuming (`start()`) picks up from where it froze rather
+    // than resetting to the full call duration or firing stale timers.
+    let pausedCallRemainingMs: number | undefined;
+    let pausedKey: string | undefined;
 
     const clear = () => {
         clearTimeout(timeoutId);
         timeoutId = undefined;
         callDeadline = undefined;
+    };
+
+    const clearPausedCall = () => {
+        pausedCallRemainingMs = undefined;
+        pausedKey = undefined;
     };
 
     const schedule = () => {
@@ -84,12 +94,14 @@ export function createGameClock(deps: GameClockDeps): GameClock {
         const state = getState();
 
         if (state.phase === 'draw') {
+            clearPausedCall();
             timeoutId = setTimeout(() => {
                 const s = getState();
                 if (s.phase !== 'draw') return;
                 setState(drawTile(s, s.currentPlayerIndex));
             }, 600);
         } else if (state.phase === 'discard') {
+            clearPausedCall();
             const currentPlayer = state.players[state.currentPlayerIndex];
             if (currentPlayer.isBot) {
                 timeoutId = setTimeout(() => {
@@ -112,7 +124,11 @@ export function createGameClock(deps: GameClockDeps): GameClock {
         } else if (state.phase === 'call') {
             // The authority owns claim collection; the clock just runs the
             // window and asks it to resolve when the countdown elapses.
-            const windowMs = getCallWindowMs ? getCallWindowMs() : DEFAULT_CALL_WINDOW_MS;
+            const key = progressKey(state);
+            const windowMs = (pausedCallRemainingMs !== undefined && pausedKey === key)
+                ? pausedCallRemainingMs
+                : (getCallWindowMs ? getCallWindowMs() : DEFAULT_CALL_WINDOW_MS);
+            clearPausedCall();
             callDeadline = Date.now() + windowMs;
             timeoutId = setTimeout(() => {
                 const s = getState();
@@ -124,13 +140,18 @@ export function createGameClock(deps: GameClockDeps): GameClock {
                     setState(resolveBotClaims(s) ?? advanceTurn(s));
                 }
             }, windowMs);
+        } else {
+            clearPausedCall();
         }
     };
 
     return {
         onStateChanged() {
-            if (stopped) return;
             const key = progressKey(getState());
+            if (stopped) {
+                if (pausedKey !== key) clearPausedCall();
+                return;
+            }
             if (key === lastKey) return; // cosmetic-only change: leave timers alone
             lastKey = key;
             schedule();
@@ -141,12 +162,21 @@ export function createGameClock(deps: GameClockDeps): GameClock {
             schedule();
         },
         stop() {
+            if (!stopped && callDeadline !== undefined) {
+                pausedCallRemainingMs = Math.max(0, callDeadline - Date.now());
+                pausedKey = progressKey(getState());
+            }
             stopped = true;
             clear();
         },
         callWindowRemainingMs() {
-            if (callDeadline === undefined) return undefined;
-            return Math.max(0, callDeadline - Date.now());
+            if (callDeadline !== undefined) {
+                return Math.max(0, callDeadline - Date.now());
+            }
+            if (stopped && pausedCallRemainingMs !== undefined && pausedKey === progressKey(getState())) {
+                return pausedCallRemainingMs;
+            }
+            return undefined;
         },
     };
 }

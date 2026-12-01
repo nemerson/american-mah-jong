@@ -5,7 +5,7 @@ import type { GameTransport, PlayerView, PlayerSeatView } from '../net/types';
 import { createLocalTransport } from '../net/createTransport';
 import { CARDS, DEFAULT_CARD_ID, getCardById } from '../engine/cardData';
 import { checkMahJong, getTileKey } from '../engine/rules';
-import { exposureKey, isValidExposure, resolveCallTiles } from '../engine/calls';
+import { canCallDiscard, exposureKey, isValidExposure, resolveCallTiles } from '../engine/calls';
 import { BLIND_PASS_PHASES } from '../engine/charleston';
 import { soundEngine } from '../audio/soundEngine';
 import { PlayerHand } from './PlayerHand';
@@ -171,6 +171,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const [showCard, setShowCard] = useState(false);
     const [targetKey, setTargetKey] = useState<string | null>(() => readSavedTargetKey());
     const [lastDrawnTileId, setLastDrawnTileId] = useState<string | null>(null);
+    const [callBarDurationMs, setCallBarDurationMs] = useState<number | null>(null);
     const [tableCallout, setTableCallout] = useState<{ id: number; text: string; tone?: 'gold' | 'emerald' } | null>(null);
     const prevViewRef = useRef<PlayerView | null>(null);
     const subPrevViewRef = useRef<PlayerView | null>(null);
@@ -194,6 +195,17 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
             setView(nextView);
             const prev = subPrevViewRef.current;
             subPrevViewRef.current = nextView;
+
+            // Latch the initial call-window duration per discard so pause/resume keeps
+            // `animationDuration` constant and `animation-play-state` freezes cleanly.
+            if (nextView.phase === 'call') {
+                if (!prev || prev.phase !== 'call' || prev.discards.length !== nextView.discards.length) {
+                    setCallBarDurationMs(nextView.callWindowMs ?? null);
+                }
+            } else {
+                setCallBarDurationMs(null);
+            }
+
             if (!prev) return;
 
             // Track the newly drawn tile on human's discard turn so it highlights briefly.
@@ -257,10 +269,34 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     useEffect(() => () => transport.dispose(), [transport]);
 
-    // Mirror the local pause flag onto the in-process clock (no-op for remote).
+    const setPausedState = (next: boolean) => {
+        transport.setPaused?.(next);
+        setIsPaused(next);
+    };
+
+    const handleTogglePause = () => {
+        setPausedState(!isPaused);
+    };
+
     useEffect(() => {
-        transport.setPaused?.(isPaused);
-    }, [transport, isPaused]);
+        if (!transport.setPaused || view?.phase === 'end') return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.metaKey || e.ctrlKey || e.altKey) return;
+            if (e.key !== 'p' && e.key !== 'P') return;
+            const target = e.target as HTMLElement | null;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+                return;
+            }
+            e.preventDefault();
+            setIsPaused(prev => {
+                const next = !prev;
+                transport.setPaused?.(next);
+                return next;
+            });
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [transport, view?.phase]);
 
     useEffect(() => {
         const prev = prevViewRef.current;
@@ -378,7 +414,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     // Any action that advances the game also resumes a paused clock —
     // otherwise play would silently stay frozen after the player moves on.
-    const resumeClock = () => setIsPaused(false);
+    const resumeClock = () => {
+        if (isPaused) setPausedState(false);
+    };
 
     const handleDiscard = () => {
         if (selectedTileIds.length !== 1 || view.phase !== 'discard' || view.currentPlayerIndex !== view.mySeat) return;
@@ -391,15 +429,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const latestDiscard = view.discards.length > 0
         ? view.discards[view.discards.length - 1]
         : null;
-
-    // Call-window countdown ring. The authority reports the remaining ms in the
-    // view; we drive a CSS depletion animation whose duration is that remaining
-    // time. The window's identity is the discard it opened on, so a fresh
-    // discard restarts the animation (via the React key) rather than letting it
-    // resume mid-deplete. `prefers-reduced-motion` neutralizes the animation
-    // globally, leaving a static (non-distracting) button.
-    const callWindowMs = view.phase === 'call' ? view.callWindowMs : undefined;
-    const showCallCountdown = callWindowMs !== undefined && callWindowMs > 0;
 
     // The human may call when someone else discarded and either their selected
     // hand tiles form a valid exposure or defaultCallTiles finds one.
@@ -419,6 +448,14 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         ? resolveCallTiles(humanPlayer, latestDiscard, selectedTileIds)
         : null;
     const canHumanCall = callTiles !== null;
+    const canHumanExposeBySelection = canInspectCall
+        && latestDiscard !== null
+        && canCallDiscard(humanPlayer, latestDiscard);
+    const canHumanWinOnDiscard = canInspectCall
+        && latestDiscard !== null
+        && checkMahJong(humanPlayer, latestDiscard, activeCard.sections) !== null;
+    const canHumanActOnDiscard = canHumanCall || canHumanExposeBySelection || canHumanWinOnDiscard;
+    const showCallCountdown = canHumanActOnDiscard && callBarDurationMs !== null && callBarDurationMs > 0;
 
     const handleCall = () => {
         if (!callTiles) return;
@@ -553,7 +590,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
             case 'discard':
                 return isMine ? 'Your turn · Discard a tile' : `${currentName} is discarding`;
             case 'call':
-                return canHumanCall ? 'Call or pass this discard' : 'Waiting for calls…';
+                if (canHumanWinOnDiscard) return 'Mah Jong available! Call or pass';
+                if (canHumanCall) return 'Call or pass this discard';
+                if (canHumanExposeBySelection) return 'Select 2+ jokers to call, or pass';
+                return 'Waiting for calls…';
             case 'end':
                 return 'Game over';
             default:
@@ -625,7 +665,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const winnerPlayer = winner ? view.seats[winner.playerIndex] : null;
 
     return (
-        <div className="game-board">
+        <div className={`game-board${isPaused ? ' is-paused' : ''}`}>
             <button
                 type="button"
                 className="action-btn reference-btn"
@@ -672,7 +712,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                             exit={{ opacity: 0, y: -4 }}
                             transition={{ duration: 0.18 }}
                         >
-                            Game paused — take your time, nothing will advance
+                            Game paused — press Resume (or P) to continue
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -954,9 +994,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 </button>
                                 {showCallCountdown && (
                                     <span
-                                        key={`call-${view.discards.length}`}
-                                        className="call-countdown"
-                                        style={{ animationDuration: `${callWindowMs}ms` }}
+                                        key={`call-${view.discards.length}-${callBarDurationMs}`}
+                                        className={`call-countdown${isPaused ? ' is-paused' : ''}`}
+                                        style={{ animationDuration: `${callBarDurationMs}ms` }}
                                         aria-hidden="true"
                                     />
                                 )}
@@ -976,20 +1016,20 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 Swap for Joker
                             </button>
                             <button
-                                className="action-btn primary-btn"
+                                className={`action-btn primary-btn${canHumanWinOnDiscard ? ' call-ready' : ''}`}
                                 onClick={handleCallMahJong}
                             >
                                 MAH JONG!
                             </button>
                         </>
                     )}
-                    {view.phase !== 'end' && (
+                    {view.phase !== 'end' && Boolean(transport.setPaused) && (
                         <button
                             className={`action-btn pause-btn ${isPaused ? 'is-paused' : ''}`}
-                            onClick={() => setIsPaused(p => !p)}
+                            onClick={handleTogglePause}
                             aria-pressed={isPaused}
                             aria-label={isPaused ? 'Resume game' : 'Pause game'}
-                            title={isPaused ? 'Resume the game clock' : 'Pause the game to study the table'}
+                            title={isPaused ? 'Resume the game clock (P)' : 'Pause the game to study the table (P)'}
                         >
                             {isPaused ? '▶ Resume' : '⏸ Pause'}
                         </button>
