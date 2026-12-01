@@ -145,45 +145,45 @@ export function buildTileRack(uiSkin: UiSkinId): TileRackHandle {
   disposables.push(backRestGeom);
 
   const backRestMesh = new THREE.Mesh(backRestGeom, rackMat);
-  backRestMesh.position.set(0, 0.36, -0.44);
-  backRestMesh.rotation.x = -0.56;
+  backRestMesh.position.set(0, 0.36, -0.4);
+  backRestMesh.rotation.x = -0.44;
   backRestMesh.castShadow = true;
   backRestMesh.receiveShadow = true;
   group.add(backRestMesh);
 
   // Front retention lip
-  const frontLipShape = createRoundedRectShape(rackWidth - 0.08, 0.24, 0.06);
+  const frontLipShape = createRoundedRectShape(rackWidth - 0.08, 0.13, 0.05);
   const frontLipGeom = new THREE.ExtrudeGeometry(frontLipShape, {
-    depth: 0.1,
+    depth: 0.09,
     bevelEnabled: true,
-    bevelThickness: 0.015,
-    bevelSize: 0.015,
+    bevelThickness: 0.014,
+    bevelSize: 0.014,
     bevelSegments: 2,
   });
   disposables.push(frontLipGeom);
 
   const frontLipMesh = new THREE.Mesh(frontLipGeom, lipMat);
-  frontLipMesh.position.set(0, 0.16, 0.44);
+  frontLipMesh.position.set(0, 0.12, 0.45);
   frontLipMesh.castShadow = true;
   frontLipMesh.receiveShadow = true;
   group.add(frontLipMesh);
 
   // End-cap L-pillars & brass rod with finials
   if (metalMat) {
-    const rodGeom = new THREE.CylinderGeometry(0.042, 0.042, rackWidth + 0.56, 20);
+    const rodGeom = new THREE.CylinderGeometry(0.04, 0.04, rackWidth + 0.56, 20);
     rodGeom.rotateZ(Math.PI / 2);
-    const finialGeom = new THREE.SphereGeometry(0.095, 20, 16);
+    const finialGeom = new THREE.SphereGeometry(0.09, 20, 16);
     const bracketGeom = new THREE.BoxGeometry(0.18, 0.34, 1.06);
     disposables.push(rodGeom, finialGeom, bracketGeom);
 
     const rodMesh = new THREE.Mesh(rodGeom, metalMat);
-    rodMesh.position.set(0, 0.25, 0.54);
+    rodMesh.position.set(0, 0.19, 0.54);
     rodMesh.castShadow = true;
     group.add(rodMesh);
 
     for (const side of [-1, 1]) {
       const finial = new THREE.Mesh(finialGeom, metalMat);
-      finial.position.set(side * (rackWidth / 2 + 0.3), 0.25, 0.54);
+      finial.position.set(side * (rackWidth / 2 + 0.3), 0.19, 0.54);
       finial.castShadow = true;
       group.add(finial);
 

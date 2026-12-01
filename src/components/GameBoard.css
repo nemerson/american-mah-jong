@@ -2034,7 +2034,7 @@
     position: fixed;
     left: 0;
     right: 0;
-    bottom: clamp(174px, 24dvh, 242px);
+    bottom: clamp(182px, 24.5dvh, 248px);
     z-index: 16;
     pointer-events: none;
     background: transparent;

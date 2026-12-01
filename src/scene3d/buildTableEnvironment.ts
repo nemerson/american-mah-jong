@@ -491,8 +491,8 @@ export function buildTableEnvironment(
     trayFloorY = 0.285;
   } else if (uiSkin === 'storybook' || matId === 'storybook') {
     // 3D mitered honey-oak wooden tray border + brass corner brackets
-    const trayOuter = createRoundedRectShape(7.2, 4.7, 0.24);
-    const trayInner = createRoundedRectShape(6.72, 4.22, 0.14);
+    const trayOuter = createRoundedRectShape(7.4, 4.25, 0.24);
+    const trayInner = createRoundedRectShape(6.92, 3.77, 0.14);
     trayOuter.holes.push(trayInner);
 
     const woodRimGeom = new THREE.ExtrudeGeometry(trayOuter, {
@@ -511,7 +511,7 @@ export function buildTableEnvironment(
     disposables.push(woodRimGeom, oakMat);
 
     const woodTrayMesh = new THREE.Mesh(woodRimGeom, oakMat);
-    woodTrayMesh.position.set(0, 0.16, -0.05);
+    woodTrayMesh.position.set(0, 0.16, -0.45);
     woodTrayMesh.castShadow = true;
     woodTrayMesh.receiveShadow = true;
     group.add(woodTrayMesh);
@@ -519,8 +519,8 @@ export function buildTableEnvironment(
     trayFloorY = 0.16;
   } else {
     // Crisp white/brass bordered tray outline + milled DEALER coin for Palm Springs / Classic
-    const trayOuter = createRoundedRectShape(7.4, 4.8, 0.3);
-    const trayInner = createRoundedRectShape(7.05, 4.45, 0.2);
+    const trayOuter = createRoundedRectShape(7.6, 4.25, 0.3);
+    const trayInner = createRoundedRectShape(7.25, 3.9, 0.2);
     trayOuter.holes.push(trayInner);
 
     const borderGeom = new THREE.ExtrudeGeometry(trayOuter, {
@@ -539,7 +539,7 @@ export function buildTableEnvironment(
     disposables.push(borderGeom, borderMat);
 
     const borderMesh = new THREE.Mesh(borderGeom, borderMat);
-    borderMesh.position.set(0, 0.155, -0.05);
+    borderMesh.position.set(0, 0.155, -0.45);
     borderMesh.castShadow = true;
     borderMesh.receiveShadow = true;
     group.add(borderMesh);

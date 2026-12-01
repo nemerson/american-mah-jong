@@ -394,7 +394,7 @@ function drawBams(ctx: CanvasRenderingContext2D, value: number, pal: FacePalette
   if (value === 1) {
     // Signature 1 Bam Bird
     ctx.save();
-    ctx.translate(FACE_W / 2, FACE_H / 2 + 12);
+    ctx.translate(LEGACY_W / 2, LEGACY_H / 2 + 12);
 
     // Decorative perch branch
     ctx.strokeStyle = pal.bamGreen;
@@ -503,8 +503,8 @@ function drawBams(ctx: CanvasRenderingContext2D, value: number, pal: FacePalette
   };
 
   const stalkH = value >= 7 ? 62 : 82;
-  const cx = FACE_W / 2;
-  const cy = FACE_H / 2 + 12;
+  const cx = LEGACY_W / 2;
+  const cy = LEGACY_H / 2 + 12;
   for (const [dx, dy, kind] of layouts[value]) {
     const color =
       kind === 'accent'
@@ -518,7 +518,7 @@ function drawBams(ctx: CanvasRenderingContext2D, value: number, pal: FacePalette
 }
 
 function drawCraks(ctx: CanvasRenderingContext2D, value: number, pal: FacePalette): void {
-  const cx = FACE_W / 2;
+  const cx = LEGACY_W / 2;
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -592,8 +592,8 @@ function drawDotDisc(
 }
 
 function drawDots(ctx: CanvasRenderingContext2D, value: number, pal: FacePalette): void {
-  const cx = FACE_W / 2;
-  const cy = FACE_H / 2 + 12;
+  const cx = LEGACY_W / 2;
+  const cy = LEGACY_H / 2 + 12;
 
   if (value === 1) {
     // Large ornate central rosette
@@ -696,8 +696,8 @@ function drawDots(ctx: CanvasRenderingContext2D, value: number, pal: FacePalette
 }
 
 function drawWind(ctx: CanvasRenderingContext2D, wind: string, pal: FacePalette): void {
-  const cx = FACE_W / 2;
-  const cy = FACE_H / 2 + 12;
+  const cx = LEGACY_W / 2;
+  const cy = LEGACY_H / 2 + 12;
   ctx.save();
   ctx.strokeStyle = pal.gold;
   ctx.lineWidth = 2.4;
@@ -714,8 +714,8 @@ function drawWind(ctx: CanvasRenderingContext2D, wind: string, pal: FacePalette)
 }
 
 function drawDragon(ctx: CanvasRenderingContext2D, dragon: string, pal: FacePalette): void {
-  const cx = FACE_W / 2;
-  const cy = FACE_H / 2 + 10;
+  const cx = LEGACY_W / 2;
+  const cy = LEGACY_H / 2 + 10;
   ctx.save();
 
   if (dragon === 'white') {
@@ -755,8 +755,8 @@ function drawDragon(ctx: CanvasRenderingContext2D, dragon: string, pal: FacePale
 }
 
 function drawFlower(ctx: CanvasRenderingContext2D, value: number, pal: FacePalette): void {
-  const cx = FACE_W / 2;
-  const cy = FACE_H / 2 + 4;
+  const cx = LEGACY_W / 2;
+  const cy = LEGACY_H / 2 + 4;
   ctx.save();
   ctx.translate(cx, cy);
 
@@ -812,11 +812,11 @@ function drawFlower(ctx: CanvasRenderingContext2D, value: number, pal: FacePalet
 }
 
 function drawJoker(ctx: CanvasRenderingContext2D, pal: FacePalette): void {
-  const cx = FACE_W / 2;
-  const cy = FACE_H / 2 - 4;
+  const cx = LEGACY_W / 2;
+  const cy = LEGACY_H / 2 - 4;
   ctx.save();
   ctx.fillStyle = pal.jokerBg;
-  drawRoundedRect(ctx, 20, 20, FACE_W - 40, FACE_H - 40, 16);
+  drawRoundedRect(ctx, 20, 20, LEGACY_W - 40, LEGACY_H - 40, 16);
   ctx.fill();
 
   // Corner J

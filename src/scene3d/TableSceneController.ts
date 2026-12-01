@@ -61,9 +61,9 @@ interface StaticTileEntry {
   };
 }
 
-const RACK_Z = 5.48;
-const RACK_BASE_Y = 0.72;
-const RACK_TILT_X = -0.58;
+const RACK_Z = 5.28;
+const RACK_BASE_Y = 0.78;
+const RACK_TILT_X = -0.44;
 const HAND_TILE_SCALE = 1.09;
 const RACK_DRAG_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -RACK_BASE_Y);
 
@@ -132,7 +132,7 @@ export class TableSceneController {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 0.84;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -144,7 +144,7 @@ export class TableSceneController {
     this.envRT = this.pmrem.fromScene(roomEnv, 0.04);
     roomEnv.dispose();
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.82;
+    this.scene.environmentIntensity = 0.52;
 
     this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.5, 80);
     this.setupLights();
@@ -171,10 +171,10 @@ export class TableSceneController {
   }
 
   private setupLights(): void {
-    const hemi = new THREE.HemisphereLight('#fffdf5', '#4b6c61', 0.92);
+    const hemi = new THREE.HemisphereLight('#fffdf5', '#4b6c61', 0.48);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight('#fff8ea', 2.15);
+    const sun = new THREE.DirectionalLight('#fff8ea', 1.38);
     sun.position.set(-8.5, 16.5, 7.5);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -188,7 +188,7 @@ export class TableSceneController {
     sun.shadow.normalBias = 0.018;
     this.scene.add(sun);
 
-    const rimLight = new THREE.DirectionalLight('#daf3ef', 0.65);
+    const rimLight = new THREE.DirectionalLight('#daf3ef', 0.28);
     rimLight.position.set(9.5, 8.5, -7.5);
     this.scene.add(rimLight);
   }
@@ -299,7 +299,7 @@ export class TableSceneController {
       const z = RACK_Z + (isBeingDragged ? 0.14 : isSelected ? 0.07 : isHovered ? 0.03 : 0);
 
       entry.targetPos.set(x, y, z);
-      entry.targetRotX = isSelected || isBeingDragged ? -0.46 : RACK_TILT_X;
+      entry.targetRotX = isSelected || isBeingDragged ? -0.34 : RACK_TILT_X;
       entry.targetRotZ = isBeingDragged ? -0.025 : 0;
 
       if (isSelected) {
