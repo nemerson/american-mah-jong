@@ -76,6 +76,12 @@ export class Lobby {
                 room?.pushAll();
                 return;
             }
+            case 'setCard': {
+                const room = this.roomOf(socket);
+                room?.setCard(req.cardId);
+                room?.pushAll();
+                return;
+            }
             case 'start': {
                 const room = this.roomOf(socket);
                 if (!room) return;

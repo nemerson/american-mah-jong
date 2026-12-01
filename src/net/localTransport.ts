@@ -1,3 +1,4 @@
+import type { CardId } from '../types/mahjong';
 import type { GameTransport, Intent, PlayerView } from './types';
 import { viewFor } from './viewFor';
 import { GameSession } from './gameSession';
@@ -10,14 +11,15 @@ import { GameSession } from './gameSession';
 const HUMAN_SEAT = 0;
 
 export class LocalTransport implements GameTransport {
-    private session = new GameSession();
+    private session: GameSession;
     private subscribers = new Set<(view: PlayerView) => void>();
     // The session→UI link. Null once `dispose()` has severed it; re-armed by the
     // next `subscribe()` so the transport survives a teardown-then-resubscribe
     // (e.g. React StrictMode's dev double-mount, which reuses this instance).
     private unsubscribeSession: (() => void) | null = null;
 
-    constructor() {
+    constructor(cardId?: CardId) {
+        this.session = new GameSession(cardId ? { init: { cardId } } : {});
         this.connect();
     }
 
@@ -47,6 +49,10 @@ export class LocalTransport implements GameTransport {
 
     setPaused(paused: boolean): void {
         this.session.setPaused(paused);
+    }
+
+    setCard(cardId: CardId): void {
+        this.session.setCard(cardId);
     }
 
     dispose(): void {

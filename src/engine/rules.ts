@@ -1,7 +1,7 @@
 import type { Tile, Player } from '../types/mahjong';
 import type { WinResult } from './handMatcher';
 import { matchVariant } from './handMatcher';
-import { internationalMahjongCard, type CardSection } from './cardData';
+import { DEFAULT_CARD_ID, getCardById, type CardSection } from './cardData';
 
 export type { WinResult } from './handMatcher';
 
@@ -90,7 +90,7 @@ export function checkPattern(counts: Map<string, number>, jokers: number, requir
 export function checkMahJong(
     player: Player,
     discard?: Tile,
-    card: CardSection[] = internationalMahjongCard,
+    card: CardSection[] = getCardById(DEFAULT_CARD_ID).sections,
 ): WinResult | null {
     const concealedTiles = discard ? [...player.hand, discard] : [...player.hand];
     const exposedCount = player.exposures.reduce((sum, exp) => sum + exp.length, 0);

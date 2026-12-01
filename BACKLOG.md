@@ -85,6 +85,28 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
 
 ## Completed (for reference)
 
+### Custom Card Catalog & Card Selector ✅ (2026-12-01)
+- **Replaced single card with 4 original gameplay cards** (`src/engine/cardData.ts`,
+  `src/types/mahjong.ts`):
+  - **Classic Competitive (`classic`)** — 50 hands across 9 sections including 369,
+    Quints, Concealed (`C`) hands, and Singles & Pairs.
+  - **Beginner Friendly (`beginner`)** — 24 compact, joker-friendly hands across 6
+    sections with flexible suits and zero concealed traps.
+  - **Blitz (`blitz`)** — 30 pung/kong-heavy hands across 6 sections with high overlap
+    for fast calling and quick rounds.
+  - **High Stakes (`high-stakes`)** — 32 high-payout hands across 7 sections featuring
+    Quints, 3-suit locks, Concealed Vaults, and Master Singles & Pairs.
+- **Engine, Bot, Net & Server plumbing** — threaded `cardId` through `GameState`,
+  `initializeGame`, `PlayerView`, `LobbyState`, `GameSession`, `GameClock`, `calls.ts`,
+  and `GameRoom`/`Lobby`. Updated `bot.ts` to read the active card and avoid calling
+  exposures when chasing `concealed` hands.
+- **Card Selector UI** — single-player card pills in `WinningHandsReference` (persisted
+  to `localStorage`), `C` concealed badges + legend on the reference card, and a 2×2
+  card picker in the multiplayer `Lobby` waiting room (`setCard` synced to all seats).
+- **Tests** — expanded `cardData.test.ts` (with Quint joker support) plus `handMatcher`,
+  `bot`, `calls`, `viewFor`, `localTransport`, and `room` tests (625 tests across 13
+  files).
+
 ### Rules & edge-case fixes ✅ (2026-12-01)
 - **Locked exposures & concealed (`C`) hand support** — `matchVariant` now validates
   `exposures` as locked 3–5 tile single-kind groups instead of pooling them with concealed

@@ -1,4 +1,4 @@
-import type { GameState, Tile, WinInfo } from '../types/mahjong';
+import type { CardId, GameState, Tile, WinInfo } from '../types/mahjong';
 
 // The transport seam between the UI and game authority. In single-player the
 // authority is a LocalTransport running the engine in-process; in multiplayer
@@ -25,6 +25,7 @@ export interface PlayerSeatView {
 
 /** Everything a single player is allowed to know about the table. */
 export interface PlayerView {
+    cardId: CardId;
     mySeat: number;
     seats: PlayerSeatView[];
     discards: Tile[];
@@ -73,6 +74,7 @@ export interface LobbySeat {
 /** Waiting-room snapshot the server pushes to everyone in a room. */
 export interface LobbyState {
     code: string;
+    cardId: CardId;
     mySeat: number;
     seats: LobbySeat[];
     started: boolean;
@@ -99,6 +101,7 @@ export type LobbyRequest =
     | { type: 'addBot'; seat: number }
     | { type: 'removeSeat'; seat: number }
     | { type: 'setEast'; seat: number }
+    | { type: 'setCard'; cardId: CardId }
     | { type: 'start' };
 
 /**
@@ -127,4 +130,10 @@ export interface GameTransport {
      * so RemoteTransport omits this.
      */
     setPaused?(paused: boolean): void;
+    /**
+     * Switch the active playing card and deal a fresh hand. Supported only in
+     * single-player (`LocalTransport`); in multiplayer the card is chosen in
+     * the lobby before starting.
+     */
+    setCard?(cardId: CardId): void;
 }

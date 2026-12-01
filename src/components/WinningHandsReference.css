@@ -18,11 +18,18 @@
 
 .card-header {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
     padding: 5px 14px 4px;
     border-bottom: 2px solid #8a6f3c;
     background: linear-gradient(180deg, #f3ecd8, #ece1c5);
+}
+
+.card-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
 }
 
 .card-title {
@@ -39,12 +46,47 @@
     color: #8a7a55;
 }
 
+.card-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.card-pill {
+    appearance: none;
+    border: 1px solid #c9b98e;
+    background: rgba(255, 255, 255, 0.55);
+    color: #5b4927;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-family: inherit;
+    font-size: 0.6rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.card-pill:hover {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: #8a6f3c;
+}
+
+.card-pill.is-active {
+    background: #7a6334;
+    border-color: #6b4a12;
+    color: #faf5e6;
+}
+
 .card-legend {
     margin-left: auto;
     display: flex;
     gap: 10px;
     font-size: 0.58rem;
     font-weight: 700;
+}
+
+.legend-concealed {
+    color: #8c2d19;
 }
 
 .card-columns {
@@ -129,6 +171,24 @@
 .suit-n {
     color: #6b6253;
     /* Gray — Neutral (flowers, winds, soaps) */
+}
+
+.hand-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.hand-concealed {
+    font-size: 0.52rem;
+    font-weight: 800;
+    line-height: 1;
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: rgba(179, 48, 31, 0.14);
+    color: #8c2d19;
+    border: 1px solid rgba(179, 48, 31, 0.35);
 }
 
 .hand-points {

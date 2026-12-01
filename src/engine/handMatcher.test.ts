@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { matchVariant } from './handMatcher';
 import type { HandVariant } from './handMatcher';
-import { internationalMahjongCard, type CardSection } from './cardData';
+import { getCardById, type CardSection } from './cardData';
 import { checkMahJong } from './rules';
-import type { Tile, Suit, Wind, Dragon, Player } from '../types/mahjong';
+import type { Tile, Suit, Wind, Dragon, Player, CardId } from '../types/mahjong';
 
 let nextId = 0;
 const suit = (s: Suit, value: number): Tile =>
@@ -15,33 +15,45 @@ const joker = (): Tile => ({ type: 'joker', id: `t${nextId++}` });
 
 const repeat = (n: number, make: () => Tile): Tile[] => Array.from({ length: n }, make);
 
-function findVariant(sectionName: string, handIndex: number): HandVariant {
-    const section = internationalMahjongCard.find(s => s.name === sectionName)!;
+function findVariant(sectionName: string, handIndex: number, cardId: CardId = 'classic'): HandVariant {
+    const card = getCardById(cardId);
+    const section = card.sections.find(s => s.name === sectionName)!;
     return section.hands[handIndex].variants[0];
 }
 
 describe('hand matcher', () => {
     describe('joker rules', () => {
-        // Lucky Eights #2: FF 2222 6666 8888 (any 3 suits)
-        const luckyKongs = findVariant('Lucky Eights', 1);
+        // Classic 2468 #1: 222 4444 6666 888 (any 2 suits)
+        const evenKongs = findVariant('2468', 0);
 
-        it('allows jokers to fill kongs', () => {
+        it('allows jokers to fill kongs and quints', () => {
             const tiles = [
-                ...repeat(2, flower),
-                ...repeat(4, () => suit('bams', 2)),
-                ...repeat(3, () => suit('craks', 6)), joker(),
-                ...repeat(4, () => suit('dots', 8)),
+                ...repeat(3, () => suit('bams', 2)),
+                ...repeat(3, () => suit('bams', 4)), joker(),
+                ...repeat(4, () => suit('craks', 6)),
+                ...repeat(3, () => suit('craks', 8)),
             ];
-            expect(matchVariant(tiles, luckyKongs)).toBe(true);
+            expect(matchVariant(tiles, evenKongs)).toBe(true);
+
+            // Classic Quints #1: FF 11111 22 33333
+            const quintHand = findVariant('Quints', 0);
+            const quintTiles = [
+                ...repeat(2, flower),
+                ...repeat(4, () => suit('bams', 1)), joker(),
+                ...repeat(2, () => suit('bams', 2)),
+                ...repeat(3, () => suit('bams', 3)), joker(), joker(),
+            ];
+            expect(matchVariant(quintTiles, quintHand)).toBe(true);
         });
 
         it('rejects jokers in pairs', () => {
-            // Lucky Eights #6: FF 11 77 88 / 22 66 88 — all pairs
-            const allPairs = findVariant('Lucky Eights', 5);
+            // Classic Singles & Pairs #1: FF 22 44 66 88 22 88 — all pairs
+            const allPairs = findVariant('Singles & Pairs', 0);
             const valid = [
                 ...repeat(2, flower),
-                suit('bams', 1), suit('bams', 1), suit('bams', 7), suit('bams', 7), suit('bams', 8), suit('bams', 8),
-                suit('craks', 2), suit('craks', 2), suit('craks', 6), suit('craks', 6), suit('craks', 8), suit('craks', 8),
+                suit('bams', 2), suit('bams', 2), suit('bams', 4), suit('bams', 4),
+                suit('bams', 6), suit('bams', 6), suit('bams', 8), suit('bams', 8),
+                suit('craks', 2), suit('craks', 2), suit('craks', 8), suit('craks', 8),
             ];
             expect(matchVariant(valid, allPairs)).toBe(true);
 
@@ -50,8 +62,8 @@ describe('hand matcher', () => {
         });
 
         it('rejects jokers as singles', () => {
-            // Flower Bouquet #5: FF 123456789 D FF — run of singles
-            const runHand = findVariant('Flower Bouquet', 4);
+            // Classic Singles & Pairs #5: FF 123456789 D FF — run of singles
+            const runHand = findVariant('Singles & Pairs', 4);
             const valid = [
                 ...repeat(4, flower),
                 ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(v => suit('bams', v)),
@@ -68,22 +80,22 @@ describe('hand matcher', () => {
         });
 
         it('requires at least one natural tile in a joker-filled group', () => {
-            // Windy Dragons #2: FFFF 1111 DDD DDD — replace a whole pung with jokers
-            const windyDragons = findVariant('Windy Dragons', 1);
+            // Classic 2026 #3: FFFF 2026 DDD DDD — replace a whole dragon pung with jokers
+            const yearHand = findVariant('2026', 2);
             const tiles = [
                 ...repeat(4, flower),
-                ...repeat(4, () => suit('bams', 1)),
+                suit('bams', 2), dragon('white'), suit('craks', 2), suit('dots', 6),
                 ...repeat(3, joker),
-                ...repeat(3, () => dragon('white')),
+                ...repeat(3, () => dragon('red')),
             ];
-            expect(matchVariant(tiles, windyDragons)).toBe(false);
+            expect(matchVariant(tiles, yearHand)).toBe(false);
         });
     });
 
     describe('variable binding', () => {
         it('tries all suit assignments', () => {
-            // Evens #1: 222 4444 6666 888 (any 2 suits) — built with dots/bams instead of bams/craks
-            const evens = findVariant('Evens', 0);
+            // Classic 2468 #1: 222 4444 6666 888 (any 2 suits) — built with dots/bams
+            const evens = findVariant('2468', 0);
             const tiles = [
                 ...repeat(3, () => suit('dots', 2)),
                 ...repeat(4, () => suit('dots', 4)),
@@ -94,14 +106,14 @@ describe('hand matcher', () => {
         });
 
         it('enumerates base values for consecutive runs', () => {
-            // Pungs & Chows #2: any 4 consecutive numbers — run starting at 5
-            const consec = findVariant('Pungs & Chows', 1);
+            // Classic Consecutive Run #4: 111 222 333 444 DD — run starting at 5
+            const consec = findVariant('Consecutive Run', 3);
             const tiles = [
                 ...repeat(3, () => suit('bams', 5)),
                 ...repeat(3, () => suit('bams', 6)),
                 ...repeat(3, () => suit('craks', 7)),
                 ...repeat(3, () => suit('craks', 8)),
-                wind('south'), wind('south'),
+                dragon('red'), dragon('red'),
             ];
             expect(matchVariant(tiles, consec)).toBe(true);
 
@@ -111,36 +123,34 @@ describe('hand matcher', () => {
                 ...repeat(3, () => suit('bams', 6)),
                 ...repeat(3, () => suit('craks', 7)),
                 ...repeat(3, () => suit('craks', 9)),
-                wind('south'), wind('south'),
+                dragon('red'), dragon('red'),
             ];
             expect(matchVariant(broken, consec)).toBe(false);
         });
 
         it('enforces even/odd parity constraints', () => {
-            // Windy Dragons #4: NNN SSS 222 222 DD — any same even number
-            const evens = findVariant('Windy Dragons', 3);
+            // Classic Winds & Dragons #4: NNNN SSSS 222 222 — any same even number
+            const evens = findVariant('Winds & Dragons', 3);
             const withEvens = [
-                ...repeat(3, () => wind('north')),
-                ...repeat(3, () => wind('south')),
+                ...repeat(4, () => wind('north')),
+                ...repeat(4, () => wind('south')),
                 ...repeat(3, () => suit('bams', 4)),
                 ...repeat(3, () => suit('craks', 4)),
-                dragon('white'), dragon('white'),
             ];
             expect(matchVariant(withEvens, evens)).toBe(true);
 
             const withOdds = [
-                ...repeat(3, () => wind('north')),
-                ...repeat(3, () => wind('south')),
+                ...repeat(4, () => wind('north')),
+                ...repeat(4, () => wind('south')),
                 ...repeat(3, () => suit('bams', 3)),
                 ...repeat(3, () => suit('craks', 3)),
-                dragon('white'), dragon('white'),
             ];
             expect(matchVariant(withOdds, evens)).toBe(false);
         });
 
         it('treats soap (zero) as the white dragon', () => {
-            // Year #2: 222 000 2222 6666
-            const year = findVariant('Year of the Horse 2026', 1);
+            // Classic 2026 #1: 222 000 2222 6666
+            const year = findVariant('2026', 0);
             const tiles = [
                 ...repeat(3, () => suit('bams', 2)),
                 ...repeat(3, () => dragon('white')),
@@ -152,8 +162,8 @@ describe('hand matcher', () => {
     });
 
     describe('checkMahJong integration', () => {
-        const makePlayer = (hand: Tile[]): Player =>
-            ({ id: 'p0', name: 'Test', isBot: false, hand, exposures: [] });
+        const makePlayer = (hand: Tile[], exposures: Tile[][] = []): Player =>
+            ({ id: 'p0', name: 'Test', isBot: false, hand, exposures });
 
         it('returns the matched card hand with points', () => {
             const player = makePlayer([
@@ -164,9 +174,24 @@ describe('hand matcher', () => {
             ]);
             const win = checkMahJong(player);
             expect(win).not.toBeNull();
-            expect(win!.section).toBe('Year of the Horse 2026');
-            expect(win!.handNumber).toBe(2);
-            expect(win!.points).toBe(50);
+            expect(win!.section).toBe('2026');
+            expect(win!.handNumber).toBe(1);
+            expect(win!.points).toBe(25);
+        });
+
+        it('validates against the selected card rather than another card', () => {
+            // Blitz Dragon & Wind Blitz #1: DDD DDD DDD NNN FF (not on Classic!)
+            const player = makePlayer([
+                ...repeat(3, () => dragon('green')),
+                ...repeat(3, () => dragon('red')),
+                ...repeat(3, () => dragon('white')),
+                ...repeat(3, () => wind('north')),
+                ...repeat(2, flower),
+            ]);
+            expect(checkMahJong(player, undefined, getCardById('classic').sections)).toBeNull();
+            const blitzWin = checkMahJong(player, undefined, getCardById('blitz').sections);
+            expect(blitzWin).not.toBeNull();
+            expect(blitzWin!.section).toBe('Dragon & Wind Blitz');
         });
 
         it('returns null for 13 tiles', () => {
@@ -193,8 +218,8 @@ describe('hand matcher', () => {
             ({ id: 'p0', name: 'Test', isBot: false, hand, exposures });
 
         it('matches when exposed pung/kong (including with jokers) matches exact groups', () => {
-            // Year #2: 222 000 2222 6666
-            const year = findVariant('Year of the Horse 2026', 1);
+            // Classic 2026 #1: 222 000 2222 6666
+            const year = findVariant('2026', 0);
             const concealed = [
                 ...repeat(3, () => suit('bams', 2)),
                 ...repeat(3, () => dragon('white')),
@@ -207,8 +232,8 @@ describe('hand matcher', () => {
         });
 
         it('rejects splitting or merging an exposed pung into another group size', () => {
-            // Year #2 requires a kong of 6 dots: an exposed pung of 6 dots + 1 concealed 6 dot cannot merge.
-            const year = findVariant('Year of the Horse 2026', 1);
+            // Classic 2026 #1 requires a kong of 6 dots: an exposed pung + 1 concealed cannot merge.
+            const year = findVariant('2026', 0);
             const concealed = [
                 ...repeat(3, () => suit('bams', 2)),
                 ...repeat(3, () => dragon('white')),
@@ -218,19 +243,32 @@ describe('hand matcher', () => {
             const exposures = [repeat(3, () => suit('dots', 6))];
             expect(matchVariant(concealed, year, exposures)).toBe(false);
 
-            // Lucky Eights #6: FF 11 77 88 / 22 66 88 (all pairs) cannot be won with an exposed pung.
-            const allPairs = findVariant('Lucky Eights', 5);
+            // Classic Singles & Pairs #1 cannot be won with an exposed pung.
+            const allPairs = findVariant('Singles & Pairs', 0);
             const pairConcealed = [
                 ...repeat(2, flower),
-                suit('bams', 1), suit('bams', 1), suit('bams', 7), suit('bams', 7),
-                suit('craks', 2), suit('craks', 2), suit('craks', 6), suit('craks', 6), suit('craks', 8),
+                suit('bams', 2), suit('bams', 2), suit('bams', 4), suit('bams', 4),
+                suit('bams', 6), suit('bams', 6),
+                suit('craks', 2), suit('craks', 2), suit('craks', 8),
             ];
             expect(matchVariant(pairConcealed, allPairs, [repeat(3, () => suit('bams', 8))])).toBe(false);
         });
 
         it('matches multiple exposures of the same tile kind and size', () => {
-            // Flower Bouquet #1: FFF 1111 FFF DD DD
-            const bouquet = findVariant('Flower Bouquet', 0);
+            // Classic 369 #1: 333 6666 6666 999 (Wait: 6666 in A and 6666 in B are distinct keys;
+            // test duplicate flower exposures on High Stakes Concealed? No, concealed can't expose!
+            // Test two identical-key exposures via custom hand or same tile kind:
+            // Classic Any Like Numbers #1 doesn't duplicate; let's test High Stakes Royal Dragons & Winds #1? No, distinct suits.
+            // Use a custom variant with two FFF groups to verify multi-group matching with identical keys.
+            const twoFlowerPungs: HandVariant = {
+                groups: [
+                    { size: 3, tile: { t: 'flower' } },
+                    { size: 4, tile: { t: 'num', v: { lit: 1 }, suit: 'A' } },
+                    { size: 3, tile: { t: 'flower' } },
+                    { size: 2, tile: { t: 'dragon', suit: 'B' } },
+                    { size: 2, tile: { t: 'dragon', suit: 'C' } },
+                ],
+            };
             const concealed = [
                 ...repeat(4, () => suit('bams', 1)),
                 ...repeat(2, () => dragon('red')),
@@ -240,14 +278,40 @@ describe('hand matcher', () => {
                 repeat(3, flower),
                 [flower(), flower(), joker()],
             ];
-            expect(matchVariant(concealed, bouquet, exposures)).toBe(true);
+            expect(matchVariant(concealed, twoFlowerPungs, exposures)).toBe(true);
         });
 
-        it('enforces concealed hands (no exposures, self-draw only)', () => {
+        it('enforces concealed hands on the real Classic card (no exposures, self-draw only)', () => {
+            // Classic 2026 #4: NEWS 2026 222 666 (concealed: true)
+            const classic = getCardById('classic').sections;
+            const fullConcealed = makePlayer([
+                wind('north'), wind('east'), wind('west'), wind('south'),
+                suit('dots', 2), dragon('white'), suit('dots', 2), suit('dots', 6),
+                ...repeat(3, () => suit('bams', 2)),
+                ...repeat(3, () => suit('craks', 6)),
+            ]);
+            const win = checkMahJong(fullConcealed, undefined, classic);
+            expect(win).not.toBeNull();
+            expect(win!.points).toBe(35);
+
+            // Winning off a discard is forbidden on a concealed hand
+            const waitingConcealed = makePlayer(fullConcealed.hand.slice(0, 13));
+            expect(checkMahJong(waitingConcealed, fullConcealed.hand[13], classic)).toBeNull();
+
+            // Having any exposure is forbidden on a concealed hand
+            const exposedPlayer = makePlayer(
+                fullConcealed.hand.slice(0, 11),
+                [fullConcealed.hand.slice(11, 14)],
+            );
+            expect(checkMahJong(exposedPlayer, undefined, classic)).toBeNull();
+        });
+
+        it('enforces custom concealed flag via card parameter', () => {
+            const classic = getCardById('classic');
             const customCard: CardSection[] = [{
                 name: 'Custom',
                 hands: [{
-                    ...internationalMahjongCard[0].hands[1], // Year #2: 222 000 2222 6666
+                    ...classic.sections[0].hands[0], // 222 000 2222 6666
                     concealed: true,
                 }],
             }];
@@ -260,11 +324,6 @@ describe('hand matcher', () => {
             ]);
             expect(checkMahJong(fullConcealed, undefined, customCard)).not.toBeNull();
 
-            // Winning off a discard is forbidden on a concealed hand
-            const waitingConcealed = makePlayer(fullConcealed.hand.slice(0, 13));
-            expect(checkMahJong(waitingConcealed, fullConcealed.hand[13], customCard)).toBeNull();
-
-            // Having any exposure is forbidden on a concealed hand
             const exposedPlayer = makePlayer(
                 fullConcealed.hand.slice(3),
                 [fullConcealed.hand.slice(0, 3)],

@@ -1,6 +1,7 @@
 export type Suit = 'bams' | 'craks' | 'dots';
 export type Wind = 'north' | 'east' | 'south' | 'west';
 export type Dragon = 'red' | 'green' | 'white';
+export type CardId = 'classic' | 'beginner' | 'blitz' | 'high-stakes';
 
 export interface SuitedTile {
     type: 'suit';
@@ -54,6 +55,7 @@ export interface WinInfo {
 }
 
 export interface GameState {
+    cardId: CardId;
     wall: Tile[];
     discards: Tile[];
     players: Player[];

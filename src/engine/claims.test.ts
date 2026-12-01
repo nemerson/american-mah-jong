@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveClaims, decideBotClaim, type Claim } from './calls';
+import { DEFAULT_CARD_ID } from './cardData';
 import type { GameState, Player, Tile, Suit, Dragon } from '../types/mahjong';
 
 // Unified claim arbitration (Phase 2): every seat's response to a discard is
@@ -20,6 +21,7 @@ const makePlayer = (index: number, hand: Tile[]): Player =>
 function callState(hands: Record<number, Tile[]>, discard: Tile): GameState {
     const players = [0, 1, 2, 3].map(i => makePlayer(i, hands[i] ?? [suit('dots', 9)]));
     return {
+        cardId: DEFAULT_CARD_ID,
         wall: [suit('bams', 5)],
         discards: [discard],
         players,

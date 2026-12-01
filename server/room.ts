@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Socket } from 'socket.io';
+import type { CardId } from '../src/types/mahjong';
 import type { Intent, LobbySeat, LobbyState, StartResult } from '../src/net/types';
+import { CARDS, DEFAULT_CARD_ID } from '../src/engine/cardData';
 import { GameSession } from '../src/net/gameSession';
 import { viewFor } from '../src/net/viewFor';
 
@@ -23,6 +25,7 @@ export class GameRoom {
     readonly code: string;
     private seats: Seat[] = Array.from({ length: SEATS }, (_, i) => ({ bot: false, name: `Seat ${i + 1}` }));
     private eastIndex = 0;
+    private cardId: CardId = DEFAULT_CARD_ID;
     private session?: GameSession;
     private unsubscribe?: () => void;
 
@@ -77,6 +80,12 @@ export class GameRoom {
         this.eastIndex = seat;
     }
 
+    setCard(cardId: CardId): void {
+        if (this.started) return;
+        if (!CARDS.some(c => c.id === cardId)) return;
+        this.cardId = cardId;
+    }
+
     /**
      * Keep the invariant "eastIndex always references an occupied seat". Called
      * after clearing a seat: if East was just emptied, move it to the first
@@ -105,7 +114,7 @@ export class GameRoom {
 
         const names = this.seats.map(s => s.name);
         const isBot = this.seats.map(s => s.bot);
-        this.session = new GameSession({ names, init: { eastIndex: this.eastIndex, isBot } });
+        this.session = new GameSession({ names, init: { eastIndex: this.eastIndex, isBot, cardId: this.cardId } });
         this.unsubscribe = this.session.onChange(() => this.broadcastGame());
         // Tell every seated human the game has started so their lobby UI hands
         // off to the board. The board then subscribes and RemoteTransport
@@ -217,7 +226,7 @@ export class GameRoom {
         }));
         // The token is the recipient's own secret — only ever in their snapshot.
         const token = mySeat >= 0 ? this.seats[mySeat].token : undefined;
-        return { code: this.code, mySeat, seats, started: this.started, token };
+        return { code: this.code, cardId: this.cardId, mySeat, seats, started: this.started, token };
     }
 
     private seatOf(socket: Socket): number {

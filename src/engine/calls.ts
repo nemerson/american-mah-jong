@@ -1,4 +1,5 @@
 import type { GameState, Player, Tile } from '../types/mahjong';
+import { getCardById } from './cardData';
 import { getTileKey, checkMahJong } from './rules';
 import { decideBotCall } from './bot';
 
@@ -110,13 +111,14 @@ export function callDiscard(state: GameState, callerIndex: number, handTileIds: 
 export function resolveBotClaims(state: GameState): GameState | null {
     if (state.phase !== 'call' || state.discards.length === 0) return null;
     const discard = state.discards[state.discards.length - 1];
+    const card = getCardById(state.cardId).sections;
 
     for (let offset = 1; offset < state.players.length; offset++) {
         const idx = (state.currentPlayerIndex + offset) % state.players.length;
         const bot = state.players[idx];
         if (!bot.isBot) continue;
 
-        const win = checkMahJong(bot, discard);
+        const win = checkMahJong(bot, discard, card);
         if (win) {
             return {
                 ...state,
@@ -127,7 +129,7 @@ export function resolveBotClaims(state: GameState): GameState | null {
             };
         }
 
-        if (decideBotCall(bot, discard)) {
+        if (decideBotCall(bot, discard, card)) {
             const tiles = defaultCallTiles(bot, discard);
             if (tiles) return callDiscard(state, idx, tiles.map(t => t.id));
         }
@@ -162,6 +164,7 @@ export type Claim =
 export function resolveClaims(state: GameState, claims: Claim[]): GameState | null {
     if (state.phase !== 'call' || state.discards.length === 0) return null;
     const discard = state.discards[state.discards.length - 1];
+    const card = getCardById(state.cardId).sections;
 
     // Proximity to the discarder: the seat that would play next is closest.
     const distance = (seat: number) =>
@@ -171,12 +174,12 @@ export function resolveClaims(state: GameState, claims: Claim[]): GameState | nu
 
     const mahjongs = eligible
         .filter((c): c is Extract<Claim, { kind: 'mahjong' }> => c.kind === 'mahjong')
-        .filter(c => checkMahJong(state.players[c.seat], discard) !== null)
+        .filter(c => checkMahJong(state.players[c.seat], discard, card) !== null)
         .sort((a, b) => distance(a.seat) - distance(b.seat));
 
     if (mahjongs.length > 0) {
         const winner = mahjongs[0];
-        const win = checkMahJong(state.players[winner.seat], discard)!;
+        const win = checkMahJong(state.players[winner.seat], discard, card)!;
         return {
             ...state,
             discards: state.discards.slice(0, -1),
@@ -216,10 +219,11 @@ export function decideBotClaim(state: GameState, seat: number): Claim {
 
     const bot = state.players[seat];
     const discard = state.discards[state.discards.length - 1];
+    const card = getCardById(state.cardId).sections;
 
-    if (checkMahJong(bot, discard)) return { seat, kind: 'mahjong' };
+    if (checkMahJong(bot, discard, card)) return { seat, kind: 'mahjong' };
 
-    if (decideBotCall(bot, discard)) {
+    if (decideBotCall(bot, discard, card)) {
         const tiles = defaultCallTiles(bot, discard);
         if (tiles) return { seat, kind: 'exposure', handTileIds: tiles.map(t => t.id) };
     }

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import type { Player, Tile } from '../types/mahjong';
+import type { CardId, Player, Tile } from '../types/mahjong';
 import type { GameTransport, PlayerView, PlayerSeatView } from '../net/types';
 import { createLocalTransport } from '../net/createTransport';
+import { CARDS, DEFAULT_CARD_ID, getCardById } from '../engine/cardData';
 import { checkMahJong, getTileKey } from '../engine/rules';
 import { exposureKey, isValidExposure, resolveCallTiles } from '../engine/calls';
 import { BLIND_PASS_PHASES } from '../engine/charleston';
@@ -9,6 +10,16 @@ import { PlayerHand } from './PlayerHand';
 import { MahJongTile } from './Tile';
 import { WinningHandsReference } from './WinningHandsReference';
 import './GameBoard.css';
+
+const CARD_STORAGE_KEY = 'amj-card-id';
+
+function readSavedCardId(): CardId {
+    try {
+        const saved = localStorage.getItem(CARD_STORAGE_KEY);
+        if (saved && CARDS.some(c => c.id === saved)) return saved as CardId;
+    } catch { /* localStorage unavailable */ }
+    return DEFAULT_CARD_ID;
+}
 
 const ExposureDisplay: React.FC<{
     exposures: Tile[][];
@@ -109,7 +120,7 @@ interface GameBoardProps {
 export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => {
     // One stable transport for this board's lifetime (lazy init runs once). A
     // provided transport (multiplayer) is reused; otherwise we run locally.
-    const [transport] = useState<GameTransport>(() => injected ?? createLocalTransport());
+    const [transport] = useState<GameTransport>(() => injected ?? createLocalTransport(readSavedCardId()));
 
     const [view, setView] = useState<PlayerView | null>(null);
     const [selectedTileIds, setSelectedTileIds] = useState<string[]>([]);
@@ -142,6 +153,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     if (!view || !mySeatView) return null;
 
+    const activeCard = getCardById(view.cardId);
     const humanPlayer = seatAsPlayer(mySeatView);
     const acrossSeat = view.seats[(view.mySeat + 2) % 4];
     const rightSeat = view.seats[(view.mySeat + 1) % 4];
@@ -299,8 +311,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
             ? latestDiscard
             : null;
         const win = claimableDiscard
-            ? checkMahJong(humanPlayer, claimableDiscard)
-            : checkMahJong(humanPlayer);
+            ? checkMahJong(humanPlayer, claimableDiscard, activeCard.sections)
+            : checkMahJong(humanPlayer, undefined, activeCard.sections);
 
         if (win) {
             transport.send({ type: 'callMahJong' });
@@ -373,6 +385,17 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         setSelectedTileIds([]);
         setStatusMessage(null);
         setHandOrder([]);
+        resumeClock();
+    };
+
+    const handleSelectCard = (cardId: CardId) => {
+        if (!transport.setCard || cardId === view.cardId) return;
+        try { localStorage.setItem(CARD_STORAGE_KEY, cardId); } catch { /* localStorage unavailable */ }
+        transport.setCard(cardId);
+        setSelectedTileIds([]);
+        setHandOrder([]);
+        setStatusMessage(`Switched to ${getCardById(cardId).name} — new hand dealt.`);
+        setTimeout(() => setStatusMessage(null), 3000);
         resumeClock();
     };
 
@@ -464,7 +487,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                         </h2>
                         {winner && (
                             <p className="end-detail">
-                                {winner.section} #{winner.handNumber} — {winner.points} points
+                                {winner.section} #{winner.handNumber} — {winner.points} points ({activeCard.name})
                             </p>
                         )}
                         {winnerPlayer && (
@@ -485,7 +508,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
             {/* Bottom Area: Human Player */}
             <div className={`human-player-area${isMyActiveTurn ? ' is-active-seat' : ''}`}>
-                <WinningHandsReference />
+                <WinningHandsReference
+                    card={activeCard}
+                    onSelectCard={transport.setCard ? handleSelectCard : undefined}
+                />
                 <ExposureDisplay
                     exposures={humanPlayer.exposures}
                     swappableExposureIndices={swappableJokersByOwner.get(view.mySeat)}

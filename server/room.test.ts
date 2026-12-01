@@ -236,3 +236,36 @@ describe('GameRoom reconnection token', () => {
         expect((second.events('view') as PlayerView[]).length).toBeGreaterThan(0);
     });
 });
+
+describe('GameRoom card selection', () => {
+    it('defaults to classic, updates cardId pre-game, and threads it into the started game view', () => {
+        const room = makeRoom();
+        const host = new FakeSocket();
+        room.seatHuman(asSocket(host), 'Host');
+        room.addBot(1);
+        room.addBot(2);
+        room.addBot(3);
+
+        room.pushTo(asSocket(host));
+        expect(host.lastLobby()!.cardId).toBe('classic');
+
+        room.setCard('high-stakes');
+        room.pushTo(asSocket(host));
+        expect(host.lastLobby()!.cardId).toBe('high-stakes');
+
+        // Unknown card ids are ignored.
+        room.setCard('not-a-card' as never);
+        room.pushTo(asSocket(host));
+        expect(host.lastLobby()!.cardId).toBe('high-stakes');
+
+        expect(room.start()).toEqual({ ok: true });
+        const views = host.events('view') as PlayerView[];
+        expect(views[views.length - 1].cardId).toBe('high-stakes');
+
+        // Switching card after start is ignored.
+        room.setCard('beginner');
+        room.pushTo(asSocket(host));
+        const after = host.events('view') as PlayerView[];
+        expect(after[after.length - 1].cardId).toBe('high-stakes');
+    });
+});

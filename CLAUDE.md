@@ -6,8 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 American Mah Jong desktop/web game: React 19 + TypeScript + Vite, wrapped in Electron
 for single-player and served via a Socket.IO server for LAN multiplayer. The human
-plays against three bots using a custom card ("International Mahjong Card 2026 — Year
-of the Horse", 51 hands in 9 sections) modeled on NMJL rules.
+plays against three bots using four selectable original cards modeled on NMJL rules:
+Classic Competitive (50 hands), Beginner Friendly (24 hands), Blitz (30 hands), and
+High Stakes (32 hands).
 
 **Status:** Phases 0–2 complete (decouple, LAN server, lobby + multi-human). Phase 3
 **polish track** done (call-window countdown, joker-swap discoverability, lobby QoL).
@@ -32,7 +33,7 @@ npm run dev:server   # tsx watch server/index.ts (hot-reload server only)
 npm run build:server # esbuild → dist-server/index.mjs
 
 # Quality
-npm test                  # vitest run — 270 tests across 13 files
+npm test                  # vitest run — 625 tests across 13 files
 npm run lint              # eslint — keep it at zero errors
 npm run typecheck:server  # tsc type-check server/ only (does not emit)
 ```
@@ -123,7 +124,7 @@ pending timers.
 - `calls.ts` — claiming discards into exposures, joker exchange, `resolveClaims` (note: test file is `claims.test.ts`)
 - `gameClock.ts` — timed authority-side progression
 - `handMatcher.ts` — card-hand spec schema + matching/scoring algorithms (card-agnostic)
-- `cardData.ts` — the 51 hands: display segments AND validation specs side by side
+- `cardData.ts` — the 4 selectable cards (`CARDS`, `DEFAULT_CARD_ID`, `getCardById`): display segments AND validation specs side by side
 - `rules.ts` — `checkMahJong`, `getTileKey`, legacy `checkPattern`
 - `bot.ts` — card-aware decisions via `findBestTarget`
 

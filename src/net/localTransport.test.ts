@@ -77,4 +77,17 @@ describe('LocalTransport', () => {
         expect(view.charlestonPhase).toBe(before);
         t.dispose();
     });
+
+    it('initializes with a chosen card and resets when setCard switches cards', () => {
+        const t = new LocalTransport('blitz');
+        let view!: PlayerView;
+        t.subscribe(v => { view = v; });
+
+        expect(view.cardId).toBe('blitz');
+
+        t.setCard('beginner');
+        expect(view.cardId).toBe('beginner');
+        expect(view.charlestonPhase).toBe('firstRight');
+        t.dispose();
+    });
 });

@@ -26,6 +26,7 @@ export function viewFor(state: GameState, seat: number, callWindowMs?: number): 
     }));
 
     return {
+        cardId: state.cardId,
         mySeat: seat,
         seats,
         discards: state.discards,

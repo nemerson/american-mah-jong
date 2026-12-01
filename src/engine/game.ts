@@ -1,4 +1,5 @@
-import type { GameState, Player, Tile } from '../types/mahjong';
+import type { CardId, GameState, Player, Tile } from '../types/mahjong';
+import { DEFAULT_CARD_ID } from './cardData';
 import { generateDeck, shuffleDeck } from './deck';
 
 export interface InitOptions {
@@ -6,6 +7,8 @@ export interface InitOptions {
     eastIndex?: number;
     /** Per-seat bot flag. Defaults to "everyone but seat 0 is a bot". */
     isBot?: boolean[];
+    /** Which playing card governs this game. Defaults to DEFAULT_CARD_ID. */
+    cardId?: CardId;
 }
 
 export function initializeGame(playerNames: string[], options: InitOptions = {}): GameState {
@@ -27,6 +30,7 @@ export function initializeGame(playerNames: string[], options: InitOptions = {})
     }
 
     return {
+        cardId: options.cardId ?? DEFAULT_CARD_ID,
         wall: deck,
         discards: [],
         players,

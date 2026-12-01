@@ -1,4 +1,5 @@
 import type { GameState } from '../types/mahjong';
+import { getCardById } from './cardData';
 import { drawTile, discardTile, advanceTurn } from './game';
 import { decideBotDiscard } from './bot';
 import { resolveBotClaims } from './calls';
@@ -97,13 +98,14 @@ export function createGameClock(deps: GameClockDeps): GameClock {
                     const bot = s.players[s.currentPlayerIndex];
 
                     // A bot with a complete hand declares mahjong instead of discarding
-                    const win = checkMahJong(bot);
+                    const card = getCardById(s.cardId).sections;
+                    const win = checkMahJong(bot, undefined, card);
                     if (win) {
                         setState({ ...s, phase: 'end', winner: { playerIndex: s.currentPlayerIndex, ...win } });
                         return;
                     }
 
-                    const discard = decideBotDiscard(bot);
+                    const discard = decideBotDiscard(bot, card);
                     setState(discardTile(s, s.currentPlayerIndex, discard.id));
                 }, 1000);
             }

@@ -27,4 +27,10 @@ describe('viewFor callWindowMs', () => {
         const view = viewFor({ ...base, phase: 'call' as const }, 0);
         expect(view.callWindowMs).toBeUndefined();
     });
+
+    it('exposes the active cardId on the view', () => {
+        const base = initializeGame(['You', 'B1', 'B2', 'B3'], { cardId: 'high-stakes' });
+        const view = viewFor(base, 0);
+        expect(view.cardId).toBe('high-stakes');
+    });
 });

@@ -1,5 +1,6 @@
-import type { GameState, Tile } from '../types/mahjong';
+import type { CardId, GameState, Tile } from '../types/mahjong';
 import type { Intent } from './types';
+import { DEFAULT_CARD_ID, getCardById } from '../engine/cardData';
 import { createGameClock, type GameClock } from '../engine/gameClock';
 import { initializeGame, discardTile, advanceTurn, type InitOptions } from '../engine/game';
 import {
@@ -54,6 +55,7 @@ export class GameSession {
     private listeners = new Set<() => void>();
     private readonly names: string[];
     private readonly init?: InitOptions;
+    private cardId: CardId;
 
     // Per-seat bot flags, derived once from init (defaults to "seat 0 human").
     private readonly isBot: boolean[];
@@ -69,7 +71,8 @@ export class GameSession {
     constructor(options: GameSessionOptions = {}) {
         this.names = options.names ?? DEFAULT_NAMES;
         this.init = options.init;
-        this.state = initializeGame(this.names, this.init);
+        this.cardId = options.init?.cardId ?? DEFAULT_CARD_ID;
+        this.state = initializeGame(this.names, { ...this.init, cardId: this.cardId });
         this.isBot = this.state.players.map(p => p.isBot);
         this.clock = createGameClock({
             getState: () => this.state,
@@ -104,6 +107,12 @@ export class GameSession {
     setPaused(paused: boolean): void {
         if (paused) this.clock.stop();
         else this.clock.start();
+    }
+
+    /** Switch the active card and start a fresh game with it. */
+    setCard(cardId: CardId): void {
+        this.cardId = cardId;
+        this.reset();
     }
 
     // Restart the clock after a dispose(). Idempotent: clock.start() clears any
@@ -169,7 +178,8 @@ export class GameSession {
     }
 
     private reset(): void {
-        this.state = initializeGame(this.names, this.init);
+        this.windowKey = '';
+        this.state = initializeGame(this.names, { ...this.init, cardId: this.cardId });
         this.clock.start();
         this.syncWindow();
         this.notify();
@@ -194,10 +204,11 @@ export class GameSession {
         const state = this.state;
         if (state.phase !== 'call' || state.discards.length === 0) return BOT_ONLY_CALL_WINDOW_MS;
         const discard = state.discards[state.discards.length - 1];
+        const card = getCardById(state.cardId).sections;
         const anyHumanCanUse = state.players.some((p, seat) =>
             !this.isBot[seat]
             && seat !== state.currentPlayerIndex
-            && (defaultCallTiles(p, discard) !== null || checkMahJong(p, discard) !== null));
+            && (defaultCallTiles(p, discard) !== null || checkMahJong(p, discard, card) !== null));
         return anyHumanCanUse ? HUMAN_CALL_WINDOW_MS : BOT_ONLY_CALL_WINDOW_MS;
     }
 
@@ -268,11 +279,12 @@ export class GameSession {
         const phase = state.charlestonPhase;
         const isCourtesy = phase === 'courtesy';
 
+        const card = getCardById(state.cardId).sections;
         for (let seat = 0; seat < state.players.length; seat++) {
             if (this.charlestonPasses.has(seat)) continue;
             if (!this.isBot[seat]) return; // still waiting on a human
             const count = isCourtesy ? decideBotCourtesyCount() : 3;
-            const tiles: Tile[] = decideBotCharlestonPass(state.players[seat], count);
+            const tiles: Tile[] = decideBotCharlestonPass(state.players[seat], count, card);
             this.charlestonPasses.set(seat, { fromIndex: seat, toIndex: -1, tiles });
         }
 
@@ -324,9 +336,10 @@ export class GameSession {
             ? latestDiscard
             : undefined;
 
+        const card = getCardById(state.cardId).sections;
         const win = claimableDiscard
-            ? checkMahJong(player, claimableDiscard)
-            : checkMahJong(player);
+            ? checkMahJong(player, claimableDiscard, card)
+            : checkMahJong(player, undefined, card);
 
         if (!win) return null;
         return { ...state, phase: 'end', winner: { playerIndex: seat, ...win } };

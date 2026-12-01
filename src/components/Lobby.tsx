@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { LobbyState } from '../net/types';
+import { CARDS } from '../engine/cardData';
 import { RemoteConnection } from '../net/remoteTransport';
 import { detectRemote } from '../net/createTransport';
 import { GameBoard } from './GameBoard';
@@ -172,6 +173,30 @@ export const Lobby: React.FC = () => {
                             onSetEast={s => connection.sendLobby({ type: 'setEast', seat: s })}
                         />
                     ))}
+                </div>
+                <div className="lobby-card-picker">
+                    <div className="lobby-card-picker-label">Playing card</div>
+                    <div className="lobby-card-grid" role="group" aria-label="Select playing card">
+                        {CARDS.map(card => {
+                            const handCount = card.sections.reduce((n, s) => n + s.hands.length, 0);
+                            const selected = lobby.cardId === card.id;
+                            return (
+                                <button
+                                    key={card.id}
+                                    type="button"
+                                    className={`lobby-card-option${selected ? ' is-selected' : ''}`}
+                                    onClick={() => connection.sendLobby({ type: 'setCard', cardId: card.id })}
+                                    aria-pressed={selected}
+                                >
+                                    <span className="lobby-card-option-title">
+                                        {card.badge} {card.name}
+                                    </span>
+                                    <span className="lobby-card-option-meta">{handCount} hands</span>
+                                    <span className="lobby-card-option-desc">{card.description}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
                 <button
                     className="lobby-btn primary"

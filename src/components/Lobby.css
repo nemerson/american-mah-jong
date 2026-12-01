@@ -260,3 +260,66 @@
     color: #ffd2d2;
     font-size: 0.85rem;
 }
+
+.lobby-card-picker {
+    text-align: left;
+    margin: 0 0 18px;
+}
+
+.lobby-card-picker-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    opacity: 0.7;
+    margin-bottom: 8px;
+}
+
+.lobby-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.lobby-card-option {
+    appearance: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.24);
+    color: #e9efe9;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.lobby-card-option:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+.lobby-card-option.is-selected {
+    background: rgba(47, 143, 91, 0.22);
+    border-color: rgba(79, 197, 130, 0.75);
+}
+
+.lobby-card-option-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.lobby-card-option-meta {
+    font-size: 0.72rem;
+    color: #ffe09a;
+    font-weight: 600;
+}
+
+.lobby-card-option-desc {
+    font-size: 0.72rem;
+    line-height: 1.3;
+    opacity: 0.72;
+}

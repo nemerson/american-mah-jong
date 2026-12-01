@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { callDiscard, defaultCallTiles, exchangeJoker, findExposedJokers, isValidExposure, resolveBotClaims, resolveCallTiles } from './calls';
+import { DEFAULT_CARD_ID } from './cardData';
 import type { GameState, Player, Tile, Suit, Dragon } from '../types/mahjong';
 
 let nextId = 0;
@@ -15,6 +16,7 @@ const makePlayer = (index: number, hand: Tile[]): Player =>
 function makeCallState(discarderIndex: number, callerHand: Tile[], discard: Tile): GameState {
     const players = [0, 1, 2, 3].map(i => makePlayer(i, i === 0 ? callerHand : [suit('dots', 9)]));
     return {
+        cardId: DEFAULT_CARD_ID,
         wall: [suit('bams', 5)],
         discards: [discard],
         players,
@@ -113,6 +115,7 @@ describe('calling discards', () => {
 describe('resolveBotClaims', () => {
     function makeState(botHand: Tile[], discard: Tile): GameState {
         return {
+            cardId: DEFAULT_CARD_ID,
             wall: [suit('bams', 5)],
             discards: [discard],
             players: [
@@ -133,11 +136,11 @@ describe('resolveBotClaims', () => {
     });
 
     it('lets a bot claim a discard that advances its target hand', () => {
-        // One 8 crak short of Lucky Eights #1
+        // 12 matching tiles + 1 junk tile; claiming 8 crak advances Classic 2468 #1 (222 4444 6666 888)
         const botHand = [
-            ...repeat(3, () => suit('bams', 1)),
-            ...repeat(4, () => suit('bams', 8)),
-            ...repeat(3, () => suit('craks', 1)),
+            ...repeat(3, () => suit('bams', 2)),
+            ...repeat(3, () => suit('bams', 4)),
+            ...repeat(4, () => suit('craks', 6)),
             ...repeat(2, () => suit('craks', 8)),
             suit('dots', 3),
         ];
@@ -149,7 +152,7 @@ describe('resolveBotClaims', () => {
     });
 
     it('lets a bot claim a discard for mahjong, which ends the game', () => {
-        // Year #2 (222 000 2222 6666) minus one 6 dot
+        // Classic 2026 #1 (222 000 2222 6666) minus one 6 dot
         const botHand = [
             ...repeat(3, () => suit('bams', 2)),
             ...repeat(3, () => dragon('white')),
@@ -159,7 +162,7 @@ describe('resolveBotClaims', () => {
         const next = resolveBotClaims(makeState(botHand, suit('dots', 6)));
         expect(next).not.toBeNull();
         expect(next!.phase).toBe('end');
-        expect(next!.winner).toMatchObject({ playerIndex: 1, points: 50 });
+        expect(next!.winner).toMatchObject({ playerIndex: 1, points: 25 });
         expect(next!.players[1].hand).toHaveLength(14);
     });
 });
@@ -171,6 +174,7 @@ describe('joker exchange', () => {
         owner.exposures = [[suit('bams', 5), suit('bams', 5), exposedJoker]];
         const human = makePlayer(0, [suit('bams', 5), suit('craks', 2)]);
         return {
+            cardId: DEFAULT_CARD_ID,
             wall: [],
             discards: [],
             players: [human, owner, makePlayer(2, []), makePlayer(3, [])],

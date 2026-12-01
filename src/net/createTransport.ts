@@ -1,3 +1,4 @@
+import type { CardId } from '../types/mahjong';
 import type { GameTransport } from './types';
 import { LocalTransport } from './localTransport';
 
@@ -31,6 +32,6 @@ export function detectRemote(): RemoteChoice {
 }
 
 /** The in-process single-player authority (also used by the Electron build). */
-export function createLocalTransport(): GameTransport {
-    return new LocalTransport();
+export function createLocalTransport(cardId?: CardId): GameTransport {
+    return new LocalTransport(cardId);
 }
