@@ -299,3 +299,12 @@ Room registry with join codes, `Lobby.tsx` create/join UI, `StartResult` union,
 - Fixed the CSS `--tile-h` root-inheritance square-tile bug in `Tile.css` and
   `PlayerHand.css` so mobile (`<= 639px`), reference overlays, and 2D fallback tiles
   keep a strict `3:4` vertical Mah Jongg ratio.
+- Redesigned Chinoiserie 3D tiles at `512×680` in a bespoke Ming Blue-and-White &
+  Famille Rose porcelain aesthetic (`chinoiserieTileFaces.ts` — plum-blossom songbird 1
+  Bam, jade bamboo canes with gold nodes, Ming cobalt Craks, scalloped lotus Dot
+  medallions, key-scroll Soap frame, botanical Flowers with chop seals, and an open
+  Chinoiserie silk folding-fan Joker), widened & reclined the 3D rack (`-0.58 rad`,
+  `1.09×` hand scale), raised discard size (`0.86×`), flipped Left/Right opponent walls
+  to show translucent Lucite backs, reshaped the scalloped dish into a roomier oval
+  platter clear of compass marks, eliminated HUD overlaps, and added 3D board tile hover
+  inspection tooltips.

@@ -15,6 +15,12 @@ import {
   type TileMeshHandle,
 } from './tileGeometry';
 
+export interface BoardTileHoverInfo {
+  tile: Tile;
+  clientX: number;
+  clientY: number;
+}
+
 export interface ThreeTableProps {
   view: PlayerView;
   orderedHand: Tile[];
@@ -29,6 +35,7 @@ export interface ThreeTableProps {
   onReorder: (newOrder: Tile[]) => void;
   onClaimLatestDiscard: () => void;
   onSwapExposedJoker: (ownerIndex: number, exposureIndex: number) => void;
+  onHoverBoardTile?: (info: BoardTileHoverInfo | null) => void;
 }
 
 interface HandEntry {
@@ -42,16 +49,22 @@ interface HandEntry {
 interface StaticTileEntry {
   key: string;
   handle: TileMeshHandle;
+  tile: Tile | null;
+  baseY: number;
+  isDiscard: boolean;
   meta?: {
-    kind: 'latest-discard' | 'swappable-joker';
+    kind: 'latest-discard' | 'swappable-joker' | 'board-tile';
     ownerIndex?: number;
     exposureIndex?: number;
+    staticKey?: string;
+    tile?: Tile;
   };
 }
 
-const RACK_Z = 5.25;
-const RACK_BASE_Y = 0.74;
-const RACK_TILT_X = -0.26;
+const RACK_Z = 5.48;
+const RACK_BASE_Y = 0.72;
+const RACK_TILT_X = -0.58;
+const HAND_TILE_SCALE = 1.09;
 const RACK_DRAG_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -RACK_BASE_Y);
 
 function seededJitter(seed: string): number {
@@ -91,7 +104,7 @@ export class TableSceneController {
   private readonly hitPoint = new THREE.Vector3();
 
   private hoveredHandId: string | null = null;
-  private hoveredInteractive = false;
+  private hoveredBoardKey: string | null = null;
   private dragTileId: string | null = null;
   private dragStartX = 0;
   private dragStartY = 0;
@@ -190,8 +203,8 @@ export class TableSceneController {
     this.camera.aspect = aspect;
     // Scale distance cleanly on narrower desktop windows so left/right walls & rack ends never clip
     const distScale = aspect < 1.62 ? Math.min(1.42, 1.62 / aspect) : 1.0;
-    this.camera.position.set(0, 12.8 * distScale, 12.6 * distScale);
-    this.camera.lookAt(0, 0.2, 0.5);
+    this.camera.position.set(0, 12.6 * distScale, 12.2 * distScale);
+    this.camera.lookAt(0, 0.2, 0.65);
     this.camera.updateProjectionMatrix();
   }
 
@@ -228,9 +241,10 @@ export class TableSceneController {
   }
 
   private getHandStep(count: number): number {
-    if (count <= 13) return TILE_W + 0.065;
-    if (count === 14) return TILE_W + 0.05;
-    return TILE_W + 0.032;
+    const scaledW = TILE_W * HAND_TILE_SCALE;
+    if (count <= 13) return scaledW + 0.055;
+    if (count === 14) return scaledW + 0.042;
+    return scaledW + 0.022;
   }
 
   private getHandSlotX(index: number, count: number): number {
@@ -253,6 +267,7 @@ export class TableSceneController {
       let entry = this.handEntries.get(tile.id);
       if (!entry) {
         const handle = createTileMeshHandle(this.tileResources, tileSetId, tile, maxAniso);
+        handle.group.scale.setScalar(HAND_TILE_SCALE);
         handle.group.userData = { kind: 'hand', tileId: tile.id };
         this.handRoot.add(handle.group);
         const startX = this.getHandSlotX(i, count);
@@ -268,6 +283,7 @@ export class TableSceneController {
         this.handEntries.set(tile.id, entry);
       } else {
         entry.tile = tile;
+        entry.handle.group.scale.setScalar(HAND_TILE_SCALE);
         syncTileMeshAppearance(entry.handle, this.tileResources, tile, tileSetId, maxAniso);
       }
 
@@ -279,11 +295,11 @@ export class TableSceneController {
       const x = isBeingDragged ? this.dragWorldX : this.getHandSlotX(i, count);
       const y =
         RACK_BASE_Y +
-        (isBeingDragged ? 0.36 : isSelected ? 0.28 : isHovered ? 0.12 : 0);
-      const z = RACK_Z + (isBeingDragged ? 0.16 : isSelected ? 0.08 : isHovered ? 0.03 : 0);
+        (isBeingDragged ? 0.32 : isSelected ? 0.24 : isHovered ? 0.1 : 0);
+      const z = RACK_Z + (isBeingDragged ? 0.14 : isSelected ? 0.07 : isHovered ? 0.03 : 0);
 
       entry.targetPos.set(x, y, z);
-      entry.targetRotX = isSelected || isBeingDragged ? -0.18 : RACK_TILT_X;
+      entry.targetRotX = isSelected || isBeingDragged ? -0.46 : RACK_TILT_X;
       entry.targetRotZ = isBeingDragged ? -0.025 : 0;
 
       if (isSelected) {
@@ -319,6 +335,7 @@ export class TableSceneController {
     pos: [number, number, number],
     rot: [number, number, number],
     scale: number,
+    isDiscard = false,
     rimMat?: THREE.Material,
     meta?: StaticTileEntry['meta'],
   ): void {
@@ -327,17 +344,27 @@ export class TableSceneController {
     if (!entry) {
       const handle = createTileMeshHandle(this.tileResources, tileSetId, tile, maxAniso);
       this.boardTilesRoot.add(handle.group);
-      entry = { key, handle, meta };
+      entry = { key, handle, tile, baseY: pos[1], isDiscard, meta };
       this.staticEntries.set(key, entry);
     } else {
+      entry.tile = tile;
+      entry.baseY = pos[1];
+      entry.isDiscard = isDiscard;
       entry.meta = meta;
       syncTileMeshAppearance(entry.handle, this.tileResources, tile, tileSetId, maxAniso);
     }
 
-    entry.handle.group.position.set(pos[0], pos[1], pos[2]);
+    const hoverLift = isDiscard && this.hoveredBoardKey === key ? 0.07 : 0;
+    entry.handle.group.position.set(pos[0], pos[1] + hoverLift, pos[2]);
     entry.handle.group.rotation.set(rot[0], rot[1], rot[2]);
     entry.handle.group.scale.setScalar(scale);
-    entry.handle.group.userData = meta ? { ...meta, staticKey: key } : { staticKey: key };
+    entry.handle.group.userData = tile
+      ? {
+          ...(meta ?? { kind: 'board-tile' as const }),
+          staticKey: key,
+          tile,
+        }
+      : { staticKey: key };
 
     if (rimMat) {
       entry.handle.rimMesh.material = rimMat;
@@ -379,7 +406,7 @@ export class TableSceneController {
             key,
             null,
             tileSetId,
-            [along, 0.54, -4.3],
+            [along, 0.54, -4.45],
             [0.14, Math.PI, 0],
             wallScale,
           );
@@ -389,7 +416,7 @@ export class TableSceneController {
             null,
             tileSetId,
             [-6.65, 0.54, along - 0.15],
-            [0, Math.PI / 2, -0.14],
+            [0.14, -Math.PI / 2, 0],
             wallScale,
           );
         } else {
@@ -398,14 +425,14 @@ export class TableSceneController {
             null,
             tileSetId,
             [6.65, 0.54, -along - 0.15],
-            [0, -Math.PI / 2, 0.14],
+            [0.14, Math.PI / 2, 0],
             wallScale,
           );
         }
       }
 
-      // Opponent exposed melds laid flat face-up just in front of their wall
-      const expScale = 0.56;
+      // Opponent exposed melds laid flat face-up cleanly between their wall & compass letters
+      const expScale = 0.6;
       const swappableExps = swappableJokersByOwner.get(seatIndex);
       let flatIndex = 0;
       for (let eIdx = 0; eIdx < seat.exposures.length; eIdx++) {
@@ -415,19 +442,19 @@ export class TableSceneController {
           const t = groupTiles[tIdx];
           const key = `exp-${seatIndex}-${eIdx}-${tIdx}-${t.id}`;
           activeKeys.add(key);
-          const spacing = flatIndex * 0.45 + eIdx * 0.14;
+          const spacing = flatIndex * 0.48 + eIdx * 0.14;
           const yFlat = 0.158 + (TILE_DEPTH * expScale) / 2;
 
           let pos: [number, number, number];
           let rot: [number, number, number];
           if (role === 'across') {
-            pos = [-2.6 + spacing, yFlat, -3.15];
+            pos = [-2.6 + spacing, yFlat, -3.65];
             rot = [-Math.PI / 2, 0, Math.PI];
           } else if (role === 'left') {
-            pos = [-5.45, yFlat, -2.1 + spacing];
+            pos = [-5.55, yFlat, -2.1 + spacing];
             rot = [-Math.PI / 2, 0, Math.PI / 2];
           } else {
-            pos = [5.45, yFlat, 2.0 - spacing];
+            pos = [5.55, yFlat, 2.0 - spacing];
             rot = [-Math.PI / 2, 0, -Math.PI / 2];
           }
 
@@ -439,6 +466,7 @@ export class TableSceneController {
             pos,
             rot,
             expScale,
+            false,
             isJokerRim ? this.tileResources.rimSwappableMat : undefined,
             isJokerRim ? { kind: 'swappable-joker', ownerIndex: seatIndex, exposureIndex: eIdx } : undefined,
           );
@@ -447,13 +475,11 @@ export class TableSceneController {
       }
     }
 
-    // 2. Human player's own flat exposures cleanly between rack and center dish
+    // 2. Human player's own flat exposures positioned cleanly on front-right mat clear of action HUD
     const mySeat = view.seats[view.mySeat];
     if (mySeat && mySeat.exposures.length > 0) {
-      const myScale = 0.56;
-      const totalTiles = mySeat.exposures.reduce((acc, g) => acc + g.length, 0);
-      const totalWidth = Math.max(0, totalTiles - 1) * 0.45 + Math.max(0, mySeat.exposures.length - 1) * 0.16;
-      let cursorX = -totalWidth / 2;
+      const myScale = 0.68;
+      let cursorX = 2.65;
       const yFlat = 0.158 + (TILE_DEPTH * myScale) / 2;
 
       for (let eIdx = 0; eIdx < mySeat.exposures.length; eIdx++) {
@@ -466,21 +492,21 @@ export class TableSceneController {
             key,
             t,
             tileSetId,
-            [cursorX, yFlat, 3.65],
+            [cursorX, yFlat, 3.25],
             [-Math.PI / 2, 0, 0],
             myScale,
           );
-          cursorX += 0.45;
+          cursorX += 0.54;
         }
-        cursorX += 0.16;
+        cursorX += 0.18;
       }
     }
 
-    // 3. Center Discards inside/over the center tray
-    const discScale = 0.6;
-    const cols = 8;
-    const dx = 0.52;
-    const dz = 0.68;
+    // 3. Center Discards inside/over the center tray at larger readable scale
+    const discScale = 0.86;
+    const cols = 9;
+    const dx = 0.7;
+    const dz = 0.92;
     const discCount = view.discards.length;
     const rows = Math.max(1, Math.ceil(discCount / cols));
     const yDisc = trayFloorY + (TILE_DEPTH * discScale) / 2;
@@ -491,11 +517,11 @@ export class TableSceneController {
       const col = i % cols;
       const rowCount = row === rows - 1 ? discCount - row * cols : cols;
       const rowStartX = -((rowCount - 1) * dx) / 2;
-      const startZ = -((Math.min(rows, 5) - 1) * dz) / 2 - 0.05;
-      const stackLevel = Math.floor(i / (cols * 5));
+      const startZ = -((Math.min(rows, 4) - 1) * dz) / 2 - 0.45;
+      const stackLevel = Math.floor(i / (cols * 4));
 
       const px = rowStartX + col * dx;
-      const pz = startZ + (row % 5) * dz;
+      const pz = startZ + (row % 4) * dz;
       const py = yDisc + stackLevel * (TILE_DEPTH * discScale + 0.02);
 
       const isLatest = i === discCount - 1;
@@ -510,6 +536,7 @@ export class TableSceneController {
         [px, py, pz],
         [-Math.PI / 2, 0, seededJitter(tile.id)],
         discScale,
+        true,
         clickableLatest ? this.tileResources.rimClaimableMat : undefined,
         clickableLatest ? { kind: 'latest-discard' } : undefined,
       );
@@ -545,7 +572,7 @@ export class TableSceneController {
     return null;
   }
 
-  private findBoardActionFromIntersections(): StaticTileEntry['meta'] | null {
+  private findBoardHitFromIntersections(): StaticTileEntry['meta'] | null {
     const hits = this.raycaster.intersectObjects(this.boardTilesRoot.children, true);
     for (const hit of hits) {
       let cur: THREE.Object3D | null = hit.object;
@@ -553,16 +580,28 @@ export class TableSceneController {
         cur = cur.parent;
       }
       const meta = cur?.userData as StaticTileEntry['meta'] | undefined;
-      if (meta?.kind === 'latest-discard' || meta?.kind === 'swappable-joker') {
+      if (meta && (meta.tile || meta.kind === 'latest-discard' || meta.kind === 'swappable-joker')) {
         return meta;
       }
     }
     return null;
   }
 
+  private clearBoardHover(): void {
+    if (this.hoveredBoardKey) {
+      const prev = this.staticEntries.get(this.hoveredBoardKey);
+      if (prev && prev.isDiscard) {
+        prev.handle.group.position.y = prev.baseY;
+      }
+      this.hoveredBoardKey = null;
+      this.latestProps.onHoverBoardTile?.(null);
+    }
+  }
+
   private readonly onPointerDown = (e: PointerEvent): void => {
     if (e.button !== 0) return;
     this.updateRaycasterFromEvent(e);
+    this.clearBoardHover();
 
     const tileId = this.findHandTileFromIntersections();
     if (tileId) {
@@ -579,7 +618,7 @@ export class TableSceneController {
       return;
     }
 
-    const boardAction = this.findBoardActionFromIntersections();
+    const boardAction = this.findBoardHitFromIntersections();
     if (boardAction?.kind === 'latest-discard') {
       this.latestProps.onClaimLatestDiscard();
     } else if (
@@ -639,17 +678,37 @@ export class TableSceneController {
     }
 
     const hoveredHand = this.findHandTileFromIntersections();
-    const hoveredBoard = hoveredHand ? null : this.findBoardActionFromIntersections();
-    const interactive = Boolean(hoveredHand || hoveredBoard);
+    const hoveredBoard = hoveredHand ? null : this.findBoardHitFromIntersections();
 
     if (hoveredHand !== this.hoveredHandId) {
       this.hoveredHandId = hoveredHand;
       this.syncHand(this.latestProps, this.reduceMotion);
     }
-    if (interactive !== this.hoveredInteractive) {
-      this.hoveredInteractive = interactive;
+
+    if (hoveredBoard?.tile && hoveredBoard.staticKey) {
+      if (this.hoveredBoardKey && this.hoveredBoardKey !== hoveredBoard.staticKey) {
+        const prev = this.staticEntries.get(this.hoveredBoardKey);
+        if (prev && prev.isDiscard) {
+          prev.handle.group.position.y = prev.baseY;
+        }
+      }
+      this.hoveredBoardKey = hoveredBoard.staticKey;
+      const cur = this.staticEntries.get(hoveredBoard.staticKey);
+      if (cur && cur.isDiscard) {
+        cur.handle.group.position.y = cur.baseY + 0.07;
+      }
+      this.latestProps.onHoverBoardTile?.({
+        tile: hoveredBoard.tile,
+        clientX: e.clientX,
+        clientY: e.clientY,
+      });
+    } else {
+      this.clearBoardHover();
     }
-    this.canvas.style.cursor = interactive ? 'pointer' : 'default';
+
+    const isClickableBoard =
+      hoveredBoard?.kind === 'latest-discard' || hoveredBoard?.kind === 'swappable-joker';
+    this.canvas.style.cursor = hoveredHand || isClickableBoard ? 'pointer' : 'default';
   };
 
   private readonly onPointerUp = (e: PointerEvent): void => {
@@ -681,6 +740,7 @@ export class TableSceneController {
   };
 
   private readonly onPointerLeave = (): void => {
+    this.clearBoardHover();
     if (this.hoveredHandId !== null && !this.isDragging) {
       this.hoveredHandId = null;
       this.syncHand(this.latestProps, this.reduceMotion);

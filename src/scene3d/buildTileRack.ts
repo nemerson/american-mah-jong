@@ -33,7 +33,7 @@ export function buildTileRack(uiSkin: UiSkinId): TileRackHandle {
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
 
-  const rackWidth = 13.6;
+  const rackWidth = 14.6;
 
   let rackMat: THREE.Material;
   let lipMat: THREE.Material;
@@ -116,7 +116,7 @@ export function buildTileRack(uiSkin: UiSkinId): TileRackHandle {
   }
 
   // Main horizontal rack tray base
-  const baseShape = createRoundedRectShape(rackWidth, 0.96, 0.14);
+  const baseShape = createRoundedRectShape(rackWidth, 1.12, 0.14);
   const baseGeom = new THREE.ExtrudeGeometry(baseShape, {
     depth: 0.14,
     bevelEnabled: true,
@@ -128,13 +128,13 @@ export function buildTileRack(uiSkin: UiSkinId): TileRackHandle {
   disposables.push(baseGeom);
 
   const baseMesh = new THREE.Mesh(baseGeom, rackMat);
-  baseMesh.position.set(0, 0.02, 0);
+  baseMesh.position.set(0, 0.02, -0.04);
   baseMesh.castShadow = true;
   baseMesh.receiveShadow = true;
   group.add(baseMesh);
 
-  // Sloped back rest supporting standing tiles
-  const backRestShape = createRoundedRectShape(rackWidth - 0.12, 0.66, 0.1);
+  // Sloped back rest supporting reclined standing tiles without clipping
+  const backRestShape = createRoundedRectShape(rackWidth - 0.14, 0.78, 0.1);
   const backRestGeom = new THREE.ExtrudeGeometry(backRestShape, {
     depth: 0.11,
     bevelEnabled: true,
@@ -145,14 +145,14 @@ export function buildTileRack(uiSkin: UiSkinId): TileRackHandle {
   disposables.push(backRestGeom);
 
   const backRestMesh = new THREE.Mesh(backRestGeom, rackMat);
-  backRestMesh.position.set(0, 0.34, -0.34);
-  backRestMesh.rotation.x = -0.18;
+  backRestMesh.position.set(0, 0.36, -0.44);
+  backRestMesh.rotation.x = -0.56;
   backRestMesh.castShadow = true;
   backRestMesh.receiveShadow = true;
   group.add(backRestMesh);
 
   // Front retention lip
-  const frontLipShape = createRoundedRectShape(rackWidth - 0.08, 0.22, 0.06);
+  const frontLipShape = createRoundedRectShape(rackWidth - 0.08, 0.24, 0.06);
   const frontLipGeom = new THREE.ExtrudeGeometry(frontLipShape, {
     depth: 0.1,
     bevelEnabled: true,
@@ -163,7 +163,7 @@ export function buildTileRack(uiSkin: UiSkinId): TileRackHandle {
   disposables.push(frontLipGeom);
 
   const frontLipMesh = new THREE.Mesh(frontLipGeom, lipMat);
-  frontLipMesh.position.set(0, 0.16, 0.38);
+  frontLipMesh.position.set(0, 0.16, 0.44);
   frontLipMesh.castShadow = true;
   frontLipMesh.receiveShadow = true;
   group.add(frontLipMesh);
@@ -173,22 +173,22 @@ export function buildTileRack(uiSkin: UiSkinId): TileRackHandle {
     const rodGeom = new THREE.CylinderGeometry(0.042, 0.042, rackWidth + 0.56, 20);
     rodGeom.rotateZ(Math.PI / 2);
     const finialGeom = new THREE.SphereGeometry(0.095, 20, 16);
-    const bracketGeom = new THREE.BoxGeometry(0.18, 0.34, 0.94);
+    const bracketGeom = new THREE.BoxGeometry(0.18, 0.34, 1.06);
     disposables.push(rodGeom, finialGeom, bracketGeom);
 
     const rodMesh = new THREE.Mesh(rodGeom, metalMat);
-    rodMesh.position.set(0, 0.25, 0.48);
+    rodMesh.position.set(0, 0.25, 0.54);
     rodMesh.castShadow = true;
     group.add(rodMesh);
 
     for (const side of [-1, 1]) {
       const finial = new THREE.Mesh(finialGeom, metalMat);
-      finial.position.set(side * (rackWidth / 2 + 0.3), 0.25, 0.48);
+      finial.position.set(side * (rackWidth / 2 + 0.3), 0.25, 0.54);
       finial.castShadow = true;
       group.add(finial);
 
       const collar = new THREE.Mesh(bracketGeom, uiSkin === 'chinoiserie' ? rackMat : metalMat);
-      collar.position.set(side * (rackWidth / 2 - 0.06), 0.22, 0.02);
+      collar.position.set(side * (rackWidth / 2 - 0.06), 0.22, -0.02);
       collar.castShadow = true;
       collar.receiveShadow = true;
       group.add(collar);

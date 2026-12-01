@@ -12,6 +12,7 @@ import { useMatId, useTileSetId, useUiSkin } from '../theme/TileStyleContext';
 import type { UiSkinId } from '../theme/themes';
 import { ChinoiserieDiscardDish, DealerCoin, MatDecorationLayer, OpponentAvatar } from './EnvironmentArt';
 import { PlayerHand } from './PlayerHand';
+import type { BoardTileHoverInfo } from '../scene3d/TableSceneController';
 import { MahJongTile } from './Tile';
 import { WinningHandsReference } from './WinningHandsReference';
 import './GameBoard.css';
@@ -205,6 +206,21 @@ interface GameBoardProps {
     transport?: GameTransport;
 }
 
+function formatTileLabel(tile: Tile): string {
+    switch (tile.type) {
+        case 'suit':
+            return `${tile.value} ${tile.suit === 'bams' ? 'Bam' : tile.suit === 'craks' ? 'Crak' : 'Dot'}`;
+        case 'wind':
+            return `${tile.wind.charAt(0).toUpperCase()}${tile.wind.slice(1)} Wind`;
+        case 'dragon':
+            return `${tile.dragon === 'red' ? 'Red' : tile.dragon === 'green' ? 'Green' : 'White'} Dragon`;
+        case 'flower':
+            return tile.value <= 4 ? `Flower ${tile.value}` : `Season ${tile.value - 4}`;
+        case 'joker':
+            return 'Joker';
+    }
+}
+
 export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => {
     const uiSkin = useUiSkin();
     const matId = useMatId();
@@ -226,6 +242,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const [callBarDurationMs, setCallBarDurationMs] = useState<number | null>(null);
     const [callCountdownSec, setCallCountdownSec] = useState<number | null>(null);
     const [tableCallout, setTableCallout] = useState<{ id: number; text: string; tone?: 'gold' | 'emerald' } | null>(null);
+    const [hoveredBoardTile, setHoveredBoardTile] = useState<BoardTileHoverInfo | null>(null);
     const prevViewRef = useRef<PlayerView | null>(null);
     const subPrevViewRef = useRef<PlayerView | null>(null);
     const calloutTimerRef = useRef<number | null>(null);
@@ -807,10 +824,21 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 onReorder={handleReorder}
                                 onClaimLatestDiscard={canHumanWinOnDiscard ? handleCallMahJong : handleCall}
                                 onSwapExposedJoker={handleSwapExposedJokerSlot}
+                                onHoverBoardTile={setHoveredBoardTile}
                                 onContextFailed={() => setWebglFailed(true)}
                             />
                         </Suspense>
                     </div>
+                    {hoveredBoardTile && (
+                        <div
+                            className="three-tile-tooltip"
+                            style={{ left: hoveredBoardTile.clientX, top: hoveredBoardTile.clientY }}
+                            aria-hidden="true"
+                        >
+                            <MahJongTile tile={hoveredBoardTile.tile} />
+                            <span className="three-tile-tooltip-label">{formatTileLabel(hoveredBoardTile.tile)}</span>
+                        </div>
+                    )}
                     <div className="three-opponent-hud">
                         <OpponentSeat
                             seat={acrossSeat}

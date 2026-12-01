@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import type { Tile } from '../types/mahjong';
+import { drawChinoiserieTileFace } from './chinoiserieTileFaces';
 
-const FACE_W = 256;
-const FACE_H = 340;
+const FACE_W = 512;
+const FACE_H = 680;
+const LEGACY_W = 256;
+const LEGACY_H = 340;
 const MAX_CACHE_ENTRIES = 180;
 
 interface FacePalette {
@@ -19,25 +22,25 @@ interface FacePalette {
   flowerPink: string;
   jokerBg: string;
   isDarkFace: boolean;
-  styleKind: 'chinoiserie' | 'palm-springs' | 'storybook' | 'classic';
+  styleKind: 'chinoiserie-porcelain' | 'chinoiserie' | 'palm-springs' | 'storybook' | 'classic';
 }
 
 const PALETTES: Record<string, FacePalette> = {
   chinoiserie: {
     faceTop: '#fffdf8',
-    faceBottom: '#f2eadc',
-    innerBorder: 'rgba(181, 146, 86, 0.34)',
-    inkDark: '#1c2b3a',
-    bamGreen: '#1e6b4d',
-    bamAccent: '#c85662',
-    crakRed: '#b8323e',
-    dotBlue: '#21547e',
-    dotAccent: '#d26a74',
-    gold: '#c89b3c',
-    flowerPink: '#d9697b',
-    jokerBg: '#fef6e8',
+    faceBottom: '#f2e8d4',
+    innerBorder: 'rgba(24, 73, 124, 0.32)',
+    inkDark: '#18497c',
+    bamGreen: '#146749',
+    bamAccent: '#dc5f75',
+    crakRed: '#c73243',
+    dotBlue: '#18497c',
+    dotAccent: '#dc5f75',
+    gold: '#c79b3e',
+    flowerPink: '#dc5f75',
+    jokerBg: '#fdf4e4',
     isDarkFace: false,
-    styleKind: 'chinoiserie',
+    styleKind: 'chinoiserie-porcelain',
   },
   'palm-springs': {
     faceTop: '#ffffff',
@@ -258,22 +261,29 @@ export function disposeTileFaceTextureCache(): void {
 }
 
 function drawTileFace(ctx: CanvasRenderingContext2D, tile: Tile, pal: FacePalette): void {
-  const bg = ctx.createLinearGradient(0, 0, 0, FACE_H);
+  if (pal.styleKind === 'chinoiserie-porcelain') {
+    drawChinoiserieTileFace(ctx, tile);
+    return;
+  }
+
+  ctx.save();
+  ctx.scale(2, 2);
+  const bg = ctx.createLinearGradient(0, 0, 0, LEGACY_H);
   bg.addColorStop(0, pal.faceTop);
   bg.addColorStop(1, pal.faceBottom);
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, FACE_W, FACE_H);
+  ctx.fillRect(0, 0, LEGACY_W, LEGACY_H);
 
   // Subtle carved highlight & inner border frame
   ctx.strokeStyle = pal.innerBorder;
   ctx.lineWidth = 3;
-  drawRoundedRect(ctx, 14, 14, FACE_W - 28, FACE_H - 28, 18);
+  drawRoundedRect(ctx, 14, 14, LEGACY_W - 28, LEGACY_H - 28, 18);
   ctx.stroke();
 
   if (pal.styleKind === 'chinoiserie' || pal.styleKind === 'storybook') {
     ctx.strokeStyle = pal.innerBorder;
     ctx.lineWidth = 1.4;
-    drawRoundedRect(ctx, 21, 21, FACE_W - 42, FACE_H - 42, 13);
+    drawRoundedRect(ctx, 21, 21, LEGACY_W - 42, LEGACY_H - 42, 13);
     ctx.stroke();
   }
 
@@ -302,6 +312,7 @@ function drawTileFace(ctx: CanvasRenderingContext2D, tile: Tile, pal: FacePalett
   } else {
     drawJoker(ctx, pal);
   }
+  ctx.restore();
 }
 
 function suitIndexColor(suit: 'bams' | 'craks' | 'dots', pal: FacePalette): string {

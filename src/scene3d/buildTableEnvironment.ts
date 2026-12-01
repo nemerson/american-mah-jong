@@ -315,7 +315,7 @@ function createMatTopTexture(spec: MatSpec): THREE.CanvasTexture {
       }
     }
 
-    // Cardinal direction marks (N / E / S / W)
+    // Cardinal direction marks (N / E / S / W) placed cleanly clear of dish & walls
     ctx.fillStyle = spec.compassColor;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -323,10 +323,10 @@ function createMatTopTexture(spec: MatSpec): THREE.CanvasTexture {
       spec.style === 'palm-springs'
         ? '700 44px "Segoe UI", system-ui, sans-serif'
         : '700 46px Georgia, "Times New Roman", serif';
-    ctx.fillText('N', w / 2, h / 2 - 285);
-    ctx.fillText('S', w / 2, h / 2 + 285);
-    ctx.fillText('W', w / 2 - 365, h / 2);
-    ctx.fillText('E', w / 2 + 365, h / 2);
+    ctx.fillText('N', w / 2, h / 2 - 306);
+    ctx.fillText('S', w / 2, h / 2 + 236);
+    ctx.fillText('W', w / 2 - 472, h / 2 - 38);
+    ctx.fillText('E', w / 2 + 472, h / 2 - 38);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -342,8 +342,8 @@ function createScallopedDishShape(outerR: number, lobes: number, depth: number):
     const t = (i / steps) * Math.PI * 2;
     const lobe = Math.abs(Math.cos((t * lobes) / 2));
     const r = outerR + Math.pow(lobe, 1.35) * depth;
-    const x = Math.cos(t) * r * 1.18;
-    const y = Math.sin(t) * r * 0.94;
+    const x = Math.cos(t) * r * 1.36;
+    const y = Math.sin(t) * r * 0.78;
     if (i === 0) shape.moveTo(x, y);
     else shape.lineTo(x, y);
   }
@@ -435,8 +435,8 @@ export function buildTableEnvironment(
   const useDish = uiSkin === 'chinoiserie' || (uiSkin !== 'palm-springs' && uiSkin !== 'storybook' && matId === 'chinoiserie');
 
   if (useDish) {
-    // 10-lobe scalloped ceramic porcelain discard dish
-    const outerShape = createScallopedDishShape(2.95, 10, 0.24);
+    // 10-lobe scalloped ceramic porcelain oval discard platter
+    const outerShape = createScallopedDishShape(2.85, 10, 0.2);
     const dishBaseGeom = new THREE.ExtrudeGeometry(outerShape, {
       depth: 0.09,
       bevelEnabled: true,
@@ -456,14 +456,14 @@ export function buildTableEnvironment(
     disposables.push(dishBaseGeom, creamPorcelainMat);
 
     const dishMesh = new THREE.Mesh(dishBaseGeom, creamPorcelainMat);
-    dishMesh.position.set(0, 0.165, -0.05);
+    dishMesh.position.set(0, 0.165, -0.45);
     dishMesh.castShadow = true;
     dishMesh.receiveShadow = true;
     group.add(dishMesh);
 
     // Jade-green glazed scalloped rim lip
-    const rimOuter = createScallopedDishShape(3.0, 10, 0.24);
-    const rimInner = createScallopedDishShape(2.74, 10, 0.21);
+    const rimOuter = createScallopedDishShape(2.9, 10, 0.2);
+    const rimInner = createScallopedDishShape(2.64, 10, 0.18);
     rimOuter.holes.push(rimInner);
     const dishRimGeom = new THREE.ExtrudeGeometry(rimOuter, {
       depth: 0.05,
@@ -483,7 +483,7 @@ export function buildTableEnvironment(
     disposables.push(dishRimGeom, jadeRimMat);
 
     const dishRimMesh = new THREE.Mesh(dishRimGeom, jadeRimMat);
-    dishRimMesh.position.set(0, 0.26, -0.05);
+    dishRimMesh.position.set(0, 0.26, -0.45);
     dishRimMesh.castShadow = true;
     dishRimMesh.receiveShadow = true;
     group.add(dishRimMesh);

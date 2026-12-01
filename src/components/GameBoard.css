@@ -2016,8 +2016,8 @@
 
 .game-board.has-3d-scene .table-top-hud {
     position: fixed;
-    top: 12px;
-    left: 12px;
+    top: clamp(58px, 7.2dvh, 72px);
+    left: clamp(10px, 1.5vw, 24px);
     z-index: 20;
     pointer-events: none;
 }
@@ -2034,12 +2034,13 @@
     position: fixed;
     left: 0;
     right: 0;
-    bottom: clamp(138px, 20.5dvh, 198px);
+    bottom: clamp(174px, 24dvh, 242px);
     z-index: 16;
     pointer-events: none;
     background: transparent;
     box-shadow: none;
     padding: 0 12px;
+    gap: 3px;
 }
 
 .game-board.has-3d-scene .human-player-area .pinned-target-bar,
@@ -2051,6 +2052,34 @@
 }
 
 .game-board.has-3d-scene .reference-overlay {
-    bottom: clamp(150px, 22dvh, 212px);
+    bottom: clamp(178px, 24.5dvh, 246px);
     backdrop-filter: none;
+}
+
+.three-tile-tooltip {
+    position: fixed;
+    z-index: 35;
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - 14px));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px 7px 8px;
+    border-radius: 12px;
+    background: rgba(255, 252, 244, 0.96);
+    border: 1.5px solid #c79b3e;
+    box-shadow: 0 10px 26px rgba(18, 32, 28, 0.36);
+    color: #18364a;
+}
+
+.three-tile-tooltip .mahjong-tile {
+    --tile-w: 36px;
+    pointer-events: none;
+}
+
+.three-tile-tooltip-label {
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { PlayerView } from '../net/types';
 import type { Tile } from '../types/mahjong';
 import type { UiSkinId } from '../theme/themes';
-import { TableSceneController } from '../scene3d/TableSceneController';
+import { TableSceneController, type BoardTileHoverInfo } from '../scene3d/TableSceneController';
 
 export interface ThreeTableCanvasProps {
   view: PlayerView;
@@ -18,6 +18,7 @@ export interface ThreeTableCanvasProps {
   onReorder: (newOrder: Tile[]) => void;
   onClaimLatestDiscard: () => void;
   onSwapExposedJoker: (ownerIndex: number, exposureIndex: number) => void;
+  onHoverBoardTile?: (info: BoardTileHoverInfo | null) => void;
   onContextFailed?: () => void;
 }
 
@@ -41,6 +42,7 @@ export function ThreeTableCanvas(props: ThreeTableCanvasProps) {
         onReorder: order => latestPropsRef.current.onReorder(order),
         onClaimLatestDiscard: () => latestPropsRef.current.onClaimLatestDiscard(),
         onSwapExposedJoker: (owner, exp) => latestPropsRef.current.onSwapExposedJoker(owner, exp),
+        onHoverBoardTile: info => latestPropsRef.current.onHoverBoardTile?.(info),
       });
       controllerRef.current = controller;
       return () => {
@@ -60,6 +62,7 @@ export function ThreeTableCanvas(props: ThreeTableCanvasProps) {
       onReorder: order => latestPropsRef.current.onReorder(order),
       onClaimLatestDiscard: () => latestPropsRef.current.onClaimLatestDiscard(),
       onSwapExposedJoker: (owner, exp) => latestPropsRef.current.onSwapExposedJoker(owner, exp),
+      onHoverBoardTile: info => latestPropsRef.current.onHoverBoardTile?.(info),
     });
   }, [
     props,
