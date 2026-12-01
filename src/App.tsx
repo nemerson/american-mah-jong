@@ -1,3 +1,4 @@
+import { MotionConfig } from 'framer-motion';
 import { GameBoard } from './components/GameBoard';
 import { Lobby } from './components/Lobby';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -14,12 +15,14 @@ function App() {
   const artStyle = (TILE_SETS.find(t => t.id === theme.tiles) ?? TILE_SETS[0]).artStyle;
 
   return (
-    <div className="app-shell" data-mat={theme.mat} data-tiles={theme.tiles}>
-      <TileStyleContext.Provider value={artStyle}>
-        <SettingsPanel theme={theme} onMatChange={setMat} onTilesChange={setTiles} />
-        {remote ? <Lobby /> : <GameBoard />}
-      </TileStyleContext.Provider>
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="app-shell" data-mat={theme.mat} data-tiles={theme.tiles}>
+        <TileStyleContext.Provider value={artStyle}>
+          <SettingsPanel theme={theme} onMatChange={setMat} onTilesChange={setTiles} />
+          {remote ? <Lobby /> : <GameBoard />}
+        </TileStyleContext.Provider>
+      </div>
+    </MotionConfig>
   );
 }
 

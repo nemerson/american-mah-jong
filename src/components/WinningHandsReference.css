@@ -1,111 +1,170 @@
-/* Styled like the physical card sitting on the table: cream paper,
-   printed ink, responsive flowing columns inside a modal/drawer overlay. */
+/* Styled like the physical card sitting on the table: warm linen paper,
+   sharp printed ink, generous spacing, and responsive flowing columns. */
 
 .card-reference {
+    --card-pattern-size: 0.88rem;
+    --card-pts-size: 0.76rem;
+    --card-row-py: 4.5px;
+
     width: 100%;
-    max-width: 1120px;
+    max-width: 1220px;
     max-height: 100%;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
     background:
-        linear-gradient(170deg, #faf5e6 0%, #f1e8d2 60%, #e9ddc2 100%);
-    border: 1px solid #c9b98e;
-    border-radius: 8px;
+        linear-gradient(170deg, #fcf8ec 0%, #f5edd9 58%, #ece0c3 100%);
+    border: 1px solid #b89b5e;
+    border-radius: 10px;
     box-shadow:
-        0 14px 40px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 255, 255, 0.7);
-    color: #3a3226;
+        0 20px 52px rgba(0, 0, 0, 0.68),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8),
+        inset 0 0 0 3px rgba(138, 111, 60, 0.12);
+    color: #2f271c;
     overflow: hidden;
+}
+
+.card-reference[data-card-scale='sm'] {
+    --card-pattern-size: 0.78rem;
+    --card-pts-size: 0.7rem;
+    --card-row-py: 3px;
+}
+
+.card-reference[data-card-scale='lg'] {
+    --card-pattern-size: 1.02rem;
+    --card-pts-size: 0.86rem;
+    --card-row-py: 6px;
 }
 
 .card-header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 12px;
-    padding: 8px 14px;
+    gap: 8px 14px;
+    padding: 10px 16px;
     border-bottom: 2px solid #8a6f3c;
-    background: linear-gradient(180deg, #f3ecd8, #ece1c5);
+    background: linear-gradient(180deg, #f6efe0, #ebdfc2);
     flex-shrink: 0;
 }
 
 .card-title-group {
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    gap: 10px;
 }
 
 .card-title {
-    font-size: 0.84rem;
-    font-weight: 800;
-    letter-spacing: 0.8px;
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 700;
+    letter-spacing: 0.9px;
     text-transform: uppercase;
-    color: #6b4a12;
+    color: #5c3e0d;
 }
 
 .card-subtitle {
-    font-size: 0.66rem;
+    font-size: 0.76rem;
     font-style: italic;
-    color: #8a7a55;
+    color: #776542;
 }
 
 .card-selector {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 5px;
 }
 
 .card-pill {
     appearance: none;
-    border: 1px solid #c9b98e;
-    background: rgba(255, 255, 255, 0.55);
-    color: #5b4927;
+    border: 1px solid #c2af81;
+    background: rgba(255, 255, 255, 0.65);
+    color: #544120;
     border-radius: 999px;
-    padding: 2px 9px;
+    padding: 3px 11px;
     font-family: inherit;
-    font-size: 0.65rem;
+    font-size: 0.72rem;
     font-weight: 700;
     cursor: pointer;
-    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
 }
 
 .card-pill:hover {
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.96);
     border-color: #8a6f3c;
 }
 
 .card-pill.is-active {
-    background: #7a6334;
-    border-color: #6b4a12;
-    color: #faf5e6;
+    background: linear-gradient(180deg, #866c38, #6b5224);
+    border-color: #5c3e0d;
+    color: #fdf9ee;
+    box-shadow: 0 2px 6px rgba(92, 62, 13, 0.25);
+}
+
+.card-header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
 }
 
 .card-legend {
-    margin-left: auto;
     display: flex;
     flex-wrap: wrap;
     gap: 8px 10px;
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-weight: 700;
 }
 
 .legend-concealed {
-    color: #8c2d19;
+    color: #9b2615;
+}
+
+.card-scale-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #c2af81;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.5);
+    padding: 2px;
+    gap: 2px;
+}
+
+.card-scale-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #5c4924;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.card-scale-btn:hover {
+    background: rgba(138, 111, 60, 0.14);
+}
+
+.card-scale-btn.is-active {
+    background: #6f5627;
+    color: #fcf8ec;
 }
 
 .card-close-btn {
     appearance: none;
-    border: 1px solid #c9b98e;
-    background: rgba(255, 255, 255, 0.6);
-    color: #5b4927;
-    border-radius: 6px;
-    width: 26px;
-    height: 26px;
+    border: 1px solid #c2af81;
+    background: rgba(255, 255, 255, 0.7);
+    color: #544120;
+    border-radius: 7px;
+    width: 28px;
+    height: 28px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
     flex-shrink: 0;
@@ -113,57 +172,78 @@
 }
 
 .card-close-btn:hover {
-    background: #7a6334;
-    color: #faf5e6;
+    background: #6f5627;
+    color: #fcf8ec;
 }
 
 .card-columns {
     flex: 1 1 auto;
     overflow-y: auto;
-    columns: 4;
-    column-gap: 14px;
-    column-rule: 1px solid #d8cba6;
-    padding: 10px 14px 12px;
+    columns: 3;
+    column-gap: 18px;
+    column-rule: 1px solid rgba(138, 111, 60, 0.28);
+    padding: 12px 16px 14px;
+}
+
+.card-reference[data-card-scale='lg'] .card-columns {
+    columns: 2;
+    column-gap: 22px;
+}
+
+.card-columns::-webkit-scrollbar-track {
+    background: rgba(138, 111, 60, 0.12);
+}
+
+.card-columns::-webkit-scrollbar-thumb {
+    background: rgba(138, 111, 60, 0.45);
 }
 
 .card-section {
     break-inside: avoid;
-    margin-bottom: 10px;
+    margin-bottom: 13px;
 }
 
 .section-name {
-    font-size: 0.62rem;
+    font-family: var(--font-ui);
+    font-size: 0.74rem;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: #f5efdd;
-    background: #7a6334;
-    padding: 2px 6px;
-    border-radius: 2px;
-    margin-bottom: 3px;
+    letter-spacing: 1px;
+    color: #fcf6e6;
+    background: linear-gradient(90deg, #6b5226, #856834);
+    border-bottom: 1px solid rgba(255, 232, 175, 0.25);
+    padding: 4px 9px;
+    border-radius: 4px;
+    margin-bottom: 5px;
+    box-shadow: 0 1px 2px rgba(70, 50, 15, 0.18);
 }
 
 .hand-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 2px 3px;
-    border-radius: 2px;
-    line-height: 1.45;
+    gap: 8px;
+    padding: var(--card-row-py) 7px;
+    border-radius: 4px;
+    line-height: 1.42;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.14s ease, box-shadow 0.14s ease;
     /* inset left bar rendered via box-shadow — no layout shift */
     box-shadow: inset 3px 0 0 transparent;
 }
 
-.hand-row:hover {
-    background: rgba(122, 99, 52, 0.14);
+.card-section .hand-row:nth-of-type(even) {
+    background: rgba(122, 99, 52, 0.055);
+}
+
+.hand-row:hover,
+.hand-row:focus-visible {
+    background: rgba(138, 111, 60, 0.16);
 }
 
 .hand-row.is-target {
-    background: rgba(180, 130, 20, 0.18);
-    box-shadow: inset 3px 0 0 #c49a2e;
+    background: rgba(196, 154, 46, 0.22);
+    box-shadow: inset 3.5px 0 0 #b8871c;
 }
 
 .hand-row.is-target .hand-pattern {
@@ -171,100 +251,141 @@
 }
 
 .hand-row.is-target .hand-points {
-    color: #c49a2e;
+    color: #8f640d;
 }
 
 .hand-pattern {
-    font-family: 'Courier New', monospace;
-    font-size: 0.68rem;
+    font-family: var(--font-card);
+    font-size: var(--card-pattern-size);
     font-weight: 700;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.55px;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
-/* Suit colors — printed-ink tones for the paper background */
+/* Suit colors — sharp printed-ink tones on warm linen stock */
 .suit-a {
-    color: #1d5fa8;
+    color: #144d91;
 }
 
 .suit-b {
-    color: #b3301f;
+    color: #a92316;
 }
 
 .suit-c {
-    color: #1e7a46;
+    color: #146a3a;
 }
 
 .suit-n {
-    color: #6b6253;
+    color: #4a4236;
 }
 
 .hand-meta {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     flex-shrink: 0;
 }
 
 .hand-concealed {
-    font-size: 0.54rem;
+    font-size: 0.66rem;
     font-weight: 800;
     line-height: 1;
-    padding: 1px 3px;
-    border-radius: 2px;
-    background: rgba(179, 48, 31, 0.14);
-    color: #8c2d19;
-    border: 1px solid rgba(179, 48, 31, 0.35);
+    padding: 2px 5px;
+    border-radius: 3px;
+    background: rgba(169, 35, 22, 0.12);
+    color: #9b2615;
+    border: 1px solid rgba(169, 35, 22, 0.35);
 }
 
 .hand-points {
-    font-size: 0.58rem;
+    font-size: var(--card-pts-size);
     font-weight: 800;
-    color: #6b4a12;
-    min-width: 18px;
+    font-variant-numeric: tabular-nums;
+    color: #5c4010;
+    min-width: 24px;
     text-align: right;
+    padding: 1px 5px;
+    border-radius: 4px;
 }
 
 .pts-75 {
-    color: #8a6212;
+    background: rgba(184, 135, 28, 0.14);
+    color: #7d560c;
 }
 
 .pts-100 {
-    color: #b3301f;
+    background: rgba(169, 35, 22, 0.12);
+    color: #a12014;
+}
+
+.card-footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 7px 16px;
+    border-top: 1px solid rgba(138, 111, 60, 0.28);
+    background: rgba(235, 223, 194, 0.65);
+    font-size: 0.76rem;
+    color: #4a3d28;
+    flex-shrink: 0;
+}
+
+.card-footer-section {
+    font-weight: 700;
+    color: #6b4e1c;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    letter-spacing: 0.6px;
+}
+
+.card-footer-sep {
+    opacity: 0.45;
+}
+
+.card-footer-desc {
+    font-weight: 500;
+}
+
+.card-footer-pts {
+    margin-left: auto;
+    font-weight: 700;
+    color: #6b4e1c;
+}
+
+.card-footer-hint {
+    color: #756444;
+    font-style: italic;
 }
 
 @media (max-width: 1040px) {
     .card-columns {
-        columns: 3;
+        columns: 2;
+    }
+}
+
+@media (max-width: 860px) {
+    .card-reference[data-card-scale='lg'] .card-columns {
+        columns: 1;
     }
 }
 
 @media (max-width: 780px) {
-    .card-columns {
-        columns: 2;
-    }
-
-    .card-legend {
+    .card-header-right {
         margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
     }
 }
 
-@media (max-width: 520px) {
-    .card-reference {
-        max-height: 100%;
-    }
-
+@media (max-width: 679px) {
     .card-columns {
         columns: 1;
-        padding: 8px 10px 12px;
+        padding: 10px 12px 12px;
     }
 
     .hand-pattern {
-        font-size: 0.78rem;
         white-space: normal;
-    }
-
-    .hand-points {
-        font-size: 0.7rem;
     }
 }

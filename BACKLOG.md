@@ -77,6 +77,24 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
 
 ## Completed (for reference)
 
+### Visual overhaul & animations ✅ (2026-12-01)
+- **Typography & Reference Card readability (`WinningHandsReference.tsx`, `WinningHandsReference.css`, `index.css`)** —
+  upgraded typography to `Cinzel` (display headers), `JetBrains Mono` (tabular card patterns),
+  and `Outfit` (UI), enlarged card rows/points into a `3 → 2 → 1` column layout on warm
+  linen card stock, added a live hover/focus description footer, and added a persisted
+  `A− / A / A+` card text-size toggle (`amj-card-scale`). Kept the overlay anchored to rows
+  1–2 so the player's hand remains sharp and interactive beneath it.
+- **Physical 3D tiles & sculpted rack (`Tile.tsx`, `Tile.css`, `PlayerHand.tsx`, `PlayerHand.css`)** —
+  added multi-layer ceramic bevel highlights, inner rim contours, deeper ambient contact
+  shadows, sculpted hardwood rack trim, staggered deal-in springs, and a brief newly-drawn
+  tile highlight (`isNew`).
+- **Luxury parlor table, chrome & animations (`GameBoard.tsx`, `GameBoard.css`, `SettingsPanel.css`, `Lobby.css`, `App.tsx`)** —
+  added overhead table spotlight lighting and double-hairline inlaid trim, replaced the dashed
+  discard box with a recessed brass-inlaid felt tray, upgraded seat plaques/East medallions/CTA
+  buttons/settings/lobby to obsidian-and-brass parlor glass, and added `MotionConfig reducedMotion="user"`
+  + `AnimatePresence` animations for discards, exposures, table event callouts, card drawer,
+  and win celebration sparkles.
+
 ### Audio & multi-hand sessions ✅ (2026-12-01)
 - **Procedural Web Audio engine (`src/audio/soundEngine.ts`)** — zero-dependency
   synthesized sounds for tile clicks, felt discards, Charleston/deal shuffles,

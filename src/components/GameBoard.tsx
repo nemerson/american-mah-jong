@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { CardId, Player, Tile } from '../types/mahjong';
 import type { GameTransport, PlayerView, PlayerSeatView } from '../net/types';
 import { createLocalTransport } from '../net/createTransport';
@@ -30,6 +31,22 @@ function readSavedTargetKey(): string | null {
     try { return localStorage.getItem(TARGET_STORAGE_KEY); } catch { return null; }
 }
 
+const formatExposureKind = (len: number): string => {
+    if (len === 3) return 'Pung';
+    if (len === 4) return 'Kong';
+    if (len === 5) return 'Quint';
+    return 'Exposure';
+};
+
+const formatCharlestonCallout = (phase: NonNullable<PlayerView['charlestonPhase']>): string => {
+    const p = phase.toLowerCase();
+    if (p.includes('right')) return 'Charleston · Pass Right →';
+    if (p.includes('across')) return 'Charleston · Pass Across ↑';
+    if (p.includes('left')) return 'Charleston · Pass Left ←';
+    if (p === 'courtesy') return 'Courtesy Pass · Select 0–3 ⇄';
+    return 'Charleston';
+};
+
 const ExposureDisplay: React.FC<{
     exposures: Tile[][];
     /**
@@ -46,7 +63,13 @@ const ExposureDisplay: React.FC<{
             {exposures.map((exposure, i) => {
                 const swappable = swappableExposureIndices?.has(i) ?? false;
                 return (
-                    <div key={i} className="exposure-group">
+                    <motion.div
+                        key={i}
+                        className="exposure-group"
+                        initial={{ opacity: 0, scale: 0.82, y: 6 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                    >
                         {exposure.map(tile => {
                             const isSwappableJoker = swappable && tile.type === 'joker';
                             return (
@@ -62,7 +85,7 @@ const ExposureDisplay: React.FC<{
                                 </div>
                             );
                         })}
-                    </div>
+                    </motion.div>
                 );
             })}
         </div>
@@ -147,11 +170,89 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const [handOrder, setHandOrder] = useState<string[]>([]);
     const [showCard, setShowCard] = useState(false);
     const [targetKey, setTargetKey] = useState<string | null>(() => readSavedTargetKey());
+    const [lastDrawnTileId, setLastDrawnTileId] = useState<string | null>(null);
+    const [tableCallout, setTableCallout] = useState<{ id: number; text: string; tone?: 'gold' | 'emerald' } | null>(null);
     const prevViewRef = useRef<PlayerView | null>(null);
+    const subPrevViewRef = useRef<PlayerView | null>(null);
+    const calloutTimerRef = useRef<number | null>(null);
+    const calloutSeqRef = useRef(0);
 
     useEffect(() => {
-        const unsub = transport.subscribe(setView);
-        return () => { unsub(); };
+        const showCallout = (text: string, tone: 'gold' | 'emerald' = 'gold') => {
+            if (calloutTimerRef.current !== null) {
+                window.clearTimeout(calloutTimerRef.current);
+            }
+            calloutSeqRef.current += 1;
+            setTableCallout({ id: calloutSeqRef.current, text, tone });
+            calloutTimerRef.current = window.setTimeout(() => {
+                setTableCallout(null);
+                calloutTimerRef.current = null;
+            }, 1700);
+        };
+
+        const unsub = transport.subscribe(nextView => {
+            setView(nextView);
+            const prev = subPrevViewRef.current;
+            subPrevViewRef.current = nextView;
+            if (!prev) return;
+
+            // Track the newly drawn tile on human's discard turn so it highlights briefly.
+            if (
+                nextView.handNumber === prev.handNumber
+                && nextView.phase === 'discard'
+                && nextView.currentPlayerIndex === nextView.mySeat
+            ) {
+                const prevIds = new Set((prev.seats[prev.mySeat]?.hand ?? []).map(t => t.id));
+                const nextHand = nextView.seats[nextView.mySeat]?.hand ?? [];
+                const added = nextHand.filter(t => !prevIds.has(t.id));
+                if (added.length === 1) {
+                    setLastDrawnTileId(added[0].id);
+                }
+            } else if (
+                nextView.phase !== 'discard'
+                || nextView.currentPlayerIndex !== nextView.mySeat
+                || nextView.handNumber !== prev.handNumber
+            ) {
+                setLastDrawnTileId(null);
+            }
+
+            // Show snappy table event callouts (visual only — never delays GameClock).
+            if (nextView.handNumber !== prev.handNumber) {
+                const eastName = nextView.seats[nextView.eastPlayerIndex]?.name ?? '';
+                showCallout(`Hand #${nextView.handNumber} · East: ${eastName}`, 'gold');
+                return;
+            }
+            if (
+                nextView.phase === 'charleston'
+                && nextView.charlestonPhase
+                && nextView.charlestonPhase !== prev.charlestonPhase
+            ) {
+                showCallout(formatCharlestonCallout(nextView.charlestonPhase), 'gold');
+                return;
+            }
+            for (let i = 0; i < nextView.seats.length; i++) {
+                const prevExpCount = prev.seats[i]?.exposures.length ?? 0;
+                const nextExps = nextView.seats[i]?.exposures ?? [];
+                if (nextExps.length > prevExpCount) {
+                    const newest = nextExps[nextExps.length - 1];
+                    const who = i === nextView.mySeat ? 'You' : nextView.seats[i].name;
+                    showCallout(`${who} called ${formatExposureKind(newest?.length ?? 3)}!`, 'emerald');
+                    return;
+                }
+            }
+            const countJokers = (v: PlayerView) =>
+                v.seats.reduce((n, s) => n + s.exposures.flat().filter(t => t.type === 'joker').length, 0);
+            if (countJokers(nextView) < countJokers(prev)) {
+                showCallout('Joker Swapped! ⇄', 'gold');
+            }
+        });
+        return () => {
+            unsub();
+            if (calloutTimerRef.current !== null) {
+                window.clearTimeout(calloutTimerRef.current);
+                calloutTimerRef.current = null;
+            }
+        };
     }, [transport]);
 
     useEffect(() => () => transport.dispose(), [transport]);
@@ -283,6 +384,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         if (selectedTileIds.length !== 1 || view.phase !== 'discard' || view.currentPlayerIndex !== view.mySeat) return;
         transport.send({ type: 'discard', tileId: selectedTileIds[0] });
         setSelectedTileIds([]);
+        setLastDrawnTileId(null);
         resumeClock();
     };
 
@@ -464,6 +566,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         setSelectedTileIds([]);
         setStatusMessage(null);
         setHandOrder([]);
+        setLastDrawnTileId(null);
         resumeClock();
     };
 
@@ -472,6 +575,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         setSelectedTileIds([]);
         setStatusMessage(null);
         setHandOrder([]);
+        setLastDrawnTileId(null);
         resumeClock();
     };
 
@@ -481,6 +585,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         transport.setCard(cardId);
         setSelectedTileIds([]);
         setHandOrder([]);
+        setLastDrawnTileId(null);
         setStatusMessage(`Switched to ${getCardById(cardId).name} — new hand dealt.`);
         setTimeout(() => setStatusMessage(null), 3000);
         resumeClock();
@@ -557,25 +662,59 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                     <span className="wall-counter">Hand #{view.handNumber}</span>
                     <span className="wall-counter">Tiles remaining: {view.wallCount}</span>
                 </div>
-                {isPaused && (
-                    <div className="paused-banner" role="status">
-                        Game paused — take your time, nothing will advance
-                    </div>
-                )}
+                <AnimatePresence>
+                    {isPaused && (
+                        <motion.div
+                            className="paused-banner"
+                            role="status"
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18 }}
+                        >
+                            Game paused — take your time, nothing will advance
+                        </motion.div>
+                    )}
+                </AnimatePresence>
 
                 <div className="discard-pile">
+                    <AnimatePresence>
+                        {tableCallout && (
+                            <motion.div
+                                key={tableCallout.id}
+                                className={`table-callout tone-${tableCallout.tone ?? 'gold'}`}
+                                role="status"
+                                initial={{ opacity: 0, y: 8, scale: 0.92 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: -6, scale: 0.95 }}
+                                transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+                            >
+                                {tableCallout.text}
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                     {view.discards.length === 0 ? (
                         <div className="empty-discards">No Discards Yet</div>
                     ) : (
                         <div className="recent-discards-container">
-                            {view.discards.map((tile, i) => (
-                                <div key={`${tile.id}-${i}`} className={`discarded-tile-wrapper ${i === view.discards.length - 1 && view.phase === 'call' ? 'latest-discard' : ''}`}>
-                                    <MahJongTile
-                                        tile={tile}
-                                        selected={i === view.discards.length - 1 && view.phase === 'call'}
-                                    />
-                                </div>
-                            ))}
+                            {view.discards.map((tile, i) => {
+                                const isLatestClaimable = i === view.discards.length - 1 && view.phase === 'call';
+                                return (
+                                    <motion.div
+                                        key={`${tile.id}-${i}`}
+                                        layout="position"
+                                        initial={{ opacity: 0, scale: 0.65, y: -14 }}
+                                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                                        transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                                        className={`discarded-tile-wrapper ${isLatestClaimable ? 'latest-discard' : ''}`}
+                                    >
+                                        <MahJongTile
+                                            tile={tile}
+                                            selected={isLatestClaimable}
+                                        />
+                                    </motion.div>
+                                );
+                            })}
                         </div>
                     )}
                 </div>
@@ -591,92 +730,145 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
             />
 
             {/* Status Message */}
-            {statusMessage && (
-                <div className="status-message">{statusMessage}</div>
-            )}
+            <AnimatePresence>
+                {statusMessage && (
+                    <motion.div
+                        className="status-message"
+                        initial={{ opacity: 0, y: 12, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                        transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+                    >
+                        {statusMessage}
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* Reference Card Overlay */}
-            {showCard && (
-                <div className="reference-overlay" onClick={() => setShowCard(false)}>
-                    <WinningHandsReference
-                        card={activeCard}
-                        onSelectCard={transport.setCard ? handleSelectCard : undefined}
-                        targetKey={targetKey}
-                        onSelectTarget={handleSelectTarget}
-                        onClose={() => setShowCard(false)}
-                    />
-                </div>
-            )}
+            <AnimatePresence>
+                {showCard && (
+                    <motion.div
+                        className="reference-overlay"
+                        onClick={() => setShowCard(false)}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.16 }}
+                    >
+                        <motion.div
+                            className="reference-card-motion"
+                            initial={{ opacity: 0, y: -12, scale: 0.985 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -8, scale: 0.985 }}
+                            transition={{ type: 'spring', stiffness: 340, damping: 28 }}
+                        >
+                            <WinningHandsReference
+                                card={activeCard}
+                                onSelectCard={transport.setCard ? handleSelectCard : undefined}
+                                targetKey={targetKey}
+                                onSelectTarget={handleSelectTarget}
+                                onClose={() => setShowCard(false)}
+                            />
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* End of game */}
-            {view.phase === 'end' && (
-                <div className="end-overlay" role="dialog" aria-label="Game over">
-                    <div className="end-panel">
-                        <h2 className="end-title">
-                            {winner
-                                ? winner.playerIndex === view.mySeat
-                                    ? `Hand #${view.handNumber} · 🀄 Mah Jong — You win! 🎉`
-                                    : `Hand #${view.handNumber} · 🀄 ${view.seats[winner.playerIndex].name} wins`
-                                : `Hand #${view.handNumber} · Wall game — no winner`}
-                        </h2>
-                        {winner && (
-                            <p className="end-detail">
-                                {winner.section} #{winner.handNumber} — {winner.points} pts ({activeCard.name})
-                                {winner.selfDraw !== undefined && (
-                                    <>
-                                        {' · '}
-                                        {winner.selfDraw
-                                            ? 'Self-Draw (2× all)'
-                                            : `Off ${view.seats[winner.discarderIndex!]?.name ?? 'discard'} (2× discarder)`}
-                                    </>
-                                )}
-                            </p>
-                        )}
-                        {winnerPlayer && (
-                            <div className="end-hand">
-                                {[...winnerPlayer.exposures.flat(), ...(winnerPlayer.hand ?? [])].map(tile => (
-                                    <div key={tile.id} className="exposure-tile-wrapper">
-                                        <MahJongTile tile={tile} />
-                                    </div>
-                                ))}
+            <AnimatePresence>
+                {view.phase === 'end' && (
+                    <motion.div
+                        className="end-overlay"
+                        role="dialog"
+                        aria-label="Game over"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                    >
+                        <motion.div
+                            className={`end-panel${winner ? ' has-winner' : ''}`}
+                            initial={{ opacity: 0, scale: 0.92, y: 16 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.94, y: 10 }}
+                            transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                        >
+                            {winner && (
+                                <div className="win-sparkles" aria-hidden="true">
+                                    <span className="sparkle s1" />
+                                    <span className="sparkle s2" />
+                                    <span className="sparkle s3" />
+                                    <span className="sparkle s4" />
+                                    <span className="sparkle s5" />
+                                    <span className="sparkle s6" />
+                                </div>
+                            )}
+                            <h2 className="end-title">
+                                {winner
+                                    ? winner.playerIndex === view.mySeat
+                                        ? `Hand #${view.handNumber} · 🀄 Mah Jong — You win! 🎉`
+                                        : `Hand #${view.handNumber} · 🀄 ${view.seats[winner.playerIndex].name} wins`
+                                    : `Hand #${view.handNumber} · Wall game — no winner`}
+                            </h2>
+                            {winner && (
+                                <p className="end-detail">
+                                    {winner.section} #{winner.handNumber} — {winner.points} pts ({activeCard.name})
+                                    {winner.selfDraw !== undefined && (
+                                        <>
+                                            {' · '}
+                                            {winner.selfDraw
+                                                ? 'Self-Draw (2× all)'
+                                                : `Off ${view.seats[winner.discarderIndex!]?.name ?? 'discard'} (2× discarder)`}
+                                        </>
+                                    )}
+                                </p>
+                            )}
+                            {winnerPlayer && (
+                                <div className="end-hand">
+                                    {[...winnerPlayer.exposures.flat(), ...(winnerPlayer.hand ?? [])].map((tile, idx) => (
+                                        <div key={tile.id} className="exposure-tile-wrapper">
+                                            <MahJongTile tile={tile} dealIndex={idx} />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            <div className="session-scoreboard" aria-label="Session scoreboard">
+                                <div className="scoreboard-row scoreboard-head">
+                                    <span>Player</span>
+                                    <span>Hand #{view.handNumber}</span>
+                                    <span>Total</span>
+                                </div>
+                                {view.seats.map((seat, idx) => {
+                                    const delta = view.lastHandDelta?.[idx] ?? 0;
+                                    const total = view.scores[idx] ?? 0;
+                                    return (
+                                        <div
+                                            key={seat.id}
+                                            className={`scoreboard-row${idx === winner?.playerIndex ? ' is-winner' : ''}`}
+                                        >
+                                            <span className="scoreboard-name">
+                                                {seat.name}
+                                                {idx === view.mySeat && ' (You)'}
+                                                {idx === view.eastPlayerIndex && <span className="east-pill" title="East (Dealer)">E</span>}
+                                            </span>
+                                            <span className={`scoreboard-num${scoreClass(delta)}`}>{formatScore(delta)}</span>
+                                            <span className={`scoreboard-num scoreboard-total${scoreClass(total)}`}>{formatScore(total)}</span>
+                                        </div>
+                                    );
+                                })}
                             </div>
-                        )}
-                        <div className="session-scoreboard" aria-label="Session scoreboard">
-                            <div className="scoreboard-row scoreboard-head">
-                                <span>Player</span>
-                                <span>Hand #{view.handNumber}</span>
-                                <span>Total</span>
+                            <div className="end-actions">
+                                <button className="action-btn primary-btn" onClick={handleNewGame}>
+                                    Next Hand (Hand #{view.handNumber + 1})
+                                </button>
+                                <button className="action-btn" onClick={handleResetSession}>
+                                    Reset Session
+                                </button>
                             </div>
-                            {view.seats.map((seat, idx) => {
-                                const delta = view.lastHandDelta?.[idx] ?? 0;
-                                const total = view.scores[idx] ?? 0;
-                                return (
-                                    <div
-                                        key={seat.id}
-                                        className={`scoreboard-row${idx === winner?.playerIndex ? ' is-winner' : ''}`}
-                                    >
-                                        <span className="scoreboard-name">
-                                            {seat.name}
-                                            {idx === view.mySeat && ' (You)'}
-                                            {idx === view.eastPlayerIndex && <span className="east-pill" title="East (Dealer)">E</span>}
-                                        </span>
-                                        <span className={`scoreboard-num${scoreClass(delta)}`}>{formatScore(delta)}</span>
-                                        <span className={`scoreboard-num scoreboard-total${scoreClass(total)}`}>{formatScore(total)}</span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                        <div className="end-actions">
-                            <button className="action-btn primary-btn" onClick={handleNewGame}>
-                                Next Hand (Hand #{view.handNumber + 1})
-                            </button>
-                            <button className="action-btn" onClick={handleResetSession}>
-                                Reset Session
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* Bottom Area: Human Player */}
             <div className={`human-player-area${isMyActiveTurn ? ' is-active-seat' : ''}`}>
@@ -735,7 +927,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                     ) : (
                         <>
                             <button
-                                className="action-btn"
+                                className={`action-btn${selectedTileIds.length === 1 && view.phase === 'discard' && view.currentPlayerIndex === view.mySeat ? ' discard-ready' : ''}`}
                                 disabled={selectedTileIds.length !== 1 || view.phase !== 'discard' || view.currentPlayerIndex !== view.mySeat}
                                 onClick={handleDiscard}
                             >
@@ -807,6 +999,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                     hand={orderedHand}
                     onTileClick={handleTileClick}
                     selectedTileIds={selectedTileIds}
+                    highlightedTileId={lastDrawnTileId}
                     onReorder={handleReorder}
                 />
             </div>

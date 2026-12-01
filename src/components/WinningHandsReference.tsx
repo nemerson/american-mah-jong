@@ -1,7 +1,44 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CARDS, type MahjongCard, type PatternSegment } from '../engine/cardData';
 import type { CardId } from '../types/mahjong';
 import './WinningHandsReference.css';
+
+export type CardScale = 'sm' | 'md' | 'lg';
+
+const CARD_SCALE_STORAGE_KEY = 'amj-card-scale';
+
+function readSavedCardScale(): CardScale {
+    try {
+        const saved = localStorage.getItem(CARD_SCALE_STORAGE_KEY);
+        if (saved === 'sm' || saved === 'md' || saved === 'lg') return saved;
+    } catch { /* localStorage unavailable */ }
+    return 'md';
+}
+
+interface ActiveHandInfo {
+    section: string;
+    description: string;
+    points: number;
+    concealed?: boolean;
+}
+
+function findTargetHandInfo(card: MahjongCard, targetKey: string | null): ActiveHandInfo | null {
+    if (!targetKey) return null;
+    for (const section of card.sections) {
+        for (let i = 0; i < section.hands.length; i++) {
+            if (`${card.id}-${section.name}-${i}` === targetKey) {
+                const hand = section.hands[i];
+                return {
+                    section: section.name,
+                    description: hand.description,
+                    points: hand.points,
+                    concealed: hand.concealed,
+                };
+            }
+        }
+    }
+    return null;
+}
 
 const SegmentSpan: React.FC<{ seg: PatternSegment }> = ({ seg }) => (
     <span className={`suit-${seg.suit}`}>{seg.text}</span>
@@ -22,11 +59,25 @@ export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({
     onSelectTarget,
     onClose,
 }) => {
+    const [scale, setScale] = useState<CardScale>(() => readSavedCardScale());
+    const [hoveredHand, setHoveredHand] = useState<ActiveHandInfo | null>(null);
+
     const hasConcealed = card.sections.some(s => s.hands.some(h => h.concealed));
+    const targetHandInfo = findTargetHandInfo(card, targetKey);
+
+    const handleChangeScale = (next: CardScale) => {
+        setScale(next);
+        try {
+            localStorage.setItem(CARD_SCALE_STORAGE_KEY, next);
+        } catch { /* localStorage unavailable */ }
+    };
+
+    const footerInfo = hoveredHand ?? targetHandInfo;
 
     return (
         <div
             className="card-reference"
+            data-card-scale={scale}
             role="dialog"
             aria-label="Winning hands reference card"
             onClick={e => e.stopPropagation()}
@@ -52,24 +103,55 @@ export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({
                         ))}
                     </div>
                 )}
-                <span className="card-legend">
-                    <span className="suit-a">■ Suit 1</span>
-                    <span className="suit-b">■ Suit 2</span>
-                    <span className="suit-c">■ Suit 3</span>
-                    <span className="suit-n">■ Neutral</span>
-                    {hasConcealed && <span className="legend-concealed">C Concealed</span>}
-                </span>
-                {onClose && (
-                    <button
-                        type="button"
-                        className="card-close-btn"
-                        onClick={onClose}
-                        aria-label="Close reference card"
-                        title="Close (Esc)"
-                    >
-                        ✕
-                    </button>
-                )}
+                <div className="card-header-right">
+                    <span className="card-legend">
+                        <span className="suit-a">■ Suit 1</span>
+                        <span className="suit-b">■ Suit 2</span>
+                        <span className="suit-c">■ Suit 3</span>
+                        <span className="suit-n">■ Neutral</span>
+                        {hasConcealed && <span className="legend-concealed">C Concealed</span>}
+                    </span>
+                    <div className="card-scale-group" role="group" aria-label="Card text size">
+                        <button
+                            type="button"
+                            className={`card-scale-btn${scale === 'sm' ? ' is-active' : ''}`}
+                            onClick={() => handleChangeScale('sm')}
+                            aria-pressed={scale === 'sm'}
+                            title="Compact text"
+                        >
+                            A−
+                        </button>
+                        <button
+                            type="button"
+                            className={`card-scale-btn${scale === 'md' ? ' is-active' : ''}`}
+                            onClick={() => handleChangeScale('md')}
+                            aria-pressed={scale === 'md'}
+                            title="Regular text"
+                        >
+                            A
+                        </button>
+                        <button
+                            type="button"
+                            className={`card-scale-btn${scale === 'lg' ? ' is-active' : ''}`}
+                            onClick={() => handleChangeScale('lg')}
+                            aria-pressed={scale === 'lg'}
+                            title="Large text"
+                        >
+                            A+
+                        </button>
+                    </div>
+                    {onClose && (
+                        <button
+                            type="button"
+                            className="card-close-btn"
+                            onClick={onClose}
+                            aria-label="Close reference card"
+                            title="Close (Esc)"
+                        >
+                            ✕
+                        </button>
+                    )}
+                </div>
             </div>
             <div className="card-columns">
                 {card.sections.map(section => (
@@ -83,12 +165,22 @@ export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({
                                 : hand.points >= 60
                                     ? 'pts-75'
                                     : '';
+                            const info: ActiveHandInfo = {
+                                section: section.name,
+                                description: hand.description,
+                                points: hand.points,
+                                concealed: hand.concealed,
+                            };
                             return (
                                 <div
                                     key={i}
                                     className={`hand-row${isTarget ? ' is-target' : ''}`}
                                     title={hand.description}
                                     onClick={() => onSelectTarget(key)}
+                                    onMouseEnter={() => setHoveredHand(info)}
+                                    onMouseLeave={() => setHoveredHand(null)}
+                                    onFocus={() => setHoveredHand(info)}
+                                    onBlur={() => setHoveredHand(null)}
                                     role="button"
                                     tabIndex={0}
                                     aria-pressed={isTarget}
@@ -115,6 +207,23 @@ export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({
                         })}
                     </div>
                 ))}
+            </div>
+            <div className="card-footer" aria-live="polite">
+                {footerInfo ? (
+                    <>
+                        <span className="card-footer-section">{footerInfo.section}</span>
+                        <span className="card-footer-sep">·</span>
+                        <span className="card-footer-desc">{footerInfo.description}</span>
+                        <span className="card-footer-pts">
+                            {footerInfo.concealed ? 'Concealed · ' : ''}
+                            {footerInfo.points} pts
+                        </span>
+                    </>
+                ) : (
+                    <span className="card-footer-hint">
+                        Click any hand to pin it above your rack — hover or focus a row for details
+                    </span>
+                )}
             </div>
         </div>
     );

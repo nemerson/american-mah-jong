@@ -22,6 +22,7 @@ interface PlayerHandProps {
     hand?: Tile[];
     onTileClick?: (tile: Tile) => void;
     selectedTileIds?: string[];
+    highlightedTileId?: string | null;
     isFaceDown?: boolean; // For opponent hands
     onReorder?: (newHand: Tile[]) => void;
     /**
@@ -36,6 +37,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     hand,
     onTileClick,
     selectedTileIds = [],
+    highlightedTileId = null,
     isFaceDown = false,
     onReorder,
     count
@@ -101,6 +103,8 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                                 tile={tile}
                                 isFaceDown={isFaceDown}
                                 selected={selectedTileIds.includes(tile.id)}
+                                isNew={tile.id === highlightedTileId}
+                                dealIndex={index}
                                 onClick={() => handleTileClick(tile)}
                                 className={`hand-tile-anim-${index % 5}`}
                             />
@@ -120,6 +124,8 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                         tile={tile}
                         isFaceDown={isFaceDown}
                         selected={selectedTileIds.includes(tile.id)}
+                        isNew={tile.id === highlightedTileId}
+                        dealIndex={index}
                         onClick={() => onTileClick && onTileClick(tile)}
                         className={`hand-tile-anim-${index % 5}`}
                     />

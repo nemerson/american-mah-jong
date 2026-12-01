@@ -145,8 +145,11 @@ Tile and mat theming is split across CSS variables and a React context:
   Chinese numerals, compass-rose winds, etc.). Art style (neon glow, jade bevel, gold
   inlay, watercolor wash, etc.) driven by `TileArtStyle` via SVG filters.
 - `src/components/Tile.css` — per-`[data-tiles]` color palettes.
-- `src/index.css` — per-`[data-mat]` felt variables + `--mat-motif` CSS patterns for
-  the embroidery layer rendered by `GameBoard.css::after`.
+- `src/index.css` — `Cinzel`/`JetBrains Mono`/`Outfit` font tokens, per-`[data-mat]` felt
+  variables, `--mat-motif` CSS patterns for `GameBoard.css::after`, and wooden table rail styling.
+- `src/components/WinningHandsReference.tsx` — responsive reference card modal with
+  card selector pills, persisted `A− / A / A+` text-size scaling (`amj-card-scale`),
+  and live hand-description footer (anchored above row 3 so the hand stays unblurred).
 
 **Tile sets (7):** Classic Ivory, Vintage Bakelite, Imperial Jade, Onyx & Gold, Rose
 Quartz, Neon Arcade, Watercolor Garden. Each has a distinct `artStyle` and tile back.
