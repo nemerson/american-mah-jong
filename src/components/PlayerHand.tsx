@@ -85,6 +85,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     if (onReorder && !isNarrow) {
         return (
             <div className="player-hand-container">
+                <span className="rack-backwall" aria-hidden="true" />
                 <Reorder.Group
                     axis="x"
                     values={items}
@@ -111,6 +112,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                         </Reorder.Item>
                     ))}
                 </Reorder.Group>
+                <span className="rack-front-lip" aria-hidden="true" />
                 <span className="rack-pusher-bar" aria-hidden="true" />
             </div>
         );
@@ -118,6 +120,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
 
     return (
         <div className="player-hand-container">
+            <span className="rack-backwall" aria-hidden="true" />
             <div className="tiles-row">
                 {tiles.map((tile, index) => (
                     <MahJongTile
@@ -132,6 +135,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                     />
                 ))}
             </div>
+            <span className="rack-front-lip" aria-hidden="true" />
             <span className="rack-pusher-bar" aria-hidden="true" />
         </div>
     );

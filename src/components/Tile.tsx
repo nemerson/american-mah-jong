@@ -64,6 +64,7 @@ export const MahJongTile: React.FC<TileProps> = ({
                 delay: dealIndex !== undefined ? Math.min(dealIndex, 13) * 0.018 : 0,
             }}
         >
+            <div className="tile-top-lip" aria-hidden="true" />
             <div className="tile-face">
                 {getTileContent()}
                 {isNew && <span className="tile-new-pip" aria-hidden="true" />}

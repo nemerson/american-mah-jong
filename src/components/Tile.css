@@ -185,6 +185,96 @@
     transform-style: preserve-3d;
 }
 
+.tile-top-lip {
+    display: none;
+    pointer-events: none;
+}
+
+/* Standing tiles in player's rack (custom 3D environments) show a laminated colored top rim */
+[data-tiles='chinoiserie'] .player-hand-container .tile-top-lip,
+[data-tiles='palm-springs'] .player-hand-container .tile-top-lip,
+[data-tiles='storybook'] .player-hand-container .tile-top-lip {
+    display: block;
+    position: absolute;
+    top: calc(var(--tile-depth) * -1.45);
+    left: 2px;
+    right: 1px;
+    height: calc(var(--tile-depth) * 2.1);
+    border-radius: 6px 6px 2px 2px;
+    border: 1px solid var(--tile-depth-border);
+    background: var(--tile-depth-bg);
+    box-shadow:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.62),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+    z-index: 1;
+}
+
+[data-tiles='chinoiserie'] .player-hand-container .tile-top-lip {
+    background: linear-gradient(180deg, #8df5f7 0%, #3ac8ce 58%, #168f97 100%);
+    border-color: #107880;
+}
+
+[data-tiles='palm-springs'] .player-hand-container .tiles-row > :nth-child(odd) .tile-top-lip,
+[data-tiles='palm-springs'] .player-hand-container .tiles-row > :nth-child(odd) .tile-depth {
+    background: linear-gradient(180deg, #ffc47e 0%, #ff822e 58%, #cf5110 100%);
+    border-color: #b84209;
+}
+
+[data-tiles='palm-springs'] .player-hand-container .tiles-row > :nth-child(even) .tile-top-lip,
+[data-tiles='palm-springs'] .player-hand-container .tiles-row > :nth-child(even) .tile-depth {
+    background: linear-gradient(180deg, #ff9ed0 0%, #f14a92 58%, #b9175b 100%);
+    border-color: #9e124c;
+}
+
+[data-tiles='storybook'] .player-hand-container .tile-top-lip {
+    background: linear-gradient(180deg, #e06a4d 0%, #bc3b24 58%, #7d1d0f 100%);
+    border-color: #5b1309;
+}
+
+/* Standing tiles tuck cleanly into the rack slot rather than overhanging at the bottom */
+[data-tiles='chinoiserie'] .player-hand-container .tile-depth,
+[data-tiles='palm-springs'] .player-hand-container .tile-depth,
+[data-tiles='storybook'] .player-hand-container .tile-depth {
+    top: calc(var(--tile-depth) * -0.45);
+    left: 2px;
+    right: -1px;
+    bottom: -1px;
+    box-shadow:
+        2px 3px 6px rgba(0, 0, 0, 0.34),
+        inset -1px 0 2px rgba(255, 255, 255, 0.25);
+}
+
+/* Flat-lying discarded and exposed tiles cast directional shadows onto the mat */
+[data-tiles='chinoiserie'] .discarded-tile-wrapper .tile-depth,
+[data-tiles='palm-springs'] .discarded-tile-wrapper .tile-depth,
+[data-tiles='storybook'] .discarded-tile-wrapper .tile-depth,
+[data-tiles='chinoiserie'] .exposure-tile-wrapper .tile-depth,
+[data-tiles='palm-springs'] .exposure-tile-wrapper .tile-depth,
+[data-tiles='storybook'] .exposure-tile-wrapper .tile-depth {
+    top: 3px;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--tile-depth) * -2.2);
+    border-radius: 6px 6px 8px 8px;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.24),
+        3px 7px 12px rgba(0, 0, 0, 0.4),
+        1px 3px 4px rgba(0, 0, 0, 0.28);
+}
+
+[data-tiles='palm-springs'] .discarded-tile-wrapper:nth-child(odd) .tile-depth,
+[data-tiles='palm-springs'] .exposure-tile-wrapper:nth-child(odd) .tile-depth {
+    background: linear-gradient(180deg, #ff8d3d 0%, #da5714 100%);
+    border-color: #b54108;
+}
+
+[data-tiles='palm-springs'] .discarded-tile-wrapper:nth-child(even) .tile-depth,
+[data-tiles='palm-springs'] .exposure-tile-wrapper:nth-child(even) .tile-depth {
+    background: linear-gradient(180deg, #f4559c 0%, #b9175b 100%);
+    border-color: #931047;
+}
+
 .tile-face {
     position: absolute;
     inset: 0;

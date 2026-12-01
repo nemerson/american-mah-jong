@@ -77,6 +77,12 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
 
 ## Completed (for reference)
 
+### 3D physical tabletop depth pass ✅ (2026-12-01)
+- **Sunlit surrounding tabletop (`src/index.css`)** — widened desktop `.app-shell` mat margins with directional top-left warm sunlight, planked honey-oak wood grain (`storybook`), bright travertine stone (`palm-springs`), and painted sage parlor wood (`chinoiserie`), while keeping mobile (`<= 639px`) and short landscape (`<= 520px`) compact.
+- **Laminated standing vs. flat-lying 3D tiles (`src/components/Tile.tsx`, `src/components/Tile.css`)** — added `.tile-top-lip` to render colored acrylic/lacquer top rims on upright rack tiles (including alternating orange/hot-pink on `palm-springs`) seated snugly inside the rack, and re-styled laid-down discarded/exposed tiles with straight vertical front thickness slabs and directional mat shadows.
+- **Sculpted 3D racks (`src/components/PlayerHand.tsx`, `src/components/PlayerHand.css`)** — added `.rack-backwall` and `.rack-front-lip` layers inside `.player-hand-container` so tiles nest physically inside the coral-acrylic + brass-rod finial rack (`chinoiserie`), crystal-mint translucent rack (`palm-springs`), and honey-oak + brass corner-bracket rack (`storybook`).
+- **Stitched thick mats, 3D opponent walls & discards (`src/components/GameBoard.css`)** — added stitched physical mat edges and deep table drop shadows, removed dark opponent rack boxes so upright 3D opponent tile walls stand directly on the mat, widened flat-lying discard spacing with subtle perspective angle and deeper porcelain/pool/walnut tray shadows, and added tactile `:active` 3D button press compression.
+
 ### Three full selectable environments ✅ (2026-12-01)
 - **Full World Themes (`src/theme/themes.ts`, `src/theme/TileStyleContext.tsx`, `src/App.tsx`)** —
   added `ENVIRONMENTS` (`chinoiserie` default, `palm-springs`, `storybook`) pairing bespoke
