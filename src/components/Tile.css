@@ -120,10 +120,17 @@
    Tile structure
    ============================================================ */
 
+:root {
+    --tile-w: clamp(32px, min(5.8vw, 7.6dvh), 60px);
+    --tile-h: calc(var(--tile-w) * 1.3333);
+    --tile-depth: clamp(2px, calc(var(--tile-w) * 0.067), 4px);
+}
+
 .mahjong-tile {
     position: relative;
-    width: 60px;
-    height: 80px;
+    width: var(--tile-w);
+    height: var(--tile-h);
+    flex: 0 0 auto;
     border-radius: var(--radius-sm);
     cursor: pointer;
     user-select: none;
@@ -166,10 +173,10 @@
 /* 3D depth — the colored "body" of the tile beneath the face */
 .tile-depth {
     position: absolute;
-    top: 4px;
-    left: 4px;
-    right: -4px;
-    bottom: -4px;
+    top: var(--tile-depth);
+    left: var(--tile-depth);
+    right: calc(var(--tile-depth) * -1);
+    bottom: calc(var(--tile-depth) * -1);
     background: var(--tile-depth-bg);
     border-radius: 6px;
     border: 1px solid var(--tile-depth-border);
@@ -198,8 +205,8 @@
 }
 
 .tile-back-emblem {
-    width: 26px;
-    height: 38px;
+    width: 44%;
+    height: 48%;
     border: 1.5px solid var(--tile-back-emblem);
     border-radius: 4px;
     position: relative;

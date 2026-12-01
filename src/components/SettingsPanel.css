@@ -1,12 +1,12 @@
 .settings-toggle {
     position: fixed;
-    top: 26px;
-    left: 26px;
+    top: clamp(10px, 1.8dvh, 22px);
+    left: clamp(10px, 1.5vw, 24px);
     z-index: 150;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 16px;
+    padding: 7px 14px;
     border-radius: 20px;
     border: 1px solid rgba(255, 255, 255, 0.18);
     background: rgba(10, 14, 12, 0.55);
@@ -28,11 +28,11 @@
 
 .settings-panel {
     position: fixed;
-    top: 70px;
-    left: 26px;
+    top: 56px;
+    left: clamp(10px, 1.5vw, 24px);
     z-index: 150;
-    width: 320px;
-    max-height: calc(100vh - 100px);
+    width: min(320px, calc(100vw - 20px));
+    max-height: calc(100dvh - 72px);
     overflow-y: auto;
     background: linear-gradient(165deg, rgba(24, 28, 26, 0.97), rgba(12, 16, 14, 0.97));
     border: 1px solid rgba(212, 175, 55, 0.35);
@@ -279,4 +279,24 @@
     font-size: 0.58rem;
     color: rgba(255, 255, 255, 0.45);
     text-align: center;
+}
+
+@media (max-width: 639px) {
+    .settings-toggle {
+        top: 12px;
+        left: 12px;
+        padding: 6px 10px;
+        font-size: 0.72rem;
+    }
+
+    .settings-panel {
+        top: 50px;
+        left: 10px;
+    }
+}
+
+@media (max-width: 420px) {
+    .settings-toggle span {
+        display: none;
+    }
 }

@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { CARDS, type MahjongCard, type PatternSegment } from '../engine/cardData';
 import type { CardId } from '../types/mahjong';
 import './WinningHandsReference.css';
-
-const STORAGE_KEY = 'amj-target-hand';
 
 const SegmentSpan: React.FC<{ seg: PatternSegment }> = ({ seg }) => (
     <span className={`suit-${seg.suit}`}>{seg.text}</span>
@@ -12,26 +10,27 @@ const SegmentSpan: React.FC<{ seg: PatternSegment }> = ({ seg }) => (
 interface WinningHandsReferenceProps {
     card: MahjongCard;
     onSelectCard?: (cardId: CardId) => void;
+    targetKey: string | null;
+    onSelectTarget: (key: string) => void;
+    onClose?: () => void;
 }
 
-export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({ card, onSelectCard }) => {
-    const [targetKey, setTargetKey] = useState<string | null>(() => {
-        try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
-    });
-
-    const handleSelect = (key: string) => {
-        const next = targetKey === key ? null : key;
-        setTargetKey(next);
-        try {
-            if (next) localStorage.setItem(STORAGE_KEY, next);
-            else localStorage.removeItem(STORAGE_KEY);
-        } catch { /* localStorage unavailable */ }
-    };
-
+export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({
+    card,
+    onSelectCard,
+    targetKey,
+    onSelectTarget,
+    onClose,
+}) => {
     const hasConcealed = card.sections.some(s => s.hands.some(h => h.concealed));
 
     return (
-        <div className="card-reference" aria-label="Winning hands reference card">
+        <div
+            className="card-reference"
+            role="dialog"
+            aria-label="Winning hands reference card"
+            onClick={e => e.stopPropagation()}
+        >
             <div className="card-header">
                 <div className="card-title-group">
                     <span className="card-title">{card.badge} {card.name}</span>
@@ -60,6 +59,17 @@ export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({ ca
                     <span className="suit-n">■ Neutral</span>
                     {hasConcealed && <span className="legend-concealed">C Concealed</span>}
                 </span>
+                {onClose && (
+                    <button
+                        type="button"
+                        className="card-close-btn"
+                        onClick={onClose}
+                        aria-label="Close reference card"
+                        title="Close (Esc)"
+                    >
+                        ✕
+                    </button>
+                )}
             </div>
             <div className="card-columns">
                 {card.sections.map(section => (
@@ -78,11 +88,11 @@ export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({ ca
                                     key={i}
                                     className={`hand-row${isTarget ? ' is-target' : ''}`}
                                     title={hand.description}
-                                    onClick={() => handleSelect(key)}
+                                    onClick={() => onSelectTarget(key)}
                                     role="button"
                                     tabIndex={0}
                                     aria-pressed={isTarget}
-                                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') handleSelect(key); }}
+                                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onSelectTarget(key); }}
                                 >
                                     <span className="hand-pattern">
                                         {hand.segments.map((seg, j) => (

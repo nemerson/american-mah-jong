@@ -2,10 +2,10 @@
 .player-hand-container {
     display: flex;
     justify-content: center;
-    padding: 16px 20px 12px;
+    padding: clamp(6px, 1.2dvh, 14px) clamp(8px, 1.5vw, 18px) clamp(6px, 1dvh, 10px);
     width: fit-content;
     max-width: 100%;
-    margin: 6px auto 0;
+    margin: 4px auto 0;
     border-radius: 12px;
     background:
         repeating-linear-gradient(92deg,
@@ -21,7 +21,7 @@
 
 .tiles-row {
     display: flex;
-    gap: 4px;
+    gap: clamp(2px, 0.35vw, 4px);
     align-items: flex-end;
 }
 
@@ -50,4 +50,28 @@
     list-style-type: none;
     margin: 0;
     padding: 0;
+}
+
+/* Mobile portrait: 2 balanced rows of 7 large thumb-friendly tiles */
+@media (max-width: 639px) {
+    .player-hand-container {
+        --tile-w: clamp(36px, 11.4vw, 48px);
+        width: 100%;
+        padding: 8px 6px 10px;
+    }
+
+    .tiles-row {
+        display: grid;
+        grid-template-columns: repeat(7, var(--tile-w));
+        justify-content: center;
+        gap: 6px 4px;
+    }
+}
+
+/* Short landscape phones: single compact row */
+@media (max-height: 520px) and (min-width: 640px) {
+    .player-hand-container {
+        --tile-w: clamp(28px, min(5.8vw, 11dvh), 44px);
+        padding: 6px 10px;
+    }
 }

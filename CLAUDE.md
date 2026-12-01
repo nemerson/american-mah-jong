@@ -183,7 +183,8 @@ loads the same build without the flag, staying single-player.
 - **Phase 1 (server + LAN, 1 human + bots)** — ✅ done.
 - **Phase 2 (multiple humans, room codes, view filtering)** — ✅ done.
 - **Phase 3 (internet play)** — in progress: tunnel support validated; reconnection
-  mid-build (session tokens done). Mobile/responsive layout deferred. See `BACKLOG.md`.
+  mid-build (session tokens + rejoin handler done). Responsive desktop & mobile layout
+  complete. See `BACKLOG.md`.
 
 ## Card data invariants (cardData.ts)
 

@@ -1,16 +1,19 @@
 /* Styled like the physical card sitting on the table: cream paper,
-   printed ink, every hand visible at once in flowing columns. */
+   printed ink, responsive flowing columns inside a modal/drawer overlay. */
 
 .card-reference {
     width: 100%;
-    max-width: 1100px;
+    max-width: 1120px;
+    max-height: 86dvh;
     margin: 0 auto;
+    display: flex;
+    flex-direction: column;
     background:
         linear-gradient(170deg, #faf5e6 0%, #f1e8d2 60%, #e9ddc2 100%);
     border: 1px solid #c9b98e;
-    border-radius: 6px;
+    border-radius: 8px;
     box-shadow:
-        0 6px 18px rgba(0, 0, 0, 0.45),
+        0 14px 40px rgba(0, 0, 0, 0.65),
         inset 0 1px 0 rgba(255, 255, 255, 0.7);
     color: #3a3226;
     overflow: hidden;
@@ -21,9 +24,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 12px;
-    padding: 5px 14px 4px;
+    padding: 8px 14px;
     border-bottom: 2px solid #8a6f3c;
     background: linear-gradient(180deg, #f3ecd8, #ece1c5);
+    flex-shrink: 0;
 }
 
 .card-title-group {
@@ -33,7 +37,7 @@
 }
 
 .card-title {
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 800;
     letter-spacing: 0.8px;
     text-transform: uppercase;
@@ -41,7 +45,7 @@
 }
 
 .card-subtitle {
-    font-size: 0.62rem;
+    font-size: 0.66rem;
     font-style: italic;
     color: #8a7a55;
 }
@@ -58,9 +62,9 @@
     background: rgba(255, 255, 255, 0.55);
     color: #5b4927;
     border-radius: 999px;
-    padding: 1px 8px;
+    padding: 2px 9px;
     font-family: inherit;
-    font-size: 0.6rem;
+    font-size: 0.65rem;
     font-weight: 700;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -80,8 +84,9 @@
 .card-legend {
     margin-left: auto;
     display: flex;
-    gap: 10px;
-    font-size: 0.58rem;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    font-size: 0.62rem;
     font-weight: 700;
 }
 
@@ -89,28 +94,53 @@
     color: #8c2d19;
 }
 
+.card-close-btn {
+    appearance: none;
+    border: 1px solid #c9b98e;
+    background: rgba(255, 255, 255, 0.6);
+    color: #5b4927;
+    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+}
+
+.card-close-btn:hover {
+    background: #7a6334;
+    color: #faf5e6;
+}
+
 .card-columns {
+    flex: 1 1 auto;
+    overflow-y: auto;
     columns: 4;
     column-gap: 14px;
     column-rule: 1px solid #d8cba6;
-    padding: 6px 14px 8px;
+    padding: 10px 14px 12px;
 }
 
 .card-section {
     break-inside: avoid;
-    margin-bottom: 6px;
+    margin-bottom: 10px;
 }
 
 .section-name {
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.8px;
     color: #f5efdd;
     background: #7a6334;
-    padding: 1px 6px;
+    padding: 2px 6px;
     border-radius: 2px;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
 }
 
 .hand-row {
@@ -118,7 +148,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding: 1px 2px;
+    padding: 2px 3px;
     border-radius: 2px;
     line-height: 1.45;
     cursor: pointer;
@@ -146,7 +176,7 @@
 
 .hand-pattern {
     font-family: 'Courier New', monospace;
-    font-size: 0.66rem;
+    font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.3px;
     white-space: nowrap;
@@ -155,22 +185,18 @@
 /* Suit colors — printed-ink tones for the paper background */
 .suit-a {
     color: #1d5fa8;
-    /* Blue — Suit 1 */
 }
 
 .suit-b {
     color: #b3301f;
-    /* Red — Suit 2 */
 }
 
 .suit-c {
     color: #1e7a46;
-    /* Green — Suit 3 */
 }
 
 .suit-n {
     color: #6b6253;
-    /* Gray — Neutral (flowers, winds, soaps) */
 }
 
 .hand-meta {
@@ -181,7 +207,7 @@
 }
 
 .hand-concealed {
-    font-size: 0.52rem;
+    font-size: 0.54rem;
     font-weight: 800;
     line-height: 1;
     padding: 1px 3px;
@@ -192,10 +218,10 @@
 }
 
 .hand-points {
-    font-size: 0.56rem;
+    font-size: 0.58rem;
     font-weight: 800;
     color: #6b4a12;
-    min-width: 16px;
+    min-width: 18px;
     text-align: right;
 }
 
@@ -205,4 +231,40 @@
 
 .pts-100 {
     color: #b3301f;
+}
+
+@media (max-width: 1040px) {
+    .card-columns {
+        columns: 3;
+    }
+}
+
+@media (max-width: 780px) {
+    .card-columns {
+        columns: 2;
+    }
+
+    .card-legend {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 520px) {
+    .card-reference {
+        max-height: 90dvh;
+    }
+
+    .card-columns {
+        columns: 1;
+        padding: 8px 10px 12px;
+    }
+
+    .hand-pattern {
+        font-size: 0.78rem;
+        white-space: normal;
+    }
+
+    .hand-points {
+        font-size: 0.7rem;
+    }
 }

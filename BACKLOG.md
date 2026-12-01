@@ -63,12 +63,6 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
     after bot takeover (rejected); pre-start disconnect keeps the current free-the-seat
     behavior. Extend `server/room.test.ts`'s `FakeSocket` harness.
 
-### Mobile / responsive layout (deferred)
-- [ ] **Responsive tile + board layout** — tile sizes are fixed px and opponent hands
-  use `transform: rotate()`. Need `clamp()`-based tile dimensions and a portrait-safe
-  layout for rotated hands. Explicitly deferred — tackle when the game reaches mobile
-  users.
-
 ### Future enhancements
 - [ ] **Optional "Best Matching Hands" helper** — surface the top 3–5 closest card hands
   in `WinningHandsReference` using `scoreVariantFit` as a toggleable beginner/practice aid.
@@ -84,6 +78,23 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
 ---
 
 ## Completed (for reference)
+
+### Responsive desktop & mobile layout ✅ (2026-12-01)
+- **Fluid tile sizing & `100dvh` shell** — `--tile-w`/`--tile-h`/`--tile-depth` CSS
+  variables driven by `clamp()` across `Tile.css`, `PlayerHand.css`, and `GameBoard.css`
+  (replacing fixed `60×80` tiles and `transform: scale(0.6)` wrappers); `100dvh` +
+  `safe-area-inset` padding in `index.css`; `minWidth: 640, minHeight: 540` on the
+  Electron `BrowserWindow`.
+- **Responsive CSS Grid board & compact opponents** — converted `.game-board` to CSS Grid
+  areas (`across`, `left`, `center`, `right`, `human`), replaced `transform: rotate()`
+  side hands with narrow vertical mini-tile stacks, and reflowed `< 640px` phones into a
+  3-seat compact top bar with a 2-row 7-column thumb-friendly hand (disabling single-axis
+  Framer Motion drag on narrow screens).
+- **Reference Card overlay & pinned target bar** — moved `WinningHandsReference` into a
+  responsive 4→3→2→1-column modal/drawer (`Esc` / close button / backdrop click) with a
+  compact 1-line pinned target bar above the player's hand.
+- **Responsive SettingsPanel & scrollable Lobby** — fluid positioning and scrollable
+  lobby container with single-column card picker on small screens.
 
 ### Custom Card Catalog & Card Selector ✅ (2026-12-01)
 - **Replaced single card with 4 original gameplay cards** (`src/engine/cardData.ts`,

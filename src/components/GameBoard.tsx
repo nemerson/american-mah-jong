@@ -12,6 +12,7 @@ import { WinningHandsReference } from './WinningHandsReference';
 import './GameBoard.css';
 
 const CARD_STORAGE_KEY = 'amj-card-id';
+const TARGET_STORAGE_KEY = 'amj-target-hand';
 
 function readSavedCardId(): CardId {
     try {
@@ -19,6 +20,10 @@ function readSavedCardId(): CardId {
         if (saved && CARDS.some(c => c.id === saved)) return saved as CardId;
     } catch { /* localStorage unavailable */ }
     return DEFAULT_CARD_ID;
+}
+
+function readSavedTargetKey(): string | null {
+    try { return localStorage.getItem(TARGET_STORAGE_KEY); } catch { return null; }
 }
 
 const ExposureDisplay: React.FC<{
@@ -60,15 +65,18 @@ const ExposureDisplay: React.FC<{
     );
 };
 
-const OpponentColumn: React.FC<{
+const OpponentSeat: React.FC<{
     seat: PlayerSeatView;
-    side: 'left' | 'right';
+    position: 'across' | 'left' | 'right';
     isActive: boolean;
     swappableExposureIndices?: Set<number>;
-}> = ({ seat, side, isActive, swappableExposureIndices }) => (
-    <div className={`opponent-${side}${isActive ? ' is-active-seat' : ''}`}>
-        <div className={`player-label${isActive ? ' is-active' : ''}`}>{seat.name}</div>
-        <div className="vertical-hand" role="img" aria-label={`${seat.handCount} face-down tiles`}>
+}> = ({ seat, position, isActive, swappableExposureIndices }) => (
+    <div className={`opponent-seat seat-${position}${isActive ? ' is-active-seat' : ''}`}>
+        <div className="opponent-header">
+            <span className={`player-label${isActive ? ' is-active' : ''}`}>{seat.name}</span>
+            <span className="opponent-count-badge" aria-hidden="true">{seat.handCount}</span>
+        </div>
+        <div className="opponent-rack" role="img" aria-label={`${seat.handCount} face-down tiles`}>
             {Array.from({ length: seat.handCount }).map((_, i) => (
                 <div key={i} className="mini-tile-back" />
             ))}
@@ -127,6 +135,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
     const [isPaused, setIsPaused] = useState(false);
     const [handOrder, setHandOrder] = useState<string[]>([]);
+    const [showCard, setShowCard] = useState(false);
+    const [targetKey, setTargetKey] = useState<string | null>(() => readSavedTargetKey());
 
     useEffect(() => {
         const unsub = transport.subscribe(setView);
@@ -139,6 +149,15 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     useEffect(() => {
         transport.setPaused?.(isPaused);
     }, [transport, isPaused]);
+
+    useEffect(() => {
+        if (!showCard) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setShowCard(false);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [showCard]);
 
     // Drag-reorder is presentation-only and stays local to this client: keep a
     // display order of tile ids and project the view's hand through it (newly
@@ -399,6 +418,29 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         resumeClock();
     };
 
+    const handleSelectTarget = (key: string) => {
+        setTargetKey(prev => {
+            const next = prev === key ? null : key;
+            try {
+                if (next) localStorage.setItem(TARGET_STORAGE_KEY, next);
+                else localStorage.removeItem(TARGET_STORAGE_KEY);
+            } catch { /* localStorage unavailable */ }
+            return next;
+        });
+    };
+
+    const pinnedTargetHand = (() => {
+        if (!targetKey) return null;
+        for (const section of activeCard.sections) {
+            for (let i = 0; i < section.hands.length; i++) {
+                if (`${activeCard.id}-${section.name}-${i}` === targetKey) {
+                    return section.hands[i];
+                }
+            }
+        }
+        return null;
+    })();
+
     const isCourtesyPhase = view.charlestonPhase === 'courtesy';
     const isBlindPhase = view.charlestonPhase !== undefined
         && BLIND_PASS_PHASES.includes(view.charlestonPhase);
@@ -411,67 +453,84 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     return (
         <div className="game-board">
-            {/* Top Area: Opponent (Across) */}
-            <div className={`opponent-across${isAcrossActive ? ' is-active-seat' : ''}`}>
-                <div className={`player-label${isAcrossActive ? ' is-active' : ''}`}>{acrossSeat.name}</div>
-                <PlayerHand count={acrossSeat.handCount} />
-                <ExposureDisplay
-                    exposures={acrossSeat.exposures}
-                    swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 2) % 4)}
-                />
-            </div>
+            <button
+                type="button"
+                className="action-btn reference-btn"
+                onClick={() => setShowCard(s => !s)}
+                aria-expanded={showCard}
+                title="View winning hands reference card & switch cards"
+            >
+                {activeCard.badge} {activeCard.shortName} Card
+            </button>
 
-            {/* Middle Area: Left/Right Opponents + Discard Center */}
-            <div className="middle-section">
-                <OpponentColumn
-                    seat={leftSeat}
-                    side="left"
-                    isActive={isLeftActive}
-                    swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 3) % 4)}
-                />
+            {/* Opponents — laid out around the center via CSS Grid areas */}
+            <OpponentSeat
+                seat={acrossSeat}
+                position="across"
+                isActive={isAcrossActive}
+                swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 2) % 4)}
+            />
+            <OpponentSeat
+                seat={leftSeat}
+                position="left"
+                isActive={isLeftActive}
+                swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 3) % 4)}
+            />
 
-                <div className="center-table">
-                    <div className={`phase-indicator title-glow${isMyActiveTurn ? ' is-my-turn' : ''}`}>
-                        {getPhaseLabel()}
+            <div className="center-table">
+                <div className={`phase-indicator title-glow${isMyActiveTurn ? ' is-my-turn' : ''}`}>
+                    {getPhaseLabel()}
+                </div>
+                <div className="wall-counter">
+                    Tiles remaining: {view.wallCount}
+                </div>
+                {isPaused && (
+                    <div className="paused-banner" role="status">
+                        Game paused — take your time, nothing will advance
                     </div>
-                    <div className="wall-counter">
-                        Tiles remaining: {view.wallCount}
-                    </div>
-                    {isPaused && (
-                        <div className="paused-banner" role="status">
-                            Game paused — take your time, nothing will advance
+                )}
+
+                <div className="discard-pile">
+                    {view.discards.length === 0 ? (
+                        <div className="empty-discards">No Discards Yet</div>
+                    ) : (
+                        <div className="recent-discards-container">
+                            {view.discards.map((tile, i) => (
+                                <div key={`${tile.id}-${i}`} className={`discarded-tile-wrapper ${i === view.discards.length - 1 && view.phase === 'call' ? 'latest-discard' : ''}`}>
+                                    <MahJongTile
+                                        tile={tile}
+                                        selected={i === view.discards.length - 1 && view.phase === 'call'}
+                                    />
+                                </div>
+                            ))}
                         </div>
                     )}
-
-                    <div className="discard-pile">
-                        {view.discards.length === 0 ? (
-                            <div className="empty-discards">No Discards Yet</div>
-                        ) : (
-                            <div className="recent-discards-container">
-                                {view.discards.map((tile, i) => (
-                                    <div key={`${tile.id}-${i}`} className={`discarded-tile-wrapper ${i === view.discards.length - 1 && view.phase === 'call' ? 'latest-discard' : ''}`}>
-                                        <MahJongTile
-                                            tile={tile}
-                                            selected={i === view.discards.length - 1 && view.phase === 'call'}
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
                 </div>
-
-                <OpponentColumn
-                    seat={rightSeat}
-                    side="right"
-                    isActive={isRightActive}
-                    swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 1) % 4)}
-                />
             </div>
+
+            <OpponentSeat
+                seat={rightSeat}
+                position="right"
+                isActive={isRightActive}
+                swappableExposureIndices={swappableJokersByOwner.get((view.mySeat + 1) % 4)}
+            />
 
             {/* Status Message */}
             {statusMessage && (
                 <div className="status-message">{statusMessage}</div>
+            )}
+
+            {/* Reference Card Overlay */}
+            {showCard && (
+                <div className="reference-overlay" onClick={() => setShowCard(false)}>
+                    <WinningHandsReference
+                        card={activeCard}
+                        onSelectCard={transport.setCard ? handleSelectCard : undefined}
+                        targetKey={targetKey}
+                        onSelectTarget={handleSelectTarget}
+                        onClose={() => setShowCard(false)}
+                    />
+                </div>
             )}
 
             {/* End of game */}
@@ -508,14 +567,26 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
             {/* Bottom Area: Human Player */}
             <div className={`human-player-area${isMyActiveTurn ? ' is-active-seat' : ''}`}>
-                <WinningHandsReference
-                    card={activeCard}
-                    onSelectCard={transport.setCard ? handleSelectCard : undefined}
-                />
                 <ExposureDisplay
                     exposures={humanPlayer.exposures}
                     swappableExposureIndices={swappableJokersByOwner.get(view.mySeat)}
                 />
+                {pinnedTargetHand && (
+                    <button
+                        type="button"
+                        className="pinned-target-bar"
+                        onClick={() => setShowCard(true)}
+                        title="Target hand (click to open reference card)"
+                    >
+                        <span className="pinned-target-label">Target:</span>
+                        <span className="pinned-target-pattern">
+                            {pinnedTargetHand.segments.map((seg, idx) => (
+                                <span key={idx} className={`suit-${seg.suit}`}>{seg.text}</span>
+                            ))}
+                        </span>
+                        <span className="pinned-target-pts">{pinnedTargetHand.points}</span>
+                    </button>
+                )}
                 <div className="tile-count">Your tiles: {humanPlayer.hand.length}</div>
                 <div className="player-actions">
                     {view.phase === 'charleston' ? (
@@ -580,16 +651,14 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 )}
                             </div>
                             <button
-                                className="action-btn"
-                                style={{ visibility: view.phase === 'call' ? 'visible' : 'hidden' }}
+                                className={`action-btn${view.phase !== 'call' ? ' is-hidden-slot' : ''}`}
                                 tabIndex={view.phase === 'call' ? 0 : -1}
                                 onClick={handlePassCall}
                             >
                                 Pass
                             </button>
                             <button
-                                className="action-btn"
-                                style={{ visibility: jokerSwapTarget ? 'visible' : 'hidden' }}
+                                className={`action-btn${!jokerSwapTarget ? ' is-hidden-slot' : ''}`}
                                 tabIndex={jokerSwapTarget ? 0 : -1}
                                 onClick={handleJokerSwap}
                             >

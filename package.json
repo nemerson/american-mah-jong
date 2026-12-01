@@ -23,7 +23,7 @@
     "dev:server": "tsx watch server/index.ts",
     "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/index.mjs",
     "test": "vitest run",
-    "package": "npm run build && electron-packager . american-mah-jong --platform=win32 --arch=x64 --out=release-builds --overwrite --no-asar --ignore=\"/src($|/)\" --ignore=\"/release-builds($|/)\" --ignore=\"/out($|/)\" --ignore=\"/\\.git($|/)\" --ignore=\"/\\.gitignore\""
+    "package": "npm run build && electron-packager . american-mah-jong --platform=win32 --arch=x64 --out=release-builds --overwrite --no-asar --ignore=\"/src($|/)\" --ignore=\"/server($|/)\" --ignore=\"/release-builds($|/)\" --ignore=\"/out($|/)\" --ignore=\"/\\.git($|/)\" --ignore=\"/\\.gitignore\""
   },
   "dependencies": {
     "express": "^5.2.1",

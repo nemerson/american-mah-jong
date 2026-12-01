@@ -1,8 +1,22 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Reorder } from 'framer-motion';
 import type { Tile } from '../types/mahjong';
 import { MahJongTile } from './Tile';
 import './PlayerHand.css';
+
+const NARROW_QUERY = '(max-width: 639px)';
+
+function subscribeNarrow(cb: () => void): () => void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+    const mq = window.matchMedia(NARROW_QUERY);
+    mq.addEventListener('change', cb);
+    return () => mq.removeEventListener('change', cb);
+}
+
+const getIsNarrow = (): boolean =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia(NARROW_QUERY).matches
+        : false;
 
 interface PlayerHandProps {
     hand?: Tile[];
@@ -27,6 +41,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     count
 }) => {
     const tiles = useMemo(() => hand ?? [], [hand]);
+    const isNarrow = useSyncExternalStore(subscribeNarrow, getIsNarrow, () => false);
     // Local state for smooth Reorder drag, syncs up to parent game state on drag end
     const [items, setItems] = useState(tiles);
     const wasDragged = useRef(false);
@@ -65,7 +80,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
         );
     }
 
-    if (onReorder) {
+    if (onReorder && !isNarrow) {
         return (
             <div className="player-hand-container">
                 <Reorder.Group

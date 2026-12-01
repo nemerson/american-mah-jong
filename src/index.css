@@ -199,8 +199,9 @@ body {
 
 /* Base App Layout */
 #root {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -209,8 +210,13 @@ body {
 .app-shell {
   width: 100%;
   height: 100%;
-  padding: 14px;
+  padding:
+    max(clamp(4px, 1vw, 14px), env(safe-area-inset-top))
+    max(clamp(4px, 1vw, 14px), env(safe-area-inset-right))
+    max(clamp(4px, 1vw, 14px), env(safe-area-inset-bottom))
+    max(clamp(4px, 1vw, 14px), env(safe-area-inset-left));
   position: relative;
+  overflow: hidden;
   background:
     repeating-linear-gradient(95deg,
       rgba(0, 0, 0, 0) 0px,
