@@ -1019,3 +1019,425 @@
         min-height: 64px;
     }
 }
+
+/* ============================================================================
+   Full Selectable Environments (Chinoiserie, Palm Springs, Storybook)
+   ============================================================================ */
+
+.game-board > .mat-decor-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    border-radius: inherit;
+    overflow: hidden;
+}
+
+.mat-corner {
+    position: absolute;
+    width: clamp(140px, 23vw, 285px);
+    height: auto;
+    pointer-events: none;
+}
+
+.corner-tl { top: 0; left: 0; }
+.corner-tr { top: 0; right: 0; transform: scaleX(-1); }
+.corner-bl { bottom: 0; left: 0; transform: scaleY(-1); }
+.corner-br { bottom: 0; right: 0; transform: scale(-1); }
+
+.mat-compass {
+    position: absolute;
+    font-family: var(--font-display);
+    font-size: clamp(0.85rem, 1.5vw, 1.25rem);
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: rgba(65, 92, 76, 0.65);
+    user-select: none;
+}
+
+.compass-n { top: 14%; left: 50%; transform: translateX(-50%); }
+.compass-s { bottom: 26%; left: 50%; transform: translateX(-50%); }
+.compass-w { top: 44%; left: 16%; transform: translateY(-50%); }
+.compass-e { top: 44%; right: 16%; transform: translateY(-50%); }
+
+.ps-mat-overlay,
+.ps-border-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.opponent-avatar-badge {
+    width: clamp(28px, 3vw, 38px);
+    height: clamp(28px, 3vw, 38px);
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.opponent-avatar-badge.is-initial {
+    display: none;
+}
+
+.opponent-avatar-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.east-long { display: none; }
+.east-short { display: inline; }
+
+/* ---- Shared Mat Overrides (work even in Mix & Match custom mode) -------- */
+
+[data-mat='chinoiserie'] .game-board {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cpath d='M0 40h80M40 0v80' stroke='%23907f60' stroke-width='0.5' opacity='0.1'/%3E%3C/svg%3E") repeat,
+        radial-gradient(ellipse 85% 75% at 50% 44%, #f7f3e8 0%, #eae1cd 100%);
+    box-shadow:
+        0 10px 30px rgba(24, 48, 36, 0.35),
+        inset 0 0 0 2px #5d947b,
+        inset 0 0 32px rgba(93, 148, 123, 0.12);
+}
+
+[data-mat='chinoiserie'] .game-board::before {
+    inset: 6px;
+    border: 1.5px dashed rgba(79, 134, 108, 0.55);
+    box-shadow: none;
+}
+
+[data-mat='chinoiserie'] .discard-pile {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+    padding: 10px 18px;
+    min-height: clamp(92px, 16dvh, 150px);
+}
+
+.chinoiserie-dish-svg {
+    position: absolute;
+    inset: -8px -14px;
+    width: calc(100% + 28px);
+    height: calc(100% + 16px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+[data-mat='chinoiserie'] .discard-pile > :not(.chinoiserie-dish-svg):not(.table-callout) {
+    position: relative;
+    z-index: 2;
+}
+
+[data-mat='chinoiserie'] .empty-discards {
+    color: rgba(65, 92, 76, 0.6);
+}
+
+[data-mat='palm-springs'] .game-board {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M0 32h64M32 0v64' stroke='%23ffffff' stroke-width='0.6' opacity='0.14'/%3E%3C/svg%3E") repeat,
+        radial-gradient(ellipse 85% 75% at 50% 45%, #6ec8c9 0%, #48a7aa 100%);
+    box-shadow:
+        0 12px 32px rgba(22, 65, 70, 0.32),
+        inset 0 0 0 3px #42a1a4;
+}
+
+[data-mat='palm-springs'] .game-board::before {
+    border: 2px dashed rgba(255, 255, 255, 0.4);
+    box-shadow: none;
+}
+
+[data-mat='palm-springs'] .discard-pile {
+    background: rgba(19, 76, 84, 0.14);
+    border: 2.5px solid rgba(255, 255, 255, 0.85);
+    border-radius: 14px;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+
+[data-mat='storybook'] .game-board {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M0 36h72M36 0v72' stroke='%23ffffff' stroke-width='0.5' opacity='0.06'/%3E%3C/svg%3E") repeat,
+        radial-gradient(ellipse 82% 72% at 50% 44%, #3c5672 0%, #1d2f44 100%);
+    box-shadow:
+        0 12px 34px rgba(0, 0, 0, 0.55),
+        inset 0 0 0 2px #d4af37;
+}
+
+[data-mat='storybook'] .game-board::before {
+    inset: 7px;
+    border: 1.5px dashed rgba(228, 188, 99, 0.65);
+    box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.15);
+}
+
+[data-mat='storybook'] .discard-pile {
+    background: radial-gradient(ellipse at center, #2d425a 0%, #172638 100%);
+    border: 7px solid #9e6228;
+    border-radius: 12px;
+    box-shadow:
+        inset 0 4px 16px rgba(0, 0, 0, 0.62),
+        0 0 0 2px #dfb65b,
+        0 10px 24px rgba(0, 0, 0, 0.52);
+}
+
+/* ---- Light-mat HUD contrast (Chinoiserie & Palm Springs) --------------- */
+
+[data-mat='chinoiserie'] .phase-indicator,
+[data-mat='chinoiserie'] .wall-counter,
+[data-mat='chinoiserie'] .tile-count,
+[data-mat='chinoiserie'] .opponent-header {
+    background: rgba(252, 249, 240, 0.92);
+    border-color: rgba(89, 145, 120, 0.45);
+    color: #233329;
+    text-shadow: none;
+    box-shadow: 0 3px 10px rgba(34, 58, 44, 0.18);
+}
+
+[data-mat='chinoiserie'] .player-label {
+    color: #233329;
+    text-shadow: none;
+}
+
+[data-mat='chinoiserie'] .player-label.is-active {
+    color: #b83223;
+    text-shadow: none;
+}
+
+[data-mat='chinoiserie'] .seat-score {
+    background: rgba(89, 145, 120, 0.14);
+    border-color: rgba(89, 145, 120, 0.35);
+    color: #1f3327;
+}
+
+[data-mat='chinoiserie'] .seat-score.is-pos { color: #0f7644; }
+[data-mat='chinoiserie'] .seat-score.is-neg { color: #b91c1c; }
+
+[data-mat='chinoiserie'] .opponent-rack {
+    background: rgba(89, 145, 120, 0.22);
+    border-color: rgba(89, 145, 120, 0.36);
+}
+
+[data-mat='palm-springs'] .phase-indicator,
+[data-mat='palm-springs'] .wall-counter,
+[data-mat='palm-springs'] .tile-count,
+[data-mat='palm-springs'] .opponent-header {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #0f172a;
+    text-shadow: none;
+    box-shadow: 0 4px 12px rgba(15, 58, 62, 0.2);
+}
+
+[data-mat='palm-springs'] .player-label {
+    color: #0f172a;
+    text-shadow: none;
+}
+
+[data-mat='palm-springs'] .player-label.is-active {
+    color: #ea580c;
+    text-shadow: none;
+}
+
+[data-mat='palm-springs'] .seat-score {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+[data-mat='palm-springs'] .seat-score.is-pos { color: #047857; }
+[data-mat='palm-springs'] .seat-score.is-neg { color: #dc2626; }
+
+[data-mat='palm-springs'] .opponent-rack {
+    background: rgba(12, 62, 68, 0.22);
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+[data-mat='palm-springs'] .east-long { display: inline; }
+[data-mat='palm-springs'] .east-short { display: none; }
+
+/* ---- Sculpted Environment Action Buttons ------------------------------- */
+
+/* 1. Chinoiserie Garden Party buttons */
+[data-env='chinoiserie'] .action-btn {
+    background: linear-gradient(180deg, #fcfaf3 0%, #efe9d8 100%);
+    color: #24332a;
+    border: 1.5px solid #6b9e84;
+    border-radius: 999px;
+    box-shadow:
+        0 4px 0 #4d8067,
+        0 7px 14px rgba(34, 58, 44, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+[data-env='chinoiserie'] .action-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffffff 0%, #f6f0e0 100%);
+    border-color: #3e7058;
+    color: #16241b;
+}
+
+[data-env='chinoiserie'] .action-btn.discard-ready {
+    background: linear-gradient(180deg, #3f8a67, #27694b);
+    border-color: #84c5a5;
+    color: #ffffff;
+    box-shadow: 0 4px 0 #194732, 0 7px 14px rgba(25, 71, 50, 0.3);
+}
+
+[data-env='chinoiserie'] .action-btn.call-ready {
+    background: linear-gradient(180deg, #d85040, #b33223);
+    border-color: #f6aba2;
+    color: #ffffff;
+    box-shadow: 0 4px 0 #7f1e13, 0 0 16px rgba(216, 80, 64, 0.45);
+}
+
+[data-env='chinoiserie'] .action-btn.pause-btn.hold-ready {
+    background: linear-gradient(180deg, #fffcf2, #f8eccb);
+    border: 3px solid #eab308;
+    color: #3a2705;
+    box-shadow: 0 4px 0 #b8870b, 0 0 14px rgba(234, 179, 8, 0.45);
+}
+
+[data-env='chinoiserie'] .action-btn.mahjong-btn {
+    background: radial-gradient(circle at 35% 28%, #f8df8c 0%, #d4a336 62%, #a67818 100%);
+    border: 2px solid #fae8aa;
+    color: #2d1e04;
+    font-family: var(--font-display);
+    font-weight: 800;
+    box-shadow: 0 4px 0 #7b550b, 0 8px 18px rgba(138, 97, 16, 0.4);
+}
+
+[data-env='chinoiserie'] .reference-btn {
+    background: linear-gradient(180deg, #fcfaf2, #f1e6d2);
+    border: 2px solid #d9796c;
+    color: #4a2822;
+    box-shadow: 0 4px 0 #b8584b, 0 6px 14px rgba(0, 0, 0, 0.22);
+}
+
+/* 2. Palm Springs Resort Pop buttons */
+[data-env='palm-springs'] .action-btn {
+    background: linear-gradient(180deg, #ffffff, #e6eff6);
+    color: #0f172a;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    font-weight: 700;
+    box-shadow: 0 4px 0 #94a3b8, 0 7px 14px rgba(15, 23, 42, 0.22);
+}
+
+[data-env='palm-springs'] .action-btn.discard-btn {
+    background: linear-gradient(180deg, #22c55e, #16a34a);
+    border-color: #86efac;
+    color: #ffffff;
+    box-shadow: 0 4px 0 #15803d, 0 7px 14px rgba(21, 128, 61, 0.28);
+}
+
+[data-env='palm-springs'] .action-btn.call-btn {
+    background: linear-gradient(180deg, #fb7185, #ef4444);
+    border-color: #fda4af;
+    color: #ffffff;
+    box-shadow: 0 4px 0 #b91c1c, 0 7px 14px rgba(185, 28, 28, 0.28);
+}
+
+[data-env='palm-springs'] .action-btn.pause-btn.hold-ready,
+[data-env='palm-springs'] .action-btn.pause-btn {
+    background: linear-gradient(180deg, #fde047, #eab308);
+    border-color: #fef08a;
+    color: #422006;
+    box-shadow: 0 4px 0 #ca8a04, 0 7px 14px rgba(202, 138, 4, 0.28);
+}
+
+[data-env='palm-springs'] .action-btn.pass-btn {
+    background: linear-gradient(180deg, #60a5fa, #3b82f6);
+    border-color: #bfdbfe;
+    color: #ffffff;
+    box-shadow: 0 4px 0 #1d4ed8, 0 7px 14px rgba(29, 78, 216, 0.28);
+}
+
+[data-env='palm-springs'] .action-btn.mahjong-btn {
+    background: linear-gradient(180deg, #facc15, #d97706);
+    border-color: #fef08a;
+    color: #361c02;
+    font-weight: 800;
+    box-shadow: 0 4px 0 #92400e, 0 8px 16px rgba(146, 64, 14, 0.35);
+}
+
+[data-env='palm-springs'] .reference-btn {
+    background: linear-gradient(180deg, #a5f3fc, #4fd1d6);
+    border: 2px solid #ffffff;
+    color: #083344;
+    box-shadow: 0 4px 0 #158086, 0 6px 14px rgba(0, 0, 0, 0.22);
+}
+
+/* 3. Storybook Woodblock buttons */
+[data-env='storybook'] .action-btn {
+    border-radius: 999px;
+    border: 2px solid #d4af37;
+    box-shadow: 0 4px 0 #2b1a0a, 0 7px 16px rgba(0, 0, 0, 0.45);
+}
+
+[data-env='storybook'] .action-btn.discard-btn {
+    background: linear-gradient(180deg, #d84b2c, #a42c16);
+    color: #fff7ee;
+}
+
+[data-env='storybook'] .action-btn.call-btn {
+    background: linear-gradient(180deg, #328c56, #1d5d36);
+    color: #f3fdf6;
+}
+
+[data-env='storybook'] .action-btn.pass-btn {
+    background: linear-gradient(180deg, #3576b8, #1d4c80);
+    color: #f0f7ff;
+}
+
+[data-env='storybook'] .action-btn.pause-btn.hold-ready {
+    background: linear-gradient(180deg, #e7b84b, #b27b1a);
+    border-color: #fff0bd;
+    color: #281903;
+}
+
+[data-env='storybook'] .action-btn.mahjong-btn {
+    background: radial-gradient(circle at 35% 28%, #ffe799 0%, #e09c24 65%, #a15c0c 100%);
+    border-color: #fff2c2;
+    color: #291302;
+    font-family: var(--font-display);
+    font-weight: 800;
+}
+
+[data-env='storybook'] .reference-btn {
+    background: linear-gradient(180deg, #f6ead0, #dfc89c);
+    border: 2px solid #8a642c;
+    border-radius: 8px;
+    color: #36240c;
+    font-family: var(--font-display);
+    box-shadow: 0 4px 0 #573d17, 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+/* Light-environment scoreboard & tile count readability */
+[data-mat='chinoiserie'] .tile-count,
+[data-mat='palm-springs'] .tile-count {
+    padding: 3px 12px;
+    border-radius: 999px;
+}
+
+@media (max-width: 639px) {
+    .mat-corner {
+        width: 112px;
+        opacity: 0.72;
+    }
+
+    .mat-compass {
+        display: none;
+    }
+
+    .opponent-avatar-badge {
+        width: 22px;
+        height: 22px;
+    }
+
+    [data-mat='palm-springs'] .east-long { display: none; }
+    [data-mat='palm-springs'] .east-short { display: inline; }
+}

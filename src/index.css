@@ -48,6 +48,39 @@
    ============================================================ */
 
 .app-shell,
+[data-mat='chinoiserie'] {
+  --mat-center: #f7f3e8;
+  --mat-edge: #eae2cf;
+  --rail-a: #7aa392;
+  --rail-b: #537b6b;
+  --mat-trim: rgba(74, 127, 102, 0.52);
+  --mat-motif: none;
+  --mat-motif-size: auto;
+  --mat-motif-opacity: 0;
+}
+
+[data-mat='palm-springs'] {
+  --mat-center: #6cc8c9;
+  --mat-edge: #4eaeb0;
+  --rail-a: #faf4e6;
+  --rail-b: #e6dac2;
+  --mat-trim: rgba(255, 255, 255, 0.45);
+  --mat-motif: none;
+  --mat-motif-size: auto;
+  --mat-motif-opacity: 0;
+}
+
+[data-mat='storybook'] {
+  --mat-center: #39516c;
+  --mat-edge: #1e3045;
+  --rail-a: #b87b42;
+  --rail-b: #744419;
+  --mat-trim: rgba(228, 188, 99, 0.55);
+  --mat-motif: none;
+  --mat-motif-size: auto;
+  --mat-motif-opacity: 0;
+}
+
 [data-mat='emerald'] {
   --mat-center: #2d6a4f;
   --mat-edge: #173a2b;
@@ -237,7 +270,7 @@ body {
   flex-direction: column;
 }
 
-/* The wooden rail around the playing surface */
+/* Surrounding tabletop surface around the mat */
 .app-shell {
   width: 100%;
   height: 100%;
@@ -259,6 +292,30 @@ body {
   box-shadow:
     inset 0 1px 0 rgba(255, 232, 170, 0.16),
     inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+}
+
+.app-shell[data-mat='chinoiserie'] {
+  background:
+    radial-gradient(ellipse 70% 50% at 15% 10%, rgba(255, 250, 230, 0.25), transparent 65%),
+    linear-gradient(155deg, #8ab1a0, #557e6d);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.app-shell[data-mat='palm-springs'] {
+  background:
+    radial-gradient(ellipse 65% 50% at 20% 8%, rgba(255, 255, 255, 0.45), transparent 65%),
+    linear-gradient(155deg, #fbf6ea, #e5dac1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.app-shell[data-mat='storybook'] {
+  background:
+    repeating-linear-gradient(91deg,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(55, 25, 8, 0.12) 4px,
+      rgba(0, 0, 0, 0) 9px,
+      rgba(255, 222, 170, 0.05) 15px),
+    linear-gradient(155deg, #be8145, #6c3e16);
 }
 
 /* Utility Classes */

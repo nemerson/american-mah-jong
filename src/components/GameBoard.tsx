@@ -8,6 +8,9 @@ import { checkMahJong, getTileKey } from '../engine/rules';
 import { canCallDiscard, exposureKey, isValidExposure, resolveCallTiles } from '../engine/calls';
 import { BLIND_PASS_PHASES } from '../engine/charleston';
 import { soundEngine } from '../audio/soundEngine';
+import { useEnvironment, useMatId } from '../theme/TileStyleContext';
+import type { EnvironmentId } from '../theme/themes';
+import { ChinoiserieDiscardDish, MatDecorationLayer, OpponentAvatar } from './EnvironmentArt';
 import { PlayerHand } from './PlayerHand';
 import { MahJongTile } from './Tile';
 import { WinningHandsReference } from './WinningHandsReference';
@@ -95,15 +98,22 @@ const ExposureDisplay: React.FC<{
 const OpponentSeat: React.FC<{
     seat: PlayerSeatView;
     position: 'across' | 'left' | 'right';
+    env: EnvironmentId | 'custom';
     isActive: boolean;
     isEast: boolean;
     score: number;
     swappableExposureIndices?: Set<number>;
-}> = ({ seat, position, isActive, isEast, score, swappableExposureIndices }) => (
+}> = ({ seat, position, env, isActive, isEast, score, swappableExposureIndices }) => (
     <div className={`opponent-seat seat-${position}${isActive ? ' is-active-seat' : ''}`}>
         <div className="opponent-header">
+            <OpponentAvatar env={env} position={position} name={seat.name} />
             <span className={`player-label${isActive ? ' is-active' : ''}`}>{seat.name}</span>
-            {isEast && <span className="east-pill" title="East (Dealer)">E</span>}
+            {isEast && (
+                <span className="east-pill" title="East (Dealer)">
+                    <span className="east-short">E</span>
+                    <span className="east-long">DEALER</span>
+                </span>
+            )}
             <span className={`seat-score${scoreClass(score)}`} title="Session score">
                 {formatScore(score)}
             </span>
@@ -159,6 +169,8 @@ interface GameBoardProps {
 }
 
 export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => {
+    const env = useEnvironment();
+    const matId = useMatId();
     // One stable transport for this board's lifetime (lazy init runs once). A
     // provided transport (multiplayer) is reused; otherwise we run locally.
     const [transport] = useState<GameTransport>(() => injected ?? createLocalTransport(readSavedCardId()));
@@ -710,6 +722,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     return (
         <div className={`game-board${isPaused ? ' is-paused' : ''}`}>
+            <MatDecorationLayer matId={matId} />
             <button
                 type="button"
                 className="action-btn reference-btn"
@@ -724,6 +737,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
             <OpponentSeat
                 seat={acrossSeat}
                 position="across"
+                env={env}
                 isActive={isAcrossActive}
                 isEast={view.eastPlayerIndex === (view.mySeat + 2) % 4}
                 score={view.scores[(view.mySeat + 2) % 4] ?? 0}
@@ -732,6 +746,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
             <OpponentSeat
                 seat={leftSeat}
                 position="left"
+                env={env}
                 isActive={isLeftActive}
                 isEast={view.eastPlayerIndex === (view.mySeat + 3) % 4}
                 score={view.scores[(view.mySeat + 3) % 4] ?? 0}
@@ -766,6 +781,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                 </AnimatePresence>
 
                 <div className="discard-pile">
+                    {matId === 'chinoiserie' && <ChinoiserieDiscardDish />}
                     <AnimatePresence>
                         {tableCallout && (
                             <motion.div
@@ -815,6 +831,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
             <OpponentSeat
                 seat={rightSeat}
                 position="right"
+                env={env}
                 isActive={isRightActive}
                 isEast={view.eastPlayerIndex === (view.mySeat + 1) % 4}
                 score={view.scores[(view.mySeat + 1) % 4] ?? 0}
@@ -1030,7 +1047,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                     ) : (
                         <>
                             <button
-                                className={`action-btn${selectedTileIds.length === 1 && view.phase === 'discard' && view.currentPlayerIndex === view.mySeat ? ' discard-ready' : ''}`}
+                                className={`action-btn discard-btn${selectedTileIds.length === 1 && view.phase === 'discard' && view.currentPlayerIndex === view.mySeat ? ' discard-ready' : ''}`}
                                 disabled={selectedTileIds.length !== 1 || view.phase !== 'discard' || view.currentPlayerIndex !== view.mySeat}
                                 onClick={handleDiscard}
                             >
@@ -1038,7 +1055,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                             </button>
                             <div className="call-btn-wrap">
                                 <button
-                                    className={`action-btn ${canHumanCall ? 'call-ready' : ''}`}
+                                    className={`action-btn call-btn ${canHumanCall ? 'call-ready' : ''}`}
                                     disabled={!canHumanCall}
                                     onClick={handleCall}
                                     title={canHumanCall
@@ -1086,7 +1103,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 </button>
                             )}
                             <button
-                                className={`action-btn${view.phase !== 'call' ? ' is-hidden-slot' : ''}`}
+                                className={`action-btn pass-btn${view.phase !== 'call' ? ' is-hidden-slot' : ''}`}
                                 tabIndex={view.phase === 'call' ? 0 : -1}
                                 onClick={handlePassCall}
                             >
@@ -1100,7 +1117,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 Swap for Joker
                             </button>
                             <button
-                                className={`action-btn primary-btn${canHumanWinOnDiscard ? ' call-ready' : ''}`}
+                                className={`action-btn primary-btn mahjong-btn${canHumanWinOnDiscard ? ' call-ready' : ''}`}
                                 onClick={handleCallMahJong}
                             >
                                 MAH JONG!

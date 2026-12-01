@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
 
-// Mats and tile sets are styled entirely in CSS via the
-// [data-mat] / [data-tiles] attributes on the app shell.
-// This file is the catalog the settings panel renders from.
+// Environments, mats, and tile sets are styled across CSS ([data-env],
+// [data-mat], [data-tiles]) and context-driven SVG illustrators.
+
+export type EnvironmentId = 'chinoiserie' | 'palm-springs' | 'storybook';
+
+export interface EnvironmentOption {
+    id: EnvironmentId;
+    name: string;
+    subtitle: string;
+    description: string;
+    mat: string;
+    tiles: string;
+}
 
 export interface MatOption {
     id: string;
@@ -15,16 +25,19 @@ export interface MatOption {
 }
 
 // How TileFace renders the artwork for a set. Colors still come from CSS
-// ([data-tiles] in Tile.css); artStyle controls the *drawing treatment* —
-// the thing that makes a set a real design rather than a recolor.
+// ([data-tiles] in Tile.css); artStyle controls both bespoke artwork renderers
+// (for the 3 full environments) and SVG filter treatments for legacy sets.
 export type TileArtStyle =
-    | 'classic'    // crisp tournament ink (Ivory) — the Stage 1 look
-    | 'engraved'   // carved-stone bevel + inner highlight (Jade)
-    | 'retro'      // rounded, bold, art-deco flair (Bakelite)
-    | 'inlay'      // thin gold-leaf outlines (Onyx)
-    | 'linework'   // delicate thin strokes (Rose)
-    | 'neon'       // glowing outline, no fill (Neon Arcade)
-    | 'watercolor'; // soft painted washes (Watercolor Garden)
+    | 'chinoiserie'  // Painted porcelain floral dots, songbird 1-bam, crowned Joker
+    | 'palm-springs' // Resort pop citrus dots, flamingo 1-bam, sunglasses Joker
+    | 'storybook'    // Woodblock koi dots, flying crane 1-bam, kitsune fox Joker
+    | 'classic'      // crisp tournament ink (Ivory)
+    | 'engraved'     // carved-stone bevel + inner highlight (Jade)
+    | 'retro'        // rounded, bold, art-deco flair (Bakelite)
+    | 'inlay'        // thin gold-leaf outlines (Onyx)
+    | 'linework'     // delicate thin strokes (Rose)
+    | 'neon'         // glowing outline, no fill (Neon Arcade)
+    | 'watercolor';  // soft painted washes (Watercolor Garden)
 
 export interface TileSetOption {
     id: string;
@@ -37,14 +50,65 @@ export interface TileSetOption {
     accent: string;
 }
 
+export const ENVIRONMENTS: EnvironmentOption[] = [
+    {
+        id: 'chinoiserie',
+        name: 'Chinoiserie Garden Party',
+        subtitle: 'Boutique Painted Porcelain',
+        description: 'Stitched cream linen with peony corners, turquoise porcelain tiles & coral acrylic rack',
+        mat: 'chinoiserie',
+        tiles: 'chinoiserie',
+    },
+    {
+        id: 'palm-springs',
+        name: 'Palm Springs Resort Pop',
+        subtitle: 'Mid-Century Candy Acrylic',
+        description: 'Aqua & terracotta geometric mat, citrus/flamingo tiles, tangerine acrylic & playful buttons',
+        mat: 'palm-springs',
+        tiles: 'palm-springs',
+    },
+    {
+        id: 'storybook',
+        name: 'Storybook Woodblock',
+        subtitle: 'Hand-Crafted Folk Art',
+        description: 'Embroidered indigo linen, crane/koi/fox tiles, honey-oak rack & animal portraits',
+        mat: 'storybook',
+        tiles: 'storybook',
+    },
+];
+
 export const MATS: MatOption[] = [
+    {
+        id: 'chinoiserie',
+        name: 'Garden Linen',
+        description: 'Stitched cream mat with peonies',
+        feltCenter: '#f6f1e4',
+        feltEdge: '#eae2cf',
+        rail: '#699181',
+    },
+    {
+        id: 'palm-springs',
+        name: 'Poolside Terracotta',
+        description: 'Woven aqua & retro geometric frame',
+        feltCenter: '#68c3c4',
+        feltEdge: '#4ca6a9',
+        rail: '#d96c43',
+    },
+    {
+        id: 'storybook',
+        name: 'Indigo Embroidered',
+        description: 'Indigo weave & gilt wave corners',
+        feltCenter: '#39516c',
+        feltEdge: '#203247',
+        rail: '#a66b34',
+    },
     {
         id: 'emerald',
         name: 'Emerald Felt',
         description: 'Classic card-room green',
         feltCenter: '#2d6a4f',
         feltEdge: '#1b4332',
-        rail: '#5d3a1a'
+        rail: '#5d3a1a',
     },
     {
         id: 'burgundy',
@@ -52,7 +116,7 @@ export const MATS: MatOption[] = [
         description: 'Deep wine-red velvet',
         feltCenter: '#7a2734',
         feltEdge: '#4a141e',
-        rail: '#3a2317'
+        rail: '#3a2317',
     },
     {
         id: 'midnight',
@@ -60,7 +124,7 @@ export const MATS: MatOption[] = [
         description: 'Moody navy lounge',
         feltCenter: '#1e3a5f',
         feltEdge: '#0f2240',
-        rail: '#1f2937'
+        rail: '#1f2937',
     },
     {
         id: 'walnut',
@@ -68,7 +132,7 @@ export const MATS: MatOption[] = [
         description: 'Warm polished wood',
         feltCenter: '#6b4226',
         feltEdge: '#452815',
-        rail: '#2b1810'
+        rail: '#2b1810',
     },
     {
         id: 'teal',
@@ -76,7 +140,7 @@ export const MATS: MatOption[] = [
         description: 'Fresh coastal teal',
         feltCenter: '#1f6f6b',
         feltEdge: '#11403e',
-        rail: '#4a3728'
+        rail: '#4a3728',
     },
     {
         id: 'horse',
@@ -84,7 +148,7 @@ export const MATS: MatOption[] = [
         description: 'Crimson + gold fret border',
         feltCenter: '#8a2f1d',
         feltEdge: '#45120a',
-        rail: '#7a5320'
+        rail: '#7a5320',
     },
     {
         id: 'deco',
@@ -92,11 +156,38 @@ export const MATS: MatOption[] = [
         description: 'Emerald & gilt sunburst',
         feltCenter: '#20312f',
         feltEdge: '#0c1716',
-        rail: '#1c1c1f'
-    }
+        rail: '#1c1c1f',
+    },
 ];
 
 export const TILE_SETS: TileSetOption[] = [
+    {
+        id: 'chinoiserie',
+        name: 'Painted Porcelain',
+        description: 'Turquoise backs & botanical art',
+        artStyle: 'chinoiserie',
+        face: '#fcfbf7',
+        ink: '#1f4469',
+        accent: '#c43b2b',
+    },
+    {
+        id: 'palm-springs',
+        name: 'Resort Candy',
+        description: 'Tangerine-pink acrylic & retro pop',
+        artStyle: 'palm-springs',
+        face: '#ffffff',
+        ink: '#0f172a',
+        accent: '#ff6b35',
+    },
+    {
+        id: 'storybook',
+        name: 'Woodblock Folk',
+        description: 'Vermilion lacquer & storybook art',
+        artStyle: 'storybook',
+        face: '#fcf3dc',
+        ink: '#221d18',
+        accent: '#b83221',
+    },
     {
         id: 'ivory',
         name: 'Classic Ivory',
@@ -104,7 +195,7 @@ export const TILE_SETS: TileSetOption[] = [
         artStyle: 'classic',
         face: '#fdfbf4',
         ink: '#1e293b',
-        accent: '#c0392b'
+        accent: '#c0392b',
     },
     {
         id: 'bakelite',
@@ -113,7 +204,7 @@ export const TILE_SETS: TileSetOption[] = [
         artStyle: 'retro',
         face: '#e8b84b',
         ink: '#3d2b1f',
-        accent: '#8e2f1c'
+        accent: '#8e2f1c',
     },
     {
         id: 'jade',
@@ -122,7 +213,7 @@ export const TILE_SETS: TileSetOption[] = [
         artStyle: 'engraved',
         face: '#d7e8d4',
         ink: '#1c3a2a',
-        accent: '#a02c2c'
+        accent: '#a02c2c',
     },
     {
         id: 'onyx',
@@ -131,7 +222,7 @@ export const TILE_SETS: TileSetOption[] = [
         artStyle: 'inlay',
         face: '#23252b',
         ink: '#e7d9ad',
-        accent: '#e0b84e'
+        accent: '#e0b84e',
     },
     {
         id: 'rose',
@@ -140,7 +231,7 @@ export const TILE_SETS: TileSetOption[] = [
         artStyle: 'linework',
         face: '#f7e2e4',
         ink: '#4a2530',
-        accent: '#b03a52'
+        accent: '#b03a52',
     },
     {
         id: 'neon',
@@ -149,7 +240,7 @@ export const TILE_SETS: TileSetOption[] = [
         artStyle: 'neon',
         face: '#14131f',
         ink: '#e9f7ff',
-        accent: '#ff3da6'
+        accent: '#ff3da6',
     },
     {
         id: 'watercolor',
@@ -158,27 +249,42 @@ export const TILE_SETS: TileSetOption[] = [
         artStyle: 'watercolor',
         face: '#f9f6ef',
         ink: '#3a4a52',
-        accent: '#c96a8e'
-    }
+        accent: '#c96a8e',
+    },
 ];
 
 export interface ThemeSelection {
+    environment: EnvironmentId | 'custom';
     mat: string;
     tiles: string;
 }
 
 const STORAGE_KEY = 'amj-theme';
 
-const DEFAULT_THEME: ThemeSelection = { mat: 'emerald', tiles: 'ivory' };
+const DEFAULT_THEME: ThemeSelection = {
+    environment: 'chinoiserie',
+    mat: 'chinoiserie',
+    tiles: 'chinoiserie',
+};
+
+function resolveEnvironment(mat: string, tiles: string): EnvironmentId | 'custom' {
+    const match = ENVIRONMENTS.find(e => e.mat === mat && e.tiles === tiles);
+    return match ? match.id : 'custom';
+}
 
 function loadTheme(): ThemeSelection {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return DEFAULT_THEME;
         const parsed = JSON.parse(raw) as Partial<ThemeSelection>;
+        // Upgrade legacy pre-environment saves cleanly to the new default showcase look.
+        if (!parsed.environment) return DEFAULT_THEME;
+        const mat = MATS.some(m => m.id === parsed.mat) ? parsed.mat! : DEFAULT_THEME.mat;
+        const tiles = TILE_SETS.some(t => t.id === parsed.tiles) ? parsed.tiles! : DEFAULT_THEME.tiles;
         return {
-            mat: MATS.some(m => m.id === parsed.mat) ? parsed.mat! : DEFAULT_THEME.mat,
-            tiles: TILE_SETS.some(t => t.id === parsed.tiles) ? parsed.tiles! : DEFAULT_THEME.tiles
+            environment: resolveEnvironment(mat, tiles),
+            mat,
+            tiles,
         };
     } catch {
         return DEFAULT_THEME;
@@ -198,7 +304,20 @@ export function useTheme() {
 
     return {
         theme,
-        setMat: (mat: string) => setTheme(t => ({ ...t, mat })),
-        setTiles: (tiles: string) => setTheme(t => ({ ...t, tiles }))
+        setEnvironment: (envId: EnvironmentId) => {
+            const found = ENVIRONMENTS.find(e => e.id === envId);
+            if (!found) return;
+            setTheme({ environment: found.id, mat: found.mat, tiles: found.tiles });
+        },
+        setMat: (mat: string) => setTheme(t => ({
+            environment: resolveEnvironment(mat, t.tiles),
+            mat,
+            tiles: t.tiles,
+        })),
+        setTiles: (tiles: string) => setTheme(t => ({
+            environment: resolveEnvironment(t.mat, tiles),
+            mat: t.mat,
+            tiles,
+        })),
     };
 }

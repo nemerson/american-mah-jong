@@ -389,3 +389,30 @@
         white-space: normal;
     }
 }
+
+/* Subtle environment harmonization on the Reference Card */
+[data-env='chinoiserie'] .card-reference {
+    border-color: #6b9e84;
+}
+
+[data-env='chinoiserie'] .section-name {
+    background: linear-gradient(90deg, #355e49, #4e8067);
+}
+
+[data-env='palm-springs'] .card-reference {
+    background: linear-gradient(170deg, #ffffff 0%, #f8fafc 100%);
+    border-color: #38a3a7;
+}
+
+[data-env='palm-springs'] .section-name {
+    background: linear-gradient(90deg, #0d9488, #14b8a6);
+}
+
+[data-env='storybook'] .card-reference {
+    border-color: #c89b44;
+}
+
+[data-env='storybook'] .section-name {
+    background: linear-gradient(90deg, #273c54, #3b5878);
+    color: #fae3a2;
+}

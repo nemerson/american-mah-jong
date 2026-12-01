@@ -77,6 +77,25 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
 
 ## Completed (for reference)
 
+### Three full selectable environments ✅ (2026-12-01)
+- **Full World Themes (`src/theme/themes.ts`, `src/theme/TileStyleContext.tsx`, `src/App.tsx`)** —
+  added `ENVIRONMENTS` (`chinoiserie` default, `palm-springs`, `storybook`) pairing bespoke
+  illustrated tilesets, woven mats, physical racks, opponent portrait medallions, and custom
+  3D action buttons, while retaining custom mix-and-match across all mats and tiles in
+  `SettingsPanel.tsx` (`Environments` / `Worlds | Tiles | Mats`).
+- **Illustrated SVG Mats, Dishes & Portraits (`src/components/EnvironmentArt.tsx`)** —
+  built `MatDecorationLayer`, `ChinoiserieDiscardDish`, and `OpponentAvatar` rendered via
+  inline vector artwork: stitched cream linen with peony corners + scalloped porcelain dish
+  (`Chinoiserie Garden Party`), terracotta mid-century geometric carpet + retro sunglasses
+  portraits (`Palm Springs Resort Pop`), and gold-embroidered indigo linen + Owl/Badger/Red Panda
+  portraits + mitered honey-oak discard tray (`Storybook Woodblock`).
+- **Three Custom Illustrated Tilesets (`src/components/TileFace.tsx`, `src/components/Tile.css`, `src/components/PlayerHand.css`)** —
+  created bespoke SVG tile families (floral rosettes, songbird 1-Bam, crowned Jester on
+  turquoise porcelain; citrus dots, flamingo 1-Bam, coiled dragons, sunglasses sunburst on
+  tangerine-pink candy acrylic; koi pond 1-Dot, flying crane 1-Bam, dragon masks, kitsune
+  fox Joker on vermilion lacquer), laminated two-tone 3D tile undersides, and matching
+  coral-acrylic+brass, clear-mint acrylic, and carved honey-oak racks.
+
 ### Pause & call-window timing fix ✅ (2026-12-01)
 - **Unified 7-second call window & server-synced `✋ Hold (7s)` (`src/net/gameSession.ts`, `src/net/remoteTransport.ts`, `server/room.ts`, `src/components/GameBoard.tsx`)** —
   `RemoteTransport` and `LocalTransport` now share identical pause and call-timer behavior

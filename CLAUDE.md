@@ -135,27 +135,26 @@ pending timers.
 
 ### Visual / theme layer
 
-Tile and mat theming is split across CSS variables and a React context:
+Three full selectable environments (`Chinoiserie Garden Party` default, `Palm Springs Resort Pop`,
+`Storybook Woodblock`) plus 7 legacy tile sets and 7 legacy mats are driven via CSS
+`[data-env]`/`[data-mat]`/`[data-tiles]` variables and React contexts:
 
-- `src/theme/themes.ts` — `TILE_SETS` (7 sets) and `MATS` (7 mats); `useTheme` hook
-  persists selection to localStorage via `[data-tiles]` / `[data-mat]` on the app shell.
-- `src/theme/TileStyleContext.tsx` — React context that carries `TileArtStyle` from the
-  active set to `TileFace` without prop-drilling. Provided once in `App.tsx`.
-- `src/components/TileFace.tsx` — SVG tile art; artwork-driven (pips, bamboo canes,
-  Chinese numerals, compass-rose winds, etc.). Art style (neon glow, jade bevel, gold
-  inlay, watercolor wash, etc.) driven by `TileArtStyle` via SVG filters.
-- `src/components/Tile.css` — per-`[data-tiles]` color palettes.
-- `src/index.css` — `Cinzel`/`JetBrains Mono`/`Outfit` font tokens, per-`[data-mat]` felt
-  variables, `--mat-motif` CSS patterns for `GameBoard.css::after`, and wooden table rail styling.
-- `src/components/WinningHandsReference.tsx` — responsive reference card modal with
-  card selector pills, persisted `A− / A / A+` text-size scaling (`amj-card-scale`),
-  and live hand-description footer (anchored above row 3 so the hand stays unblurred).
-
-**Tile sets (7):** Classic Ivory, Vintage Bakelite, Imperial Jade, Onyx & Gold, Rose
-Quartz, Neon Arcade, Watercolor Garden. Each has a distinct `artStyle` and tile back.
-
-**Mats (7):** Emerald Felt, Burgundy Club, Midnight Blue, Walnut Table, Pacific Teal,
-Year of the Horse, Art Deco Parlor. Each has a low-contrast felt motif layer.
+- `src/theme/themes.ts` — `ENVIRONMENTS` (3 full worlds), `MATS` (10 mats), and
+  `TILE_SETS` (10 sets); `useTheme` persists selection (`environment`, `mat`, `tiles`) to
+  `localStorage` (`amj-theme`).
+- `src/theme/TileStyleContext.tsx` — React contexts carrying `TileArtStyle`, `EnvironmentId`,
+  and active `mat` ID from `App.tsx` to `TileFace`, `GameBoard`, `SettingsPanel`, and
+  `EnvironmentArt` without prop-drilling.
+- `src/components/EnvironmentArt.tsx` — bespoke inline SVG mat decorations
+  (`MatDecorationLayer`), scalloped porcelain discard dish (`ChinoiserieDiscardDish`),
+  and per-environment illustrated opponent medallions (`OpponentAvatar`).
+- `src/components/TileFace.tsx` — SVG tile art with dedicated custom illustrators for the
+  3 flagship environments (floral medallions + songbird + crowned Jester; citrus slices +
+  flamingo + coiled dragons + sunglasses sunburst; koi pond + flying crane + dragon masks +
+  kitsune fox Joker) plus SVG filter treatments for the 7 legacy sets.
+- `src/components/Tile.css` — per-`[data-tiles]` laminated two-tone 3D tile bodies and backs.
+- `src/index.css` & `src/components/PlayerHand.css` — per-`[data-mat]` tabletops/mats and
+  coral-acrylic+brass, clear-mint acrylic, and honey-oak racks.
 
 **FlowerTile.value** is now 1–8 (was 1–4 cycling). Values 1–4 render as four distinct
 flower blooms; 5–8 render as the four Seasons (Spring/Summer/Autumn/Winter). All 8

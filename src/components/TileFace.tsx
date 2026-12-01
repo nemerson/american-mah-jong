@@ -321,14 +321,423 @@ function styleEnvelope(style: TileArtStyle, id: string): StyleEnvelope {
                 ),
                 groupProps: { filter: `url(#${id})` },
             };
+        case 'chinoiserie':
+        case 'palm-springs':
+        case 'storybook':
         case 'classic':
         default:
             return { filter: () => null, groupProps: {} };
     }
 }
 
+const CornerBadge: React.FC<{ label: string | number; color: string }> = ({ label, color }) => (
+    <g>
+        <rect x={2} y={2.5} width={13} height={15} rx={3.5}
+            fill="var(--tile-face-flat)" opacity={0.9} />
+        <text x={8.5} y={14.5} textAnchor="middle" fontSize={12} fontWeight={800} fill={color}>{label}</text>
+    </g>
+);
+
+// ---- Environment-specific bespoke SVG tileset artwork ----------------------
+
+// 1. Chinoiserie Garden Party: painted porcelain floral rosettes, songbird, crowned Jester
+const ChinoiserieDot: React.FC<{ x: number; y: number; r: number; color: string }> = ({ x, y, r, color }) => (
+    <g transform={`translate(${x},${y})`}>
+        <circle r={r} fill="none" stroke={color} strokeWidth={Math.max(1.8, r * 0.28)} />
+        <circle r={r * 0.68} fill={color} opacity={0.14} />
+        {[0, 45, 90, 135, 180, 225, 270, 315].map(deg => (
+            <ellipse key={deg} cx={0} cy={-r * 0.45} rx={r * 0.16} ry={r * 0.28}
+                fill={color} opacity={0.82} transform={`rotate(${deg})`} />
+        ))}
+        <circle r={r * 0.24} fill="var(--tile-face-flat)" stroke={color} strokeWidth={1.2} />
+    </g>
+);
+
+const ChinoiserieSongbird: React.FC = () => (
+    <g>
+        {/* delicate bamboo twig perch */}
+        <path d="M12 66 Q28 54 49 48" stroke="#2d7050" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+        <path d="M41 51 q8 -7 12 -4 q-5 7 -12 4z" fill="#3a8a63" />
+        <path d="M18 62 q-8 -5 -10 -10 q8 1 10 10z" fill="#3a8a63" />
+        {/* songbird perched cleanly on branch */}
+        <g transform="translate(31, 41)">
+            <ellipse cx={0} cy={2} rx={10} ry={12} fill="#1f5d8c" />
+            <ellipse cx={2} cy={4} rx={7} ry={8.5} fill="#f4d57b" />
+            <circle cx={-3} cy={-11} r={6.5} fill="#1f5d8c" />
+            <path d="M-9 -12 l-7 -1.5 l6 4z" fill="#c43b2b" />
+            <circle cx={-5} cy={-12} r={1.5} fill="#ffffff" />
+            <path d="M5 10 l10 11 l-6 -2 l1 6 l-9 -11z" fill="#174469" />
+        </g>
+    </g>
+);
+
+const ChinoiserieJoker: React.FC = () => (
+    <g>
+        {/* Gold crown with crimson & turquoise gems */}
+        <path d="M15 28 L18 14 L25 22 L30 11 L35 22 L42 14 L45 28 Z"
+            fill="#e5b342" stroke="#8c5f14" strokeWidth={1.4} strokeLinejoin="round" />
+        <circle cx={30} cy={19} r={2.2} fill="#c43b2b" />
+        <circle cx={21} cy={22} r={1.8} fill="#1e8e8e" />
+        <circle cx={39} cy={22} r={1.8} fill="#1e8e8e" />
+        {/* Cheerful porcelain jester face */}
+        <circle cx={30} cy={42} r={14} fill="#fdf5e8" stroke="#1f4469" strokeWidth={1.8} />
+        <circle cx={25} cy={40} r={1.9} fill="#1f4469" />
+        <circle cx={35} cy={40} r={1.9} fill="#1f4469" />
+        <circle cx={22} cy={45} r={2.8} fill="#f2919d" opacity={0.75} />
+        <circle cx={38} cy={45} r={2.8} fill="#f2919d" opacity={0.75} />
+        <circle cx={30} cy={43} r={2.4} fill="#c43b2b" />
+        <path d="M25 48 Q30 52.5 35 48" fill="none" stroke="#1f4469" strokeWidth={1.8} strokeLinecap="round" />
+        {/* Collar ruffle */}
+        <path d="M16 57 Q23 62 30 58 Q37 62 44 57" fill="none" stroke="#1e8e8e" strokeWidth={2.4} strokeLinecap="round" />
+        <text x={30} y={73} textAnchor="middle" fontSize={10.5} fontWeight={900} letterSpacing={1} fill="#c43b2b">JOKER</text>
+    </g>
+);
+
+// 2. Palm Springs Resort Pop: citrus slices, flamingo, retro coiled dragons, sunglasses sunburst
+const PalmSpringsDot: React.FC<{ x: number; y: number; r: number; idx: number }> = ({ x, y, r, idx }) => {
+    const pal = ['#ff7324', '#10b981', '#ec4899'];
+    const fill = pal[idx % 3];
+    return (
+        <g transform={`translate(${x},${y})`}>
+            <circle r={r} fill={fill} />
+            <circle r={r * 0.8} fill="#ffffff" opacity={0.9} />
+            <circle r={r * 0.68} fill={fill} />
+            {[0, 60, 120].map(deg => (
+                <line key={deg} x1={0} y1={-r * 0.68} x2={0} y2={r * 0.68}
+                    stroke="#ffffff" strokeWidth={Math.max(1.1, r * 0.16)} transform={`rotate(${deg})`} />
+            ))}
+            <circle r={r * 0.16} fill="#ffffff" />
+        </g>
+    );
+};
+
+const PalmSpringsFlamingo: React.FC = () => (
+    <g transform="translate(31, 44)">
+        {/* Standing leg + tucked leg */}
+        <path d="M-1 10 V27 M-5 27 H3" stroke="#f59e0b" strokeWidth={2.2} fill="none" strokeLinecap="round" />
+        <path d="M2 10 L7 16 L0 20" stroke="#f59e0b" strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Pink body + curved neck */}
+        <ellipse cx={1} cy={5} rx={10} ry={7.5} fill="#ec4899" />
+        <path d="M-3 3 q5 -2 7 3 q-6 2 -7 -3z" fill="#fbcfe8" />
+        <path d="M-7 3 C-12 -8 -3 -21 4 -18" fill="none" stroke="#ec4899" strokeWidth={4.5} strokeLinecap="round" />
+        <circle cx={4.5} cy={-18} r={4.2} fill="#ec4899" />
+        <path d="M8 -19 L14 -16 L9 -14 Z" fill="#1e293b" />
+        <circle cx={5.5} cy={-18.8} r={1.1} fill="#ffffff" />
+    </g>
+);
+
+const PalmSpringsCoiledDragon: React.FC<{ color: string; accent: string }> = ({ color, accent }) => (
+    <g transform="translate(30, 42)">
+        {/* Playful S-shaped resort dragon */}
+        <path d="M-10 -20 C8 -26, 15 -10, -2 -2 C-16 6, -12 24, 9 20 C16 18, 15 11, 10 12"
+            fill="none" stroke={color} strokeWidth={7} strokeLinecap="round" />
+        <path d="M-10 -20 C8 -26, 15 -10, -2 -2 C-16 6, -12 24, 9 20"
+            fill="none" stroke={accent} strokeWidth={2} strokeDasharray="3 4" strokeLinecap="round" />
+        {/* Head + horns */}
+        <circle cx={-10} cy={-20} r={5.5} fill={color} />
+        <path d="M-13 -25 L-16 -30 M-8 -25 L-6 -30" stroke={accent} strokeWidth={2} strokeLinecap="round" />
+        <circle cx={-12} cy={-21} r={1.4} fill="#ffffff" />
+    </g>
+);
+
+const PalmSpringsJoker: React.FC = () => (
+    <g transform="translate(30, 39)">
+        {/* Sunburst star */}
+        <polygon
+            points="0,-24 6,-9 22,-13 11,0 22,13 6,9 0,24 -6,9 -22,13 -11,0 -22,-13 -6,-9"
+            fill="#fbbf24" stroke="#b45309" strokeWidth={1.6} strokeLinejoin="round"
+        />
+        {/* Cool dark retro sunglasses */}
+        <path d="M-13 -4 H-1 L-3 4 Q-8 6 -12 2 Z" fill="#0f172a" stroke="#ffffff" strokeWidth={1.6} />
+        <path d="M13 -4 H1 L3 4 Q8 6 12 2 Z" fill="#0f172a" stroke="#ffffff" strokeWidth={1.6} />
+        <line x1={-1} y1={-3} x2={1} y2={-3} stroke="#ffffff" strokeWidth={1.6} />
+        <text x={0} y={32} textAnchor="middle" fontSize={10.5} fontWeight={900} letterSpacing={1.2} fill="#0f172a">JOKER</text>
+    </g>
+);
+
+// 3. Storybook Woodblock: Koi Pond 1-Dot, Folk Blossom Dots, Flying Crane 1-Bam, Dragon Masks, Fox Joker
+const StorybookKoiPond: React.FC = () => (
+    <g transform="translate(30, 44)">
+        <circle r={20} fill="#9dd2ce" stroke="#25544e" strokeWidth={2} />
+        {/* Lily pads */}
+        <circle cx={-7} cy={7} r={5.5} fill="#468c5e" />
+        <circle cx={9} cy={-8} r={4.5} fill="#5aa16f" />
+        {/* Pink lotus */}
+        <ellipse cx={-7} cy={7} rx={3.5} ry={2.2} fill="#f497a9" />
+        {/* Curved orange-and-white koi fish */}
+        <path d="M-4 -8 C6 -10, 12 0, 5 11 C1 15, -3 14, -2 9 C1 2, -2 -4, -4 -8 Z"
+            fill="#d94e28" stroke="#2c1d14" strokeWidth={1} />
+        <circle cx={-1} cy={-6} r={1.1} fill="#1c1510" />
+    </g>
+);
+
+const StorybookBlossomDot: React.FC<{ x: number; y: number; r: number; color: string }> = ({ x, y, r, color }) => (
+    <g transform={`translate(${x},${y})`}>
+        <circle r={r} fill="var(--tile-face-flat)" stroke={color} strokeWidth={Math.max(1.8, r * 0.28)} />
+        {[0, 72, 144, 216, 288].map(deg => (
+            <circle key={deg} cx={0} cy={-r * 0.42} r={r * 0.26}
+                fill={color} opacity={0.86} transform={`rotate(${deg})`} />
+        ))}
+        <circle r={r * 0.24} fill="#df9d2e" />
+    </g>
+);
+
+const StorybookFlyingCrane: React.FC = () => (
+    <g>
+        {/* Sprig of folk bamboo at base */}
+        <path d="M12 69 Q24 58 34 62 M16 64 L10 56" stroke="#2d6e43" strokeWidth={2} fill="none" strokeLinecap="round" />
+        {/* Graceful crane in flight */}
+        <g transform="translate(31, 38)">
+            {/* Back wing */}
+            <path d="M-2 -4 Q-16 -20 -21 -8 Q-12 -1 -3 2 Z" fill="#f7f1e1" stroke="#221d18" strokeWidth={1.4} />
+            {/* Body + tail feathers */}
+            <ellipse cx={0} cy={4} rx={8} ry={5} fill="#fcf8ed" stroke="#221d18" strokeWidth={1.4} />
+            <path d="M-7 6 L-15 12 L-9 12 L-13 17 L-4 9 Z" fill="#221d18" />
+            {/* Long neck & red crown */}
+            <path d="M6 2 Q13 -4 14 -12" fill="none" stroke="#fcf8ed" strokeWidth={3.5} strokeLinecap="round" />
+            <path d="M6 2 Q13 -4 14 -12" fill="none" stroke="#221d18" strokeWidth={1.3} strokeLinecap="round" />
+            <circle cx={14} cy={-13} r={3.4} fill="#fcf8ed" stroke="#221d18" strokeWidth={1.2} />
+            <circle cx={13.5} cy={-15.2} r={1.6} fill="#c43521" />
+            <path d="M17 -13 L23 -12 L17 -10 Z" fill="#df912a" />
+            {/* Trailing legs */}
+            <path d="M-6 7 L-18 16 M-3 8 L-15 19" stroke="#221d18" strokeWidth={1.4} strokeLinecap="round" />
+            {/* Foreground wing */}
+            <path d="M0 1 Q-10 -20 4 -22 Q8 -10 2 3 Z" fill="#fcf8ed" stroke="#221d18" strokeWidth={1.4} />
+        </g>
+    </g>
+);
+
+const StorybookDragonMask: React.FC<{ main: string; trim: string }> = ({ main, trim }) => (
+    <g transform="translate(30, 42)">
+        {/* Flowing mane / horns */}
+        <path d="M-16 -18 L-21 -26 L-9 -20 M16 -18 L21 -26 L9 -20" stroke={trim} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M-18 -8 Q-23 4 -15 14 Q-12 22 0 23 Q12 22 15 14 Q23 4 18 -8 Q15 -20 0 -21 Q-15 -20 -18 -8 Z"
+            fill={main} stroke="#221d18" strokeWidth={1.8} />
+        {/* Expressive eyes & brow */}
+        <path d="M-12 -7 Q-7 -12 -3 -6 M12 -7 Q7 -12 3 -6" fill="none" stroke={trim} strokeWidth={2.5} strokeLinecap="round" />
+        <ellipse cx={-7} cy={-3} rx={3.6} ry={2.6} fill="#fcf4df" />
+        <ellipse cx={7} cy={-3} rx={3.6} ry={2.6} fill="#fcf4df" />
+        <circle cx={-7} cy={-3} r={1.6} fill="#221d18" />
+        <circle cx={7} cy={-3} r={1.6} fill="#221d18" />
+        {/* Whiskers + grinning mouth */}
+        <path d="M-10 10 Q0 16 10 10" fill="#fcf4df" stroke="#221d18" strokeWidth={1.5} />
+        <path d="M-16 6 Q-24 9 -22 16 M16 6 Q24 9 22 16" fill="none" stroke={trim} strokeWidth={2} strokeLinecap="round" />
+    </g>
+);
+
+const StorybookFoxJoker: React.FC = () => (
+    <g>
+        {/* Vertical carved JOKER lettering on top-left */}
+        <text x={10} y={18} textAnchor="middle" fontSize={8.5} fontWeight={900} fill="#221d18">J</text>
+        <text x={10} y={27} textAnchor="middle" fontSize={8.5} fontWeight={900} fill="#221d18">O</text>
+        <text x={10} y={36} textAnchor="middle" fontSize={8.5} fontWeight={900} fill="#221d18">K</text>
+        <text x={10} y={45} textAnchor="middle" fontSize={8.5} fontWeight={900} fill="#221d18">E</text>
+        <text x={10} y={54} textAnchor="middle" fontSize={8.5} fontWeight={900} fill="#221d18">R</text>
+        {/* Sitting orange kitsune fox */}
+        <g transform="translate(34, 44)">
+            {/* Fluffy curled tail with cream tip */}
+            <path d="M6 18 C20 18, 22 -2, 12 -4 C9 6, 6 12, 4 17 Z" fill="#d95f26" stroke="#221d18" strokeWidth={1.4} />
+            <circle cx={14} cy={-1} r={3.5} fill="#fcf4df" />
+            {/* Seated body + cream chest */}
+            <ellipse cx={-1} cy={10} rx={8.5} ry={11} fill="#d95f26" stroke="#221d18" strokeWidth={1.4} />
+            <ellipse cx={-2} cy={11} rx={4.5} ry={7.5} fill="#fcf4df" />
+            {/* Ears + head */}
+            <polygon points="-9,-8 -12,-21 -3,-13" fill="#d95f26" stroke="#221d18" strokeWidth={1.4} strokeLinejoin="round" />
+            <polygon points="7,-8 10,-21 1,-13" fill="#d95f26" stroke="#221d18" strokeWidth={1.4} strokeLinejoin="round" />
+            <ellipse cx={-1} cy={-6} rx={9.5} ry={8} fill="#d95f26" stroke="#221d18" strokeWidth={1.4} />
+            <path d="M-9 -5 Q-1 -1 7 -5 Q3 2 -1 2 Q-5 2 -9 -5 Z" fill="#fcf4df" />
+            <circle cx={-4.5} cy={-7} r={1.4} fill="#221d18" />
+            <circle cx={2.5} cy={-7} r={1.4} fill="#221d18" />
+            <circle cx={-1} cy={-2} r={1.7} fill="#221d18" />
+        </g>
+    </g>
+);
+
+// Environment-specific bespoke SVG tilesets
 export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
+    const style = useTileStyle();
     let art: React.ReactNode = null;
+
+    if (style === 'chinoiserie' || style === 'palm-springs' || style === 'storybook') {
+        switch (tile.type) {
+            case 'suit': {
+                const suitColor = tile.suit === 'dots' ? BLUE : tile.suit === 'bams' ? GREEN : RED;
+                let suitArt: React.ReactNode;
+                if (tile.suit === 'dots') {
+                    const { r, pts } = DOT_LAYOUTS[tile.value];
+                    if (style === 'chinoiserie') {
+                        suitArt = (
+                            <>
+                                {pts.map((p, i) => (
+                                    <ChinoiserieDot key={i} x={p.x} y={p.y} r={r}
+                                        color={pts.length >= 5 ? DOT_COLORS[i % 3] : BLUE} />
+                                ))}
+                            </>
+                        );
+                    } else if (style === 'palm-springs') {
+                        suitArt = (
+                            <>
+                                {pts.map((p, i) => (
+                                    <PalmSpringsDot key={i} x={p.x} y={p.y} r={r} idx={i} />
+                                ))}
+                            </>
+                        );
+                    } else {
+                        suitArt = tile.value === 1
+                            ? <StorybookKoiPond />
+                            : (
+                                <>
+                                    {pts.map((p, i) => (
+                                        <StorybookBlossomDot key={i} x={p.x} y={p.y} r={r}
+                                            color={pts.length >= 5 ? DOT_COLORS[i % 3] : BLUE} />
+                                    ))}
+                                </>
+                            );
+                    }
+                } else if (tile.suit === 'bams') {
+                    if (tile.value === 1) {
+                        suitArt = style === 'chinoiserie'
+                            ? <ChinoiserieSongbird />
+                            : style === 'palm-springs'
+                                ? <PalmSpringsFlamingo />
+                                : <StorybookFlyingCrane />;
+                    } else {
+                        const { h, pts } = BAM_LAYOUTS[tile.value];
+                        suitArt = (
+                            <>
+                                {pts.map((p, i) => (
+                                    <BambooStick key={i} x={p.x} y={p.y} h={h}
+                                        color={style === 'palm-springs'
+                                            ? (i % 2 === 0 ? BLUE : RED)
+                                            : (tile.value === 5 && i === 2 ? RED : GREEN)} />
+                                ))}
+                            </>
+                        );
+                    }
+                } else {
+                    suitArt = (
+                        <>
+                            <text x={30} y={40} textAnchor="middle" fontSize={32} fontWeight={800} fill={INK}>
+                                {CRAK_NUMERALS[tile.value]}
+                            </text>
+                            <text x={30} y={70} textAnchor="middle" fontSize={26} fontWeight={800} fill={RED}>
+                                萬
+                            </text>
+                        </>
+                    );
+                }
+                art = (
+                    <>
+                        {suitArt}
+                        <CornerNum value={tile.value} color={suitColor} />
+                    </>
+                );
+                break;
+            }
+            case 'wind': {
+                const windPalette: Record<string, string> = {
+                    north: '#0d9488',
+                    east: '#f97316',
+                    west: '#2563eb',
+                    south: '#db2777',
+                };
+                if (style === 'palm-springs') {
+                    art = (
+                        <>
+                            <text x={30} y={58} textAnchor="middle" fontSize={40} fontWeight={900}
+                                fill={windPalette[tile.wind]}>
+                                {WIND_LETTERS[tile.wind]}
+                            </text>
+                            <CornerBadge label={WIND_CHARS[tile.wind]} color={windPalette[tile.wind]} />
+                        </>
+                    );
+                } else {
+                    art = (
+                        <>
+                            <circle cx={30} cy={42} r={22} fill="none" stroke={INK} strokeWidth={1.3} opacity={0.18} />
+                            <text x={30} y={53} textAnchor="middle" fontSize={34} fontWeight={800} fill={INK}>
+                                {WIND_CHARS[tile.wind]}
+                            </text>
+                            <CornerBadge label={WIND_LETTERS[tile.wind]} color={style === 'chinoiserie' ? BLUE : RED} />
+                        </>
+                    );
+                }
+                break;
+            }
+            case 'dragon': {
+                if (style === 'palm-springs') {
+                    art = tile.dragon === 'white' ? (
+                        <g stroke={BLUE} fill="none">
+                            <rect x={14} y={14} width={32} height={52} rx={6} strokeWidth={3.8} />
+                            <rect x={20} y={20} width={20} height={40} rx={3} strokeWidth={1.8} strokeDasharray="3 3" />
+                        </g>
+                    ) : tile.dragon === 'red' ? (
+                        <PalmSpringsCoiledDragon color="#ef4444" accent="#fbbf24" />
+                    ) : (
+                        <PalmSpringsCoiledDragon color="#0d9488" accent="#f97316" />
+                    );
+                } else if (style === 'storybook') {
+                    art = tile.dragon === 'white' ? (
+                        <g stroke={BLUE} fill="none">
+                            <rect x={14} y={14} width={32} height={52} rx={4} strokeWidth={3.6} />
+                            <path d="M14 28 h8 M38 28 h8 M14 52 h8 M38 52 h8" strokeWidth={2.4} />
+                        </g>
+                    ) : tile.dragon === 'red' ? (
+                        <StorybookDragonMask main="#c43521" trim="#e9b949" />
+                    ) : (
+                        <StorybookDragonMask main="#e09a2b" trim="#236647" />
+                    );
+                } else {
+                    // Chinoiserie painted seal dragons
+                    art = tile.dragon === 'red' ? (
+                        <>
+                            <rect x={9} y={10} width={42} height={60} rx={6} fill="none" stroke={RED} strokeWidth={1.8} opacity={0.42} />
+                            <text x={30} y={53} textAnchor="middle" fontSize={36} fontWeight={800} fill={RED}>中</text>
+                        </>
+                    ) : tile.dragon === 'green' ? (
+                        <>
+                            <text x={30} y={51} textAnchor="middle" fontSize={35} fontWeight={800} fill={GREEN}>發</text>
+                            <path d="M18 62 Q30 57 42 62" stroke={GOLD} strokeWidth={1.8} fill="none" strokeLinecap="round" />
+                        </>
+                    ) : (
+                        <g stroke={BLUE} fill="none">
+                            <rect x={14} y={14} width={32} height={52} rx={4} strokeWidth={3.4} />
+                            <path d="M14 31 h7 M39 31 h7 M14 49 h7 M39 49 h7" strokeWidth={2.2} opacity={0.85} />
+                        </g>
+                    );
+                }
+                break;
+            }
+            case 'flower': {
+                const isBloom = tile.value <= 4;
+                art = isBloom ? (
+                    <>
+                        <Bloom idx={tile.value - 1} />
+                        <path d="M30 54 q-1.5 10 1 18" stroke={GREEN} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+                        <path d="M30 62 q-7 -1 -9.5 -6.5 q7 -1 9.5 6.5z" fill={GREEN} opacity={0.9} />
+                        <path d="M30.5 66 q6.5 -0.5 8.5 -5.5 q-6.5 -1 -8.5 5.5z" fill={GREEN} opacity={0.9} />
+                        <CornerNum value={tile.value} color={GREEN} />
+                    </>
+                ) : (
+                    <>
+                        <Season idx={tile.value - 5} />
+                        <CornerNum value={tile.value} color={GREEN} />
+                    </>
+                );
+                break;
+            }
+            case 'joker': {
+                art = style === 'chinoiserie'
+                    ? <ChinoiserieJoker />
+                    : style === 'palm-springs'
+                        ? <PalmSpringsJoker />
+                        : <StorybookFoxJoker />;
+                break;
+            }
+        }
+
+        return <StyledTileSvg>{art}</StyledTileSvg>;
+    }
 
     switch (tile.type) {
         case 'suit': {

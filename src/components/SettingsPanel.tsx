@@ -1,7 +1,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MATS, TILE_SETS } from '../theme/themes';
-import type { ThemeSelection, TileSetOption } from '../theme/themes';
+import { ENVIRONMENTS, MATS, TILE_SETS } from '../theme/themes';
+import type { EnvironmentId, EnvironmentOption, ThemeSelection, TileSetOption } from '../theme/themes';
 import { TileStyleContext } from '../theme/TileStyleContext';
 import { TileFace } from './TileFace';
 import type { Tile } from '../types/mahjong';
@@ -11,27 +11,29 @@ import './SettingsPanel.css';
 
 interface SettingsPanelProps {
     theme: ThemeSelection;
+    onEnvironmentChange: (envId: EnvironmentId) => void;
     onMatChange: (mat: string) => void;
     onTilesChange: (tiles: string) => void;
 }
 
-type Tab = 'tiles' | 'table';
+type Tab = 'environments' | 'tiles' | 'table';
 
-// Two representative tiles so the picker shows real artwork: a numbered
-// suit tile (pip art + corner index) and an honor (hero glyph). Together
-// they reveal how each set's art style + color treatment actually reads.
+// Representative tiles so pickers show real custom artwork at swatch scale.
 const PREVIEW_TILES: Tile[] = [
+    { type: 'suit', suit: 'bams', value: 1, id: 'preview-1bam' },
+    { type: 'suit', suit: 'dots', value: 5, id: 'preview-5dot' },
+    { type: 'joker', id: 'preview-joker' },
+];
+
+const TILE_SET_PREVIEW_TILES: Tile[] = [
     { type: 'suit', suit: 'dots', value: 5, id: 'preview-5dot' },
     { type: 'dragon', dragon: 'red', id: 'preview-red-dragon' },
 ];
 
-// A real TileFace at swatch scale, wrapped so the set's [data-tiles] colors
-// AND its art-style treatment (neon glow, engraved bevel, gold inlay, …)
-// both apply — exactly what the player will see in play, just smaller.
 const TileSetPreview: React.FC<{ set: TileSetOption }> = ({ set }) => (
     <span className="tile-preview" data-tiles={set.id} aria-hidden="true">
         <TileStyleContext.Provider value={set.artStyle}>
-            {PREVIEW_TILES.map(tile => (
+            {TILE_SET_PREVIEW_TILES.map(tile => (
                 <span key={tile.id} className="preview-tile">
                     <span className="preview-tile-face">
                         <TileFace tile={tile} />
@@ -43,18 +45,36 @@ const TileSetPreview: React.FC<{ set: TileSetOption }> = ({ set }) => (
     </span>
 );
 
-// A mini felt swatch that applies the mat's [data-mat] variables. The felt
-// fill comes from --mat-center/--mat-edge and the embroidery from the same
-// --mat-motif layer the table paints in .game-board::after (see mat-preview
-// ::after in SettingsPanel.css), so "Year of the Horse" shows its fret rays
-// and sun disc rather than a flat red blob.
+const EnvironmentPreview: React.FC<{ env: EnvironmentOption }> = ({ env }) => {
+    const tileSet = TILE_SETS.find(t => t.id === env.tiles) ?? TILE_SETS[0];
+    return (
+        <span className="env-preview-stage" data-mat={env.mat} data-tiles={env.tiles} aria-hidden="true">
+            <TileStyleContext.Provider value={tileSet.artStyle}>
+                {PREVIEW_TILES.map(tile => (
+                    <span key={tile.id} className="preview-tile">
+                        <span className="preview-tile-face">
+                            <TileFace tile={tile} />
+                        </span>
+                        <span className="preview-tile-depth" />
+                    </span>
+                ))}
+            </TileStyleContext.Provider>
+        </span>
+    );
+};
+
 const MatPreview: React.FC<{ matId: string }> = ({ matId }) => (
     <span className="mat-preview" data-mat={matId} aria-hidden="true" />
 );
 
-export const SettingsPanel: React.FC<SettingsPanelProps> = ({ theme, onMatChange, onTilesChange }) => {
+export const SettingsPanel: React.FC<SettingsPanelProps> = ({
+    theme,
+    onEnvironmentChange,
+    onMatChange,
+    onTilesChange,
+}) => {
     const [open, setOpen] = useState(false);
-    const [tab, setTab] = useState<Tab>('tiles');
+    const [tab, setTab] = useState<Tab>('environments');
     const muted = useSyncExternalStore(subscribeSoundMuted, isSoundMuted, () => false);
 
     const handleToggleSound = () => {
@@ -69,16 +89,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ theme, onMatChange
                 <button
                     className="settings-toggle"
                     onClick={() => setOpen(o => !o)}
-                    aria-label="Customize table and tiles"
+                    aria-label="Choose table environment, mat, and tiles"
                     aria-expanded={open}
-                    title="Customize table & tiles"
+                    title="Choose table environment, mat, and tiles"
                 >
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
                         strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="3" />
                         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
                     </svg>
-                    <span>Table & Tiles</span>
+                    <span>Environments</span>
                 </button>
                 <button
                     type="button"
@@ -97,18 +117,26 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ theme, onMatChange
                     <motion.div
                         className="settings-panel"
                         role="dialog"
-                        aria-label="Table and tile customization"
+                        aria-label="Environment, table, and tile customization"
                         initial={{ opacity: 0, x: -24 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: -24 }}
                         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                     >
                         <div className="settings-header">
-                            <h3>Customize Your Set</h3>
+                            <h3>Customize Your Table</h3>
                             <button className="settings-close" onClick={() => setOpen(false)} aria-label="Close">✕</button>
                         </div>
 
                         <div className="settings-tabs" role="tablist" aria-label="Customization category">
+                            <button
+                                className={`settings-tab ${tab === 'environments' ? 'settings-tab-active' : ''}`}
+                                role="tab"
+                                aria-selected={tab === 'environments'}
+                                onClick={() => setTab('environments')}
+                            >
+                                Worlds
+                            </button>
                             <button
                                 className={`settings-tab ${tab === 'tiles' ? 'settings-tab-active' : ''}`}
                                 role="tab"
@@ -123,9 +151,34 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ theme, onMatChange
                                 aria-selected={tab === 'table'}
                                 onClick={() => setTab('table')}
                             >
-                                Table
+                                Mats
                             </button>
                         </div>
+
+                        {tab === 'environments' && (
+                            <div className="settings-section" role="tabpanel" aria-label="Full environments">
+                                <div className="env-list">
+                                    {ENVIRONMENTS.map(env => {
+                                        const isSelected = theme.environment === env.id;
+                                        return (
+                                            <button
+                                                key={env.id}
+                                                className={`env-card${isSelected ? ' option-selected' : ''}`}
+                                                onClick={() => onEnvironmentChange(env.id)}
+                                                aria-pressed={isSelected}
+                                            >
+                                                <EnvironmentPreview env={env} />
+                                                <span className="env-card-info">
+                                                    <span className="env-card-title">{env.name}</span>
+                                                    <span className="env-card-sub">{env.subtitle}</span>
+                                                    <span className="env-card-desc">{env.description}</span>
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
 
                         {tab === 'tiles' && (
                             <div className="settings-section" role="tabpanel" aria-label="Tile set">

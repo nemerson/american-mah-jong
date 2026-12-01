@@ -111,6 +111,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                         </Reorder.Item>
                     ))}
                 </Reorder.Group>
+                <span className="rack-pusher-bar" aria-hidden="true" />
             </div>
         );
     }
@@ -131,6 +132,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                     />
                 ))}
             </div>
+            <span className="rack-pusher-bar" aria-hidden="true" />
         </div>
     );
 };

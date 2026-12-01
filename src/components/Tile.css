@@ -4,6 +4,54 @@
    ============================================================ */
 
 :root,
+[data-tiles='chinoiserie'] {
+    --tile-face-flat: #fcfbf7;
+    --tile-face-bg: linear-gradient(158deg, #ffffff 0%, #f9f7f0 55%, #ebe6d8 100%);
+    --tile-face-border: #d5cfc0;
+    --tile-depth-bg: linear-gradient(155deg, #52dce0, #1698a0);
+    --tile-depth-border: #0f767d;
+    --tile-ink: #1f4469;
+    --tile-red: #c43b2b;
+    --tile-green: #236f4b;
+    --tile-blue: #1d5794;
+    --tile-gold: #c78b24;
+    --tile-back-bg: linear-gradient(155deg, #43d3d8, #169098);
+    --tile-back-border: #0e6f77;
+    --tile-back-emblem: rgba(255, 255, 255, 0.34);
+}
+
+[data-tiles='palm-springs'] {
+    --tile-face-flat: #ffffff;
+    --tile-face-bg: linear-gradient(158deg, #ffffff 0%, #f8fafc 58%, #e8eef5 100%);
+    --tile-face-border: #cbd5e1;
+    --tile-depth-bg: linear-gradient(155deg, #ff8938 0%, #ff5a4a 52%, #eb3282 100%);
+    --tile-depth-border: #be185d;
+    --tile-ink: #0f172a;
+    --tile-red: #e63946;
+    --tile-green: #0d9488;
+    --tile-blue: #2563eb;
+    --tile-gold: #f59e0b;
+    --tile-back-bg: linear-gradient(155deg, #ff8a3d 0%, #f24a78 100%);
+    --tile-back-border: #c42856;
+    --tile-back-emblem: rgba(255, 255, 255, 0.38);
+}
+
+[data-tiles='storybook'] {
+    --tile-face-flat: #fcf3dc;
+    --tile-face-bg: linear-gradient(158deg, #fef9ea 0%, #f7ebd0 55%, #e6d2a7 100%);
+    --tile-face-border: #ccb482;
+    --tile-depth-bg: linear-gradient(155deg, #c74229, #842113);
+    --tile-depth-border: #5c140a;
+    --tile-ink: #241d17;
+    --tile-red: #b83221;
+    --tile-green: #2a6e43;
+    --tile-blue: #255780;
+    --tile-gold: #cc831f;
+    --tile-back-bg: linear-gradient(155deg, #c13d25, #7d1e11);
+    --tile-back-border: #591309;
+    --tile-back-emblem: rgba(250, 224, 155, 0.3);
+}
+
 [data-tiles='ivory'] {
     --tile-face-flat: #fdfbf4;
     --tile-face-bg: linear-gradient(155deg, #ffffff 0%, #fdfbf4 45%, #f1ecdd 100%);
@@ -216,20 +264,29 @@
     z-index: 2;
 }
 
-/* 3D depth — the sculpted acrylic/ivory body of the tile beneath the face */
+/* 3D depth — the sculpted laminated acrylic/ivory body beneath the face */
 .tile-depth {
     position: absolute;
     top: calc(var(--tile-depth) * 0.65);
     left: calc(var(--tile-depth) * 0.55);
     right: calc(var(--tile-depth) * -0.55);
-    bottom: calc(var(--tile-depth) * -1.15);
+    bottom: calc(var(--tile-depth) * -1.35);
     background: var(--tile-depth-bg);
     border-radius: 7px;
     border: 1px solid var(--tile-depth-border);
     z-index: 1;
     box-shadow:
-        0 5px 10px rgba(0, 0, 0, 0.42),
-        0 2px 3px rgba(0, 0, 0, 0.45);
+        0 6px 12px rgba(0, 0, 0, 0.38),
+        0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+[data-tiles='chinoiserie'] .tile-depth,
+[data-tiles='palm-springs'] .tile-depth,
+[data-tiles='storybook'] .tile-depth {
+    bottom: calc(var(--tile-depth) * -1.8);
+    box-shadow:
+        inset 0 -2px 3px rgba(0, 0, 0, 0.2),
+        0 7px 14px rgba(0, 0, 0, 0.35);
 }
 
 .selected .tile-face {

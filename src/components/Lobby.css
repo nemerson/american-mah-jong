@@ -348,3 +348,75 @@
         padding: 8px 10px;
     }
 }
+
+[data-env='chinoiserie'] .lobby-card {
+    background: linear-gradient(165deg, rgba(252, 249, 240, 0.96), rgba(239, 232, 214, 0.97));
+    border-color: #6b9e84;
+    color: #24332a;
+}
+
+[data-env='chinoiserie'] .lobby-title {
+    color: #23533b;
+}
+
+[data-env='chinoiserie'] .lobby-field input,
+[data-env='chinoiserie'] .lobby-code-input,
+[data-env='chinoiserie'] .lobby-seat,
+[data-env='chinoiserie'] .lobby-card-option {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(89, 145, 120, 0.45);
+    color: #24332a;
+}
+
+[data-env='chinoiserie'] .lobby-btn,
+[data-env='chinoiserie'] .lobby-copy-btn {
+    border-color: rgba(89, 145, 120, 0.5);
+    color: #24332a;
+    background: rgba(255, 255, 255, 0.75);
+}
+
+[data-env='chinoiserie'] .lobby-card-option-meta,
+[data-env='chinoiserie'] .east-badge {
+    color: #7c4e12;
+}
+
+[data-env='chinoiserie'] .lobby-card-option.is-selected {
+    background: rgba(89, 145, 120, 0.18);
+    border-color: #4a7f66;
+}
+
+[data-env='palm-springs'] .lobby-card {
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(240, 249, 250, 0.97));
+    border: 2px solid #48b2b6;
+    color: #0f172a;
+}
+
+[data-env='palm-springs'] .lobby-title {
+    color: #0f766e;
+}
+
+[data-env='palm-springs'] .lobby-field input,
+[data-env='palm-springs'] .lobby-code-input,
+[data-env='palm-springs'] .lobby-seat,
+[data-env='palm-springs'] .lobby-card-option {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+[data-env='palm-springs'] .lobby-btn,
+[data-env='palm-springs'] .lobby-copy-btn {
+    border-color: #cbd5e1;
+    color: #0f172a;
+    background: #f8fafc;
+}
+
+[data-env='palm-springs'] .lobby-card-option-meta,
+[data-env='palm-springs'] .east-badge {
+    color: #b45309;
+}
+
+[data-env='palm-springs'] .lobby-card-option.is-selected {
+    background: rgba(20, 184, 166, 0.14);
+    border-color: #0d9488;
+}
