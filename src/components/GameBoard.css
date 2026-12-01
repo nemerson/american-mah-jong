@@ -613,16 +613,21 @@
     }
 }
 
-.reference-overlay {
-    position: fixed;
+/* Anchor the reference card strictly to the upper table area (rows 1–2)
+   so the player's hand, exposures, and action buttons in row 3 stay
+   completely visible, sharp, and interactive right beneath it. */
+.game-board > .reference-overlay {
+    position: absolute;
+    grid-row: 1 / 3;
+    grid-column: 1 / -1;
     inset: 0;
-    z-index: 180;
-    padding: clamp(10px, 2vw, 24px);
+    z-index: 160;
+    padding: 34px 10px 8px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(8, 12, 10, 0.74);
-    backdrop-filter: blur(4px);
+    background: rgba(8, 12, 10, 0.55);
+    border-radius: 10px;
 }
 
 .end-overlay {
@@ -791,6 +796,10 @@
         right: 8px;
         padding: 6px 11px;
         font-size: 0.72rem;
+    }
+
+    .game-board > .reference-overlay {
+        padding: 8px 6px 6px;
     }
 
     .action-btn.is-hidden-slot {
