@@ -78,17 +78,19 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
 ## Completed (for reference)
 
 ### Pause & call-window timing fix ✅ (2026-12-01)
-- **7-second human call decision timer (`src/net/gameSession.ts`, `src/engine/calls.ts`)** —
-  set `HUMAN_CALL_WINDOW_MS` to `7000` ms (`1800` ms when only bots can act) and added
-  `canCallDiscard` so humans holding 2+ jokers (in addition to naturals or Mahjong wins)
-  always receive the full 7-second decision window. Only actionable discards render the
-  depleting countdown bar in `GameBoard.tsx`.
-- **Reliable Pause/Resume & `P` shortcut (`src/engine/gameClock.ts`, `src/net/gameSession.ts`, `src/components/GameBoard.tsx`)** —
-  `GameClock.stop()` now snapshots remaining call-window time so resuming picks up from
-  the exact millisecond left; `GameSession.setPaused()` prevents `resume()` from unpausing
-  and notifies listeners immediately; `GameBoard` toggles pause synchronously (plus `P`
-  hotkey) and freezes the call-window bar via `animation-play-state: paused` rather than
-  restarting or shifting it.
+- **7-second human call decision timer & `✋ Hold (7s)` (`src/net/gameSession.ts`, `src/engine/calls.ts`, `src/components/GameBoard.tsx`)** —
+  set `HUMAN_CALL_WINDOW_MS` to `7000` ms (`2000` ms when only bots can act) and added
+  `canCallDiscard` so humans holding 2+ jokers, matching naturals, or Mahjong wins always
+  receive the full 7-second decision window. Enabled 2-joker one-click calling (`Call Pung (2 Jokers)`),
+  cleared stale tile selections on new call windows, made the latest discard directly clickable,
+  auto-scrolled the discard tray, surfaced closer-seat priority feedback if a bot wins a
+  contested call, and placed a prominent `✋ Hold (Xs)` / `▶ Release Hold` (`H`/`P`) button
+  right beside `Call Discard` and `Pass`.
+- **Reliable Pause/Resume & `H`/`P` shortcut (`src/engine/gameClock.ts`, `src/net/gameSession.ts`, `src/components/GameBoard.tsx`)** —
+  `GameClock.stop()` snapshots remaining call-window time so resuming picks up from the
+  exact millisecond left; `GameSession.setPaused()` guards `resume()` and notifies listeners
+  immediately; `GameBoard` toggles Hold/Pause synchronously and freezes the countdown bar +
+  live seconds counter cleanly via `animation-play-state: paused`.
 
 ### Visual overhaul & animations ✅ (2026-12-01)
 - **Typography & Reference Card readability (`WinningHandsReference.tsx`, `WinningHandsReference.css`, `index.css`)** —

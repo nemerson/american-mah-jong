@@ -380,6 +380,10 @@
     filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.88));
 }
 
+.discarded-tile-wrapper.latest-discard.is-clickable .mahjong-tile {
+    cursor: pointer;
+}
+
 /* ---- Human player area ------------------------------------------------- */
 
 .human-player-area {
@@ -539,6 +543,21 @@
 .action-btn.pause-btn:hover:not(:disabled) {
     border-color: var(--accent-gold);
     color: var(--accent-gold);
+}
+
+.action-btn.pause-btn.hold-ready {
+    border-color: rgba(242, 213, 126, 0.85);
+    background: linear-gradient(180deg, rgba(96, 72, 22, 0.9), rgba(54, 40, 12, 0.95));
+    color: #fff2c6;
+    box-shadow:
+        0 4px 16px rgba(212, 175, 55, 0.3),
+        inset 0 1px 0 rgba(255, 240, 190, 0.28);
+    animation: pulseGold 1.4s ease-in-out infinite;
+}
+
+.action-btn.pause-btn.hold-ready:hover:not(:disabled) {
+    border-color: #fff2c6;
+    color: #ffffff;
 }
 
 .action-btn.pause-btn.is-paused {

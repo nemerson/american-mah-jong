@@ -164,6 +164,86 @@ describe('GameSession call window', () => {
         expect(session.getState().phase).not.toBe('call');
         session.dispose();
     });
+
+    it('lets a human call multiple discards in sequence across a hand (including held calls and 2-joker calls)', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(0);
+        const session = new GameSession();
+        playToDiscard(session);
+
+        // Rig seat 0's hand cleanly so we have pairs to call 1st & 2nd discards,
+        // plus two jokers to call a 3rd discard after two exposures are already locked in.
+        const state = session.getState();
+        const fiveBamA = { type: 'suit' as const, suit: 'bams' as const, value: 5 as const, id: 'call-5b-a' };
+        const fiveBamB = { type: 'suit' as const, suit: 'bams' as const, value: 5 as const, id: 'call-5b-b' };
+        const eightDotA = { type: 'suit' as const, suit: 'dots' as const, value: 8 as const, id: 'call-8d-a' };
+        const eightDotB = { type: 'suit' as const, suit: 'dots' as const, value: 8 as const, id: 'call-8d-b' };
+        const jA = { type: 'joker' as const, id: 'call-j-a' };
+        const jB = { type: 'joker' as const, id: 'call-j-b' };
+        const filler = [1, 2, 3, 4, 6, 7, 8, 9].map(v => ({
+            type: 'suit' as const,
+            suit: 'craks' as const,
+            value: v as 1 | 2 | 3 | 4 | 6 | 7 | 8 | 9,
+            id: `filler-${v}`,
+        }));
+        state.players[0].hand = [fiveBamA, fiveBamB, eightDotA, eightDotB, jA, jB, ...filler];
+
+        // Put desired discards in seat 1, 2, 3 hands so bots can throw them (or we inject a discard cleanly).
+        // Seat 0 throws filler-9 first to advance to seat 1.
+        session.applyIntent(0, { type: 'discard', tileId: 'filler-9' });
+        if (session.getState().phase === 'draw') vi.advanceTimersByTime(600);
+
+        // Helper: ensure current bot holds target tile and discard phase advances into 'call' for that tile.
+        const driveBotDiscard = (target: { type: 'suit'; suit: 'bams' | 'dots' | 'craks'; value: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9; id: string }) => {
+            // Advance until a bot is in discard phase (with bots having 0 exposures, wait out any auto-pass).
+            for (let i = 0; i < 8 && session.getState().phase !== 'discard'; i++) {
+                const s = session.getState();
+                if (s.phase === 'draw') vi.advanceTimersByTime(600);
+                else if (s.phase === 'call') vi.advanceTimersByTime(7000);
+            }
+            const s = session.getState();
+            expect(s.phase).toBe('discard');
+            const botIdx = s.currentPlayerIndex;
+            expect(botIdx).not.toBe(0);
+            // Set bot hand to a single target tile so decideBotDiscard deterministically throws it.
+            s.players[botIdx].hand = [target];
+            vi.advanceTimersByTime(1000);
+            expect(session.getState().phase).toBe('call');
+            expect(session.getState().discards.at(-1)?.id).toBe(target.id);
+        };
+
+        // 1st call: 5 Bams called with fiveBamA + fiveBamB
+        driveBotDiscard({ type: 'suit', suit: 'bams', value: 5, id: 'bot-5b' });
+        expect(session.getCallWindowRemainingMs()).toBe(7000);
+        session.applyIntent(0, { type: 'call', handTileIds: [fiveBamA.id, fiveBamB.id] });
+        expect(session.getState().players[0].exposures).toHaveLength(1);
+        expect(session.getState().phase).toBe('discard');
+        expect(session.getState().currentPlayerIndex).toBe(0);
+        session.applyIntent(0, { type: 'discard', tileId: 'filler-8' });
+
+        // 2nd call: hold mid-window on 8 Dots, then call with eightDotA + eightDotB
+        driveBotDiscard({ type: 'suit', suit: 'dots', value: 8, id: 'bot-8d' });
+        expect(session.getCallWindowRemainingMs()).toBe(7000);
+        vi.advanceTimersByTime(2500);
+        session.setPaused(true);
+        vi.advanceTimersByTime(15000);
+        expect(session.getState().phase).toBe('call');
+        session.applyIntent(0, { type: 'call', handTileIds: [eightDotA.id, eightDotB.id] });
+        session.setPaused(false);
+        expect(session.getState().players[0].exposures).toHaveLength(2);
+        expect(session.getState().phase).toBe('discard');
+        expect(session.getState().currentPlayerIndex).toBe(0);
+        session.applyIntent(0, { type: 'discard', tileId: 'filler-7' });
+
+        // 3rd call: 2 Bams with NO matching naturals — only 2 jokers in hand!
+        driveBotDiscard({ type: 'suit', suit: 'bams', value: 2, id: 'bot-2b' });
+        expect(session.getCallWindowRemainingMs()).toBe(7000);
+        session.applyIntent(0, { type: 'call', handTileIds: [jA.id, jB.id] });
+        expect(session.getState().players[0].exposures).toHaveLength(3);
+        expect(session.getState().phase).toBe('discard');
+        expect(session.getState().currentPlayerIndex).toBe(0);
+        session.dispose();
+    });
 });
 
 describe('GameSession newGame guard', () => {

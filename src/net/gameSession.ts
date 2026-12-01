@@ -42,7 +42,7 @@ const DEFAULT_NAMES = ['You', 'Bot 1', 'Bot 2', 'Bot 3'];
 // to study the table or call/pass; when only bots could act we move on quickly
 // so nobody sits through a countdown for an uncallable discard.
 const HUMAN_CALL_WINDOW_MS = 7000;
-const BOT_ONLY_CALL_WINDOW_MS = 1800;
+const BOT_ONLY_CALL_WINDOW_MS = 2000;
 
 export interface GameSessionOptions {
     names?: string[];
