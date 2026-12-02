@@ -64,6 +64,19 @@ validated (done), and reconnection is mid-build (session tokens landed). Scoped 
     behavior. Extend `server/room.test.ts`'s `FakeSocket` harness.
 
 ### Future enhancements
+- [ ] **Individual tile set art redesigns** — tackle and refine each tile set one by one
+  with custom art direction, typography, and readability passes (`src/scene3d/tileFaces/`,
+  `src/scene3d/chinoiserieTileFaces.ts`):
+  - [ ] **Chinoiserie (`Painted Porcelain`)**
+  - [ ] **Palm Springs (`Resort Candy`)**
+  - [ ] **Storybook (`Woodblock Folk`)**
+  - [ ] **Classic Ivory (`ivory`)**
+  - [ ] **Vintage Bakelite (`bakelite`)**
+  - [ ] **Imperial Jade (`jade`)**
+  - [ ] **Onyx & Gold (`onyx`)**
+  - [ ] **Rose Quartz (`rose`)**
+  - [ ] **Neon Arcade (`neon`)**
+  - [ ] **Watercolor Garden (`watercolor`)**
 - [ ] **Optional "Best Matching Hands" helper** — surface the top 3–5 closest card hands
   in `WinningHandsReference` using `scoreVariantFit` as a toggleable beginner/practice aid.
 - [ ] **Richer bot play** — let bots perform joker swaps on their turn and score discards
