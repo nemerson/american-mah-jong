@@ -27,7 +27,7 @@ const LazyThreeTableCanvas = lazy(() =>
     import('./ThreeTableCanvas').then(mod => ({ default: mod.ThreeTableCanvas })),
 );
 
-const NARROW_QUERY = '(max-width: 639px)';
+const NARROW_QUERY = '(max-width: 639px), (max-width: 900px) and (orientation: portrait)';
 
 function subscribeNarrow(cb: () => void): () => void {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
@@ -527,6 +527,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     const isLeftActive = showTurnIndicator && view.currentPlayerIndex === (view.mySeat + 3) % 4;
 
     const handleReorder = (newHand: Tile[]) => setHandOrder(newHand.map(t => t.id));
+
+    const handleSortHand = () => {
+        soundEngine.playTileClick();
+        setHandOrder(sortDiscardsForDisplay(orderedHand, 'grouped').map(t => t.id));
+    };
 
     const handleTileClick = (tile: Tile) => {
         if (selectedTileIds.includes(tile.id)) {
@@ -1118,7 +1123,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                     aria-expanded={showCard}
                     title="View winning hands reference card & switch cards"
                 >
-                    {activeCard.badge} {activeCard.shortName} Card
+                    {activeCard.badge}{' '}
+                    {activeCard.shortName.toLowerCase().endsWith('card')
+                        ? activeCard.shortName
+                        : `${activeCard.shortName} Card`}
                 </button>
             </div>
 
@@ -1265,18 +1273,17 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                                     ? winner.playerIndex === view.mySeat
                                         ? `Hand #${view.handNumber} · 🀄 Mah Jong — You win! 🎉`
                                         : `Hand #${view.handNumber} · 🀄 ${view.seats[winner.playerIndex].name} wins`
-                                    : `Hand #${view.handNumber} · Wall game — no winner`}
+                                    : `Hand #${view.handNumber} · Wall game — +10 pts to all players`}
                             </h2>
                             {winner && (
                                 <p className="end-detail">
-                                    {winner.section} #{winner.handNumber} — {winner.points} pts ({activeCard.name})
-                                    {winner.selfDraw !== undefined && (
-                                        <>
-                                            {' · '}
-                                            {winner.selfDraw
-                                                ? 'Self-Draw (2× all)'
-                                                : `Off ${view.seats[winner.discarderIndex!]?.name ?? 'discard'} (2× discarder)`}
-                                        </>
+                                    {winner.section} #{winner.handNumber} ({activeCard.name}) · {winner.points} pts
+                                    {(winner.selfDrawBonus ?? 0) > 0 && ` + ${winner.selfDrawBonus} self-draw`}
+                                    {(winner.jokerlessBonus ?? 0) > 0 && ` + ${winner.jokerlessBonus} jokerless`}
+                                    {((winner.selfDrawBonus ?? 0) > 0 || (winner.jokerlessBonus ?? 0) > 0) &&
+                                        ` = +${winner.totalPoints ?? winner.points} pts`}
+                                    {winner.selfDraw === false && winner.discarderIndex !== undefined && (
+                                        <> · Off {view.seats[winner.discarderIndex]?.name ?? 'discard'}</>
                                     )}
                                 </p>
                             )}
@@ -1362,6 +1369,14 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                     <span className={`seat-score${scoreClass(view.scores[view.mySeat] ?? 0)}`} title="Your session score">
                         Score: {formatScore(view.scores[view.mySeat] ?? 0)}
                     </span>
+                    <button
+                        type="button"
+                        className="sort-hand-btn"
+                        onClick={handleSortHand}
+                        title="Sort hand by suit (Dots, Bams, Craks, Winds, Dragons, Flowers, Jokers)"
+                    >
+                        ⇅ Sort
+                    </button>
                 </div>
                 <div className="player-actions">
                     {view.phase === 'charleston' ? (
@@ -1401,13 +1416,16 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                         </>
                     ) : (
                         <>
-                            <button
-                                className={`action-btn discard-btn${selectedTileIds.length === 1 && view.phase === 'discard' && view.currentPlayerIndex === view.mySeat ? ' discard-ready' : ''}`}
-                                disabled={selectedTileIds.length !== 1 || view.phase !== 'discard' || view.currentPlayerIndex !== view.mySeat}
-                                onClick={handleDiscard}
-                            >
-                                Discard Selected
-                            </button>
+                            {(!isNarrow || view.phase !== 'call') && (
+                                <button
+                                    className={`action-btn discard-btn${selectedTileIds.length === 1 && view.phase === 'discard' && view.currentPlayerIndex === view.mySeat ? ' discard-ready' : ''}`}
+                                    disabled={selectedTileIds.length !== 1 || view.phase !== 'discard' || view.currentPlayerIndex !== view.mySeat}
+                                    onClick={handleDiscard}
+                                >
+                                    {isNarrow ? 'Discard' : 'Discard Selected'}
+                                </button>
+                            )}
+                            {(!isNarrow || view.phase === 'call') && (
                             <div className="call-btn-wrap">
                                 {!selectedCallTiles && callOptions.length > 1 ? (
                                     <div className="call-options-row" role="group" aria-label="Call exposure options">
@@ -1455,6 +1473,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                                     />
                                 )}
                             </div>
+                            )}
                             {view.phase !== 'end' && Boolean(transport.setPaused) && (
                                 <button
                                     className={`action-btn pause-btn ${isPaused ? 'is-paused' : showCallCountdown ? 'hold-ready' : ''}`}
@@ -1488,12 +1507,14 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                             >
                                 Swap for Joker
                             </button>
-                            <button
-                                className={`action-btn primary-btn mahjong-btn${canHumanWinOnDiscard ? ' call-ready' : ''}`}
-                                onClick={handleCallMahJong}
-                            >
-                                MAH JONG!
-                            </button>
+                            {(!isNarrow || view.phase !== 'call' || canHumanWinOnDiscard) && (
+                                <button
+                                    className={`action-btn primary-btn mahjong-btn${canHumanWinOnDiscard ? ' call-ready' : ''}`}
+                                    onClick={handleCallMahJong}
+                                >
+                                    MAH JONG!
+                                </button>
+                            )}
                         </>
                     )}
                 </div>

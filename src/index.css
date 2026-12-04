@@ -305,6 +305,43 @@ body {
     inset 0 -2px 0 rgba(28, 12, 2, 0.72);
 }
 
+.app-shell[data-mat='amalfi'] {
+  background:
+    radial-gradient(ellipse 64% 52% at 12% 6%, rgba(255, 250, 224, 0.72), transparent 60%),
+    linear-gradient(148deg, #f4ebda 0%, #e6d7bb 55%, #d2be9a 100%);
+}
+
+.app-shell[data-mat='miami'] {
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 10%, rgba(255, 61, 166, 0.24), transparent 58%),
+    radial-gradient(ellipse 60% 50% at 88% 90%, rgba(53, 232, 255, 0.22), transparent 60%),
+    linear-gradient(155deg, #1a0c2e 0%, #0d051c 60%, #070211 100%);
+}
+
+.app-shell[data-mat='sakura'] {
+  background:
+    radial-gradient(ellipse 60% 50% at 12% 8%, rgba(255, 246, 238, 0.65), transparent 60%),
+    linear-gradient(148deg, #f0dbc0 0%, #dfc29c 56%, #c8a477 100%);
+}
+
+.app-shell[data-mat='havana'] {
+  background:
+    radial-gradient(ellipse 60% 50% at 12% 8%, rgba(255, 226, 170, 0.36), transparent 60%),
+    linear-gradient(148deg, #c28854 0%, #966033 56%, #6b3f1c 100%);
+}
+
+.app-shell[data-mat='marrakech'] {
+  background:
+    radial-gradient(ellipse 60% 50% at 12% 8%, rgba(255, 224, 184, 0.35), transparent 60%),
+    linear-gradient(148deg, #d17854 0%, #aa5635 56%, #7d391e 100%);
+}
+
+.app-shell[data-mat='disco'] {
+  background:
+    radial-gradient(ellipse 60% 50% at 12% 8%, rgba(255, 240, 246, 0.72), transparent 60%),
+    linear-gradient(148deg, #f7d5e2 0%, #e7b5c8 56%, #d496ae 100%);
+}
+
 @media (max-width: 639px), (max-height: 520px) {
   .app-shell {
     padding:

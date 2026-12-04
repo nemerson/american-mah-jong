@@ -1,6 +1,7 @@
 import type { CardId, GameState, Player, Tile } from '../types/mahjong';
 import { DEFAULT_CARD_ID } from './cardData';
 import { generateDeck, shuffleDeck } from './deck';
+import { WALL_GAME_POINTS } from './rules';
 
 export interface InitOptions {
     /** Which seat is East (deals 14, starts). Defaults to seat 0. */
@@ -49,8 +50,17 @@ export function initializeGame(playerNames: string[], options: InitOptions = {})
 
 export function drawTile(state: GameState, playerIndex: number): GameState {
     if (state.wall.length === 0) {
-        // Wall exhausted (wall game — no winner, zero score change)
-        return { ...state, phase: 'end', lastHandDelta: state.players.map(() => 0) };
+        // Wall exhausted (wall game — +10 pts awarded to every player)
+        const delta = state.players.map(() => WALL_GAME_POINTS);
+        const baseScores = state.scores.length === state.players.length
+            ? state.scores
+            : state.players.map(() => 0);
+        return {
+            ...state,
+            phase: 'end',
+            scores: baseScores.map((s, i) => s + delta[i]),
+            lastHandDelta: delta,
+        };
     }
 
     const newWall = [...state.wall];

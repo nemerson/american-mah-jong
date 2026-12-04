@@ -176,8 +176,8 @@ describe('resolveBotClaims', () => {
         expect(next).not.toBeNull();
         expect(next!.phase).toBe('end');
         expect(next!.winner).toMatchObject({ playerIndex: 1, points: 25, selfDraw: false, discarderIndex: 0 });
-        expect(next!.lastHandDelta).toEqual([-50, 100, -25, -25]);
-        expect(next!.scores).toEqual([-50, 100, -25, -25]);
+        expect(next!.lastHandDelta).toEqual([0, 45, 0, 0]);
+        expect(next!.scores).toEqual([0, 45, 0, 0]);
         expect(next!.players[1].hand).toHaveLength(14);
     });
 });

@@ -1090,27 +1090,75 @@
     gap: 10px;
 }
 
-/* ---- Mobile Portrait (<= 639px) ---------------------------------------- */
+/* ---- Mobile Portrait (<= 639px) & Portrait Tablets (<= 900px portrait) ---- */
 
-@media (max-width: 639px) {
+@media (max-width: 639px), (max-width: 900px) and (orientation: portrait) {
+    .game-board {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+        padding-top: 46px;
+        gap: 4px;
+    }
+
+    /* Non-overlapping top HUD strip sitting cleanly below the 46px header bar */
+    .table-top-hud {
+        position: static;
+        order: 1;
+        flex: 0 0 auto;
+        max-width: none;
+        width: 100%;
+        padding: 0 8px 2px;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .table-top-hud .phase-indicator {
+        font-size: 0.72rem;
+        padding: 4px 12px;
+        letter-spacing: 0.7px;
+        width: 100%;
+        text-align: center;
+    }
+
+    .table-top-hud .session-meta {
+        justify-content: center;
+        gap: 5px;
+    }
+
+    .table-top-hud .wall-counter,
+    .table-top-hud .last-discard-pill,
+    .table-top-hud .discard-sort-btn {
+        font-size: 0.68rem;
+        padding: 3px 8px;
+    }
+
+    /* Middle open tabletop mat: opponents on top, full-height scrollable discards below */
     .table-perspective-stage {
         position: static;
+        order: 2;
+        flex: 1 1 0;
         perspective: none;
-        display: block;
+        display: flex;
+        flex-direction: column;
         pointer-events: auto;
-        grid-row: 1 / 2;
         min-height: 0;
-        padding: 4px;
+        padding: 0 6px;
     }
 
     .table-mat-surface {
         width: 100%;
         height: 100%;
+        flex: 1 1 0;
+        min-height: 0;
         transform: none;
         transform-style: flat;
         border-radius: 14px;
-        padding: 46px 8px 8px;
+        padding: 8px;
         overflow: hidden;
+        display: flex;
+        flex-direction: column;
     }
 
     .table-mat-thickness {
@@ -1118,6 +1166,9 @@
     }
 
     .table-mat-grid {
+        flex: 1 1 0;
+        min-height: 0;
+        height: 100%;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         grid-template-rows: auto minmax(0, 1fr);
         grid-template-areas:
@@ -1125,14 +1176,6 @@
             "center center center";
         gap: 6px;
         transform-style: flat;
-    }
-
-    .table-top-hud {
-        top: 46px;
-        left: 10px;
-        right: 10px;
-        max-width: none;
-        align-items: center;
     }
 
     .seat-across,
@@ -1143,7 +1186,7 @@
         justify-self: stretch;
         align-self: start;
         background: var(--surface-glass);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 9px;
     }
 
@@ -1160,8 +1203,8 @@
     }
 
     .opponent-seat.is-active-seat {
-        border-color: rgba(212, 175, 55, 0.65);
-        box-shadow: 0 0 12px rgba(212, 175, 55, 0.22);
+        border-color: rgba(212, 175, 55, 0.72);
+        box-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
     }
 
     .opponent-seat.is-active-seat .opponent-header {
@@ -1179,7 +1222,7 @@
 
     .player-label {
         font-size: 0.64rem;
-        letter-spacing: 0.8px;
+        letter-spacing: 0.7px;
         overflow: hidden;
         text-overflow: ellipsis;
     }
@@ -1188,10 +1231,41 @@
         --tile-w: 20px;
     }
 
+    .center-table {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        align-items: stretch;
+        justify-content: stretch;
+        padding: 0;
+    }
+
+    .discard-pile {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 6px;
+        align-content: flex-start;
+        justify-content: flex-start;
+        border-radius: 10px;
+    }
+
+    .recent-discards-container {
+        width: 100%;
+        justify-content: flex-start;
+        align-content: flex-start;
+        gap: 4px;
+    }
+
     .top-right-controls {
+        position: fixed;
         top: 8px;
         right: 8px;
         gap: 6px;
+        z-index: 40;
     }
 
     .reference-btn,
@@ -1204,8 +1278,33 @@
         padding: 8px 6px 6px;
     }
 
+    /* Bottom player controls + 2x7 thumb rack */
     .human-player-area {
-        padding: 2px 6px 6px;
+        position: static;
+        order: 3;
+        flex: 0 0 auto;
+        padding: 2px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+        gap: 4px;
+    }
+
+    .human-player-area .tile-count {
+        font-size: 0.72rem;
+        gap: 6px;
+    }
+
+    .player-actions {
+        gap: 6px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+        padding: 1px 2px;
+    }
+
+    .player-actions .action-btn {
+        padding: 7px 11px;
+        font-size: 0.76rem;
+        min-height: 38px;
+        white-space: nowrap;
     }
 
     .action-btn.is-hidden-slot {
@@ -1213,16 +1312,17 @@
     }
 
     .discarded-tile-wrapper {
-        --tile-w: clamp(26px, 8vw, 34px);
+        --tile-w: clamp(28px, 8.6vw, 38px);
     }
 
-    .discarded-tile-wrapper.latest-discard {
+    .discarded-tile-wrapper.latest-discard,
+    .discarded-tile-wrapper.is-latest-discard {
         --tile-w: clamp(32px, 9.5vw, 42px);
     }
 
     .status-message {
         bottom: auto;
-        top: 50px;
+        top: 52px;
         padding: 8px 16px;
         font-size: 0.84rem;
     }
@@ -1363,13 +1463,13 @@
 }
 
 .opponent-avatar-badge.skin-chinoiserie {
-    width: clamp(54px, 5vw, 74px);
-    height: clamp(54px, 5vw, 74px);
-    border: 3.5px solid #d4af37;
+    width: clamp(34px, 3.6vw, 46px);
+    height: clamp(34px, 3.6vw, 46px);
+    border: 2px solid #d4af37;
     background: #d9ece5;
     box-shadow:
-        0 6px 16px rgba(20, 44, 32, 0.38),
-        inset 0 0 0 1.5px #fff2be;
+        0 3px 10px rgba(20, 44, 32, 0.32),
+        inset 0 0 0 1px #fff2be;
 }
 
 .opponent-avatar-img {
@@ -1980,9 +2080,11 @@
         display: none;
     }
 
-    .opponent-avatar-badge {
+    .opponent-avatar-badge,
+    .opponent-avatar-badge.skin-chinoiserie {
         width: 22px;
         height: 22px;
+        border-width: 1.5px;
     }
 
     [data-mat='palm-springs'] .east-long { display: none; }
@@ -2251,4 +2353,31 @@
     outline: 2.5px solid #38bdf8;
     outline-offset: 1px;
     border-radius: 6px;
+}
+
+.sort-hand-btn {
+    pointer-events: auto;
+    margin-left: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    background: rgba(16, 22, 20, 0.72);
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    color: #fde68a;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.sort-hand-btn:hover {
+    border-color: #fde047;
+    transform: translateY(-1px);
+}
+
+[data-mat='chinoiserie'] .sort-hand-btn,
+[data-mat='palm-springs'] .sort-hand-btn,
+[data-mat='sakura'] .sort-hand-btn {
+    background: rgba(255, 252, 245, 0.94);
+    border-color: rgba(15, 23, 42, 0.25);
+    color: #1e293b;
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyWin, calculateHandPayout, checkPattern, countTiles } from './rules';
-import { initializeGame } from './game';
+import { initializeGame, drawTile } from './game';
 import type { Tile, Suit, Wind, Dragon, FlowerTile, SuitedTile } from '../types/mahjong';
 
 describe('Mah Jong Win Condition Engine', () => {
@@ -101,36 +101,64 @@ describe('Mah Jong Win Condition Engine', () => {
         });
     });
 
-    describe('multi-hand payouts (calculateHandPayout & applyWin)', () => {
-        it('pays 2x from all three opponents on a self-draw win', () => {
+    describe('multi-hand NMJL points-only scoring (calculateHandPayout, applyWin & wall games)', () => {
+        it('awards base card value + 10 self-draw bonus and 0 to opponents (no negatives)', () => {
             const delta = calculateHandPayout(25, 1);
-            expect(delta).toEqual([-50, 150, -50, -50]);
-            expect(delta.reduce((a, b) => a + b, 0)).toBe(0);
+            expect(delta).toEqual([0, 35, 0, 0]);
         });
 
-        it('pays 2x from the discarder and 1x from other opponents on a discard win', () => {
-            const delta = calculateHandPayout(25, 0, 2);
-            expect(delta).toEqual([100, -25, -50, -25]);
-            expect(delta.reduce((a, b) => a + b, 0)).toBe(0);
+        it('awards exact card value off a discard when using jokers, and 0 to opponents', () => {
+            const delta = calculateHandPayout(25, 0, 2, 4, { jokerless: false });
+            expect(delta).toEqual([25, 0, 0, 0]);
         });
 
-        it('accumulates onto prior session scores and records winner details', () => {
+        it('adds +20 jokerless bonus on non-Singles & Pairs hands, and excludes Singles & Pairs', () => {
+            expect(calculateHandPayout(25, 0, undefined, 4, { jokerless: true, singlesAndPairs: false }))
+                .toEqual([55, 0, 0, 0]); // 25 base + 10 self-draw + 20 jokerless
+            expect(calculateHandPayout(50, 0, undefined, 4, { jokerless: true, singlesAndPairs: true }))
+                .toEqual([60, 0, 0, 0]); // 50 base + 10 self-draw (no jokerless bonus on Singles & Pairs)
+        });
+
+        it('accumulates onto prior session scores and records winner bonus breakdown', () => {
             const state = initializeGame(['P0', 'B1', 'B2', 'B3'], {
                 handNumber: 2,
-                scores: [100, -25, -50, -25],
+                scores: [25, 0, 10, 0],
             });
+            // Give seat 2 a joker so the hand is NOT jokerless
+            state.players[2] = {
+                ...state.players[2],
+                hand: [{ type: 'joker', id: 'j-1' }],
+                exposures: [],
+            };
             const win = { section: '2026', handNumber: 1, description: 'Any 3 suits', points: 30 };
 
             const next = applyWin(state, 2, win, 0);
             expect(next.phase).toBe('end');
-            expect(next.lastHandDelta).toEqual([-60, -30, 120, -30]);
-            expect(next.scores).toEqual([40, -55, 70, -55]);
+            expect(next.lastHandDelta).toEqual([0, 0, 30, 0]);
+            expect(next.scores).toEqual([25, 0, 40, 0]);
             expect(next.winner).toMatchObject({
                 playerIndex: 2,
                 points: 30,
                 selfDraw: false,
                 discarderIndex: 0,
+                jokerless: false,
+                jokerlessBonus: 0,
+                selfDrawBonus: 0,
+                totalPoints: 30,
             });
+        });
+
+        it('awards +10 points to all four players on a wall game', () => {
+            const state = initializeGame(['P0', 'B1', 'B2', 'B3'], {
+                handNumber: 1,
+                scores: [25, 0, 10, 0],
+            });
+            const emptyWallState = { ...state, wall: [], phase: 'draw' as const };
+            const ended = drawTile(emptyWallState, 0);
+            expect(ended.phase).toBe('end');
+            expect(ended.winner).toBeUndefined();
+            expect(ended.lastHandDelta).toEqual([10, 10, 10, 10]);
+            expect(ended.scores).toEqual([35, 10, 20, 10]);
         });
     });
 });

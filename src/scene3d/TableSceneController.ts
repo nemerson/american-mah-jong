@@ -253,8 +253,8 @@ export class TableSceneController {
 
     const aspect = width / height;
     this.camera.aspect = aspect;
-    // Scale distance cleanly on narrower desktop windows so left/right walls & rack ends never clip
-    const distScale = aspect < 1.62 ? Math.min(1.42, 1.62 / aspect) : 1.0;
+    // Scale distance cleanly on narrower desktop & tablet windows so left/right walls & rack ends never clip
+    const distScale = aspect < 1.62 ? Math.min(1.58, 1.62 / aspect) : 1.0;
     this.camera.position.set(0, 12.6 * distScale, 12.2 * distScale);
     this.camera.lookAt(0, 0.2, 0.65);
     this.camera.updateProjectionMatrix();

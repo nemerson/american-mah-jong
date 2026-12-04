@@ -52,11 +52,20 @@ export interface WinInfo {
     section: string;
     handNumber: number;
     description: string;
+    /** Base card value for the winning hand. */
     points: number;
     /** True when won by self-draw from the wall; false when won off a discard. */
     selfDraw?: boolean;
     /** Seat index of the discarder whose tile completed Mahjong (omitted on self-draw). */
     discarderIndex?: number;
+    /** True when the 14 winning tiles contain zero jokers. */
+    jokerless?: boolean;
+    /** Bonus points awarded for a jokerless hand (+20, excluded on Singles & Pairs). */
+    jokerlessBonus?: number;
+    /** Bonus points awarded for a self-draw win (+10). */
+    selfDrawBonus?: number;
+    /** Total points awarded to the winner (base + bonuses). */
+    totalPoints?: number;
 }
 
 export interface GameState {

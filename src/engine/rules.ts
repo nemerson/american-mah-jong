@@ -117,34 +117,46 @@ export function checkMahJong(
     return null;
 }
 
+export const SELF_DRAW_BONUS = 10;
+export const JOKERLESS_BONUS = 20;
+export const WALL_GAME_POINTS = 10;
+
+export function isSinglesAndPairsSection(sectionName: string): boolean {
+    const lower = sectionName.toLowerCase();
+    return lower.includes('singles') && lower.includes('pairs');
+}
+
+export interface PayoutOptions {
+    /** True when the winning 14 tiles contain zero jokers. */
+    jokerless?: boolean;
+    /** True when the hand is in Singles & Pairs (excluded from jokerless bonus). */
+    singlesAndPairs?: boolean;
+}
+
 /**
- * Calculate zero-sum American Mah Jong hand payouts per seat:
- * - Self-draw (no discarder): each of the 3 opponents pays 2× points (winner +6×).
- * - Discard win: discarder pays 2× points, the other 2 opponents pay 1× (winner +4×).
+ * Calculate NMJL tournament (points-only) American Mah Jong hand scores:
+ * - Winner receives the card value + optional self-draw (+10) + optional
+ *   jokerless (+20, excluded on Singles & Pairs hands).
+ * - Non-winning seats receive 0 (never negative).
  */
 export function calculateHandPayout(
     points: number,
     winnerIndex: number,
     discarderIndex?: number,
     seatCount = 4,
+    options?: PayoutOptions,
 ): number[] {
     const delta = Array.from({ length: seatCount }, () => 0);
-    let totalWon = 0;
-    for (let seat = 0; seat < seatCount; seat++) {
-        if (seat === winnerIndex) continue;
-        const payment = discarderIndex === undefined || seat === discarderIndex
-            ? points * 2
-            : points;
-        delta[seat] = -payment;
-        totalWon += payment;
-    }
-    delta[winnerIndex] = totalWon;
+    const selfDrawBonus = discarderIndex === undefined ? SELF_DRAW_BONUS : 0;
+    const jokerlessBonus = options?.jokerless && !options?.singlesAndPairs ? JOKERLESS_BONUS : 0;
+    delta[winnerIndex] = points + selfDrawBonus + jokerlessBonus;
     return delta;
 }
 
 /**
- * Finalize a winning hand: compute zero-sum payouts, update cumulative
- * session scores, record `lastHandDelta`, and set `phase: 'end'`.
+ * Finalize a winning hand: compute NMJL points-only scores (base card value +
+ * self-draw & jokerless bonuses), update cumulative session scores, record
+ * `lastHandDelta`, and set `phase: 'end'`.
  */
 export function applyWin(
     state: GameState,
@@ -152,7 +164,21 @@ export function applyWin(
     win: WinResult,
     discarderIndex?: number,
 ): GameState {
-    const delta = calculateHandPayout(win.points, winnerIndex, discarderIndex, state.players.length);
+    const winner = state.players[winnerIndex];
+    const winningTiles = winner ? [...winner.hand, ...winner.exposures.flat()] : [];
+    const jokerless = winningTiles.length > 0 && !winningTiles.some(t => t.type === 'joker');
+    const singlesAndPairs = isSinglesAndPairsSection(win.section);
+    const selfDrawBonus = discarderIndex === undefined ? SELF_DRAW_BONUS : 0;
+    const jokerlessBonus = jokerless && !singlesAndPairs ? JOKERLESS_BONUS : 0;
+
+    const delta = calculateHandPayout(
+        win.points,
+        winnerIndex,
+        discarderIndex,
+        state.players.length,
+        { jokerless, singlesAndPairs },
+    );
+    const totalPoints = delta[winnerIndex];
     const baseScores = state.scores.length === state.players.length
         ? state.scores
         : Array.from({ length: state.players.length }, () => 0);
@@ -167,6 +193,10 @@ export function applyWin(
             ...win,
             selfDraw: discarderIndex === undefined,
             discarderIndex,
+            jokerless,
+            jokerlessBonus,
+            selfDrawBonus,
+            totalPoints,
         },
     };
 }
