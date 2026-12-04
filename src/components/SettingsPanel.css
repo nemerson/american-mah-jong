@@ -216,13 +216,12 @@
     pointer-events: none;
 }
 
-/* The two mats whose motif is a single large centered medallion ('auto')
-   need an explicitly small tile so the rings are visible in the swatch. */
-.mat-preview[data-mat='emerald']::after,
-.mat-preview[data-mat='walnut']::after,
-.mat-preview[data-mat='horse']::after,
-.mat-preview[data-mat='deco']::after {
-    background-size: 34px 34px;
+/* Keep geometric/star motifs crisp and visible at swatch scale. */
+.mat-preview[data-mat='amalfi']::after,
+.mat-preview[data-mat='miami']::after,
+.mat-preview[data-mat='marrakech']::after,
+.mat-preview[data-mat='disco']::after {
+    background-size: 26px 26px;
     background-position: center;
 }
 

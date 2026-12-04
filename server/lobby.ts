@@ -48,14 +48,18 @@ export class Lobby {
                 // Unlike `join`, this is allowed into a started room — it's how a
                 // dropped player reclaims their held seat by its secret token.
                 const room = this.rooms.get(normalizeCode(req.code));
-                const seat = room?.rejoin(socket, req.token) ?? -1;
-                if (!room || seat === -1) {
-                    socket.emit('lobbyError', 'Could not rejoin that game.');
+                if (!room) {
+                    socket.emit('lobbyError', 'That game has ended.');
+                    return;
+                }
+                const seat = room.rejoin(socket, req.token);
+                if (seat === -1) {
+                    socket.emit('lobbyError', 'Could not rejoin — your seat was taken over or the session expired.');
                     return;
                 }
                 socket.data.code = room.code;
                 socket.join(room.code);
-                room.pushTo(socket); // hand back their current view (game or lobby)
+                room.pushTo(socket); // hand back their current lobby + game view
                 return;
             }
             case 'addBot': {
@@ -80,6 +84,17 @@ export class Lobby {
                 const room = this.roomOf(socket);
                 room?.setCard(req.cardId);
                 room?.pushAll();
+                return;
+            }
+            case 'setCustomCard': {
+                const room = this.roomOf(socket);
+                if (!room) return;
+                const result = room.setCustomCard(req.card);
+                if (!result.ok) {
+                    socket.emit('lobbyError', result.error);
+                    return;
+                }
+                room.pushAll();
                 return;
             }
             case 'start': {

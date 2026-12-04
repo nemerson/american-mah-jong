@@ -160,10 +160,41 @@
     white-space: nowrap;
 }
 
+.lobby-invite-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 10px 0 16px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lobby-invite-code-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.lobby-invite-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    opacity: 0.7;
+}
+
+.lobby-invite-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
 .lobby-copy-btn {
     appearance: none;
-    margin-left: 8px;
-    padding: 3px 10px;
+    padding: 5px 11px;
     border-radius: 6px;
     border: 1px solid rgba(255, 255, 255, 0.18);
     background: rgba(255, 255, 255, 0.08);
@@ -177,6 +208,16 @@
 
 .lobby-copy-btn:hover {
     background: rgba(255, 255, 255, 0.16);
+}
+
+.lobby-copy-btn.primary-copy {
+    background: rgba(212, 175, 55, 0.22);
+    border-color: rgba(212, 175, 55, 0.6);
+    color: #ffe9a8;
+}
+
+.lobby-copy-btn.primary-copy:hover {
+    background: rgba(212, 175, 55, 0.34);
 }
 
 .lobby-seats {
@@ -274,12 +315,23 @@
     margin: 0 0 18px;
 }
 
+.lobby-card-picker-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
 .lobby-card-picker-label {
     font-size: 0.78rem;
     text-transform: uppercase;
     letter-spacing: 0.8px;
     opacity: 0.7;
-    margin-bottom: 8px;
+}
+
+.lobby-file-input {
+    display: none;
 }
 
 .lobby-card-grid {
@@ -362,10 +414,16 @@
 [data-env='chinoiserie'] .lobby-field input,
 [data-env='chinoiserie'] .lobby-code-input,
 [data-env='chinoiserie'] .lobby-seat,
+[data-env='chinoiserie'] .lobby-invite-bar,
 [data-env='chinoiserie'] .lobby-card-option {
     background: rgba(255, 255, 255, 0.72);
     border-color: rgba(89, 145, 120, 0.45);
     color: #24332a;
+}
+
+[data-env='chinoiserie'] .lobby-code-display {
+    background: rgba(35, 83, 59, 0.12);
+    color: #23533b;
 }
 
 [data-env='chinoiserie'] .lobby-btn,
@@ -373,6 +431,12 @@
     border-color: rgba(89, 145, 120, 0.5);
     color: #24332a;
     background: rgba(255, 255, 255, 0.75);
+}
+
+[data-env='chinoiserie'] .lobby-copy-btn.primary-copy {
+    background: rgba(35, 83, 59, 0.14);
+    border-color: #4a7f66;
+    color: #1c4430;
 }
 
 [data-env='chinoiserie'] .lobby-card-option-meta,
@@ -398,10 +462,16 @@
 [data-env='palm-springs'] .lobby-field input,
 [data-env='palm-springs'] .lobby-code-input,
 [data-env='palm-springs'] .lobby-seat,
+[data-env='palm-springs'] .lobby-invite-bar,
 [data-env='palm-springs'] .lobby-card-option {
     background: #ffffff;
     border-color: #cbd5e1;
     color: #0f172a;
+}
+
+[data-env='palm-springs'] .lobby-code-display {
+    background: rgba(15, 118, 110, 0.12);
+    color: #0f766e;
 }
 
 [data-env='palm-springs'] .lobby-btn,
@@ -409,6 +479,12 @@
     border-color: #cbd5e1;
     color: #0f172a;
     background: #f8fafc;
+}
+
+[data-env='palm-springs'] .lobby-copy-btn.primary-copy {
+    background: rgba(20, 184, 166, 0.16);
+    border-color: #0d9488;
+    color: #0f766e;
 }
 
 [data-env='palm-springs'] .lobby-card-option-meta,

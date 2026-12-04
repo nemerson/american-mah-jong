@@ -81,133 +81,97 @@
   --mat-motif-opacity: 0;
 }
 
-[data-mat='emerald'] {
-  --mat-center: #2d6a4f;
-  --mat-edge: #173a2b;
-  --rail-a: #8b5e34;
-  --rail-b: #4a2d14;
-  --mat-trim: rgba(212, 175, 55, 0.35);
-  /* faint gold center medallion + corner flourishes */
-  --mat-motif-ink: rgba(225, 196, 120, 0.5);
+[data-mat='amalfi'] {
+  --mat-center: #2265b8;
+  --mat-edge: #144282;
+  --rail-a: #f2cf43;
+  --rail-b: #c79f1c;
+  --mat-trim: rgba(255, 245, 184, 0.55);
+  /* Mediterranean majolica tile diamond lattice */
+  --mat-motif-ink: rgba(255, 245, 184, 0.45);
   --mat-motif:
-    radial-gradient(circle at 50% 46%, transparent 0 88px, var(--mat-motif-ink) 88px 89px, transparent 90px),
-    radial-gradient(circle at 50% 46%, transparent 0 70px, var(--mat-motif-ink) 70px 71px, transparent 72px),
-    conic-gradient(from 0deg at 50% 46%,
-      transparent 0deg, var(--mat-motif-ink) 2deg, transparent 4deg,
-      transparent 41deg, var(--mat-motif-ink) 43deg, transparent 45deg,
-      transparent 86deg, var(--mat-motif-ink) 88deg, transparent 90deg,
-      transparent 131deg, var(--mat-motif-ink) 133deg, transparent 135deg,
-      transparent 176deg, var(--mat-motif-ink) 178deg, transparent 180deg,
-      transparent 221deg, var(--mat-motif-ink) 223deg, transparent 225deg,
-      transparent 266deg, var(--mat-motif-ink) 268deg, transparent 270deg,
-      transparent 311deg, var(--mat-motif-ink) 313deg, transparent 315deg,
-      transparent 356deg, var(--mat-motif-ink) 358deg, transparent 360deg);
-  --mat-motif-size: auto;
-  --mat-motif-opacity: 0.5;
-}
-
-[data-mat='burgundy'] {
-  --mat-center: #7a2734;
-  --mat-edge: #3c1018;
-  --rail-a: #4a2e1d;
-  --rail-b: #241509;
-  --mat-trim: rgba(222, 184, 135, 0.3);
-  /* damask: interlocking diamond lattice with center dots */
-  --mat-motif-ink: rgba(232, 200, 160, 0.4);
-  --mat-motif:
-    repeating-linear-gradient(45deg, transparent 0 38px, var(--mat-motif-ink) 38px 39px, transparent 39px 40px),
-    repeating-linear-gradient(-45deg, transparent 0 38px, var(--mat-motif-ink) 38px 39px, transparent 39px 40px),
-    radial-gradient(circle at 50% 50%, var(--mat-motif-ink) 0 1.5px, transparent 2px);
-  --mat-motif-size: 80px 80px, 80px 80px, 80px 80px;
+    repeating-linear-gradient(45deg, transparent 0 26px, var(--mat-motif-ink) 26px 27.5px, transparent 27.5px 28px),
+    repeating-linear-gradient(-45deg, transparent 0 26px, var(--mat-motif-ink) 26px 27.5px, transparent 27.5px 28px),
+    radial-gradient(circle at 50% 50%, #f7d84a 0 2.4px, transparent 3px);
+  --mat-motif-size: 56px 56px;
   --mat-motif-opacity: 0.55;
 }
 
-[data-mat='midnight'] {
-  --mat-center: #1e3a5f;
-  --mat-edge: #0a1830;
-  --rail-a: #3f4756;
-  --rail-b: #161b24;
-  --mat-trim: rgba(148, 180, 220, 0.3);
-  /* constellation field: scattered stars of varied size */
-  --mat-motif-ink: rgba(200, 220, 255, 0.6);
+[data-mat='miami'] {
+  --mat-center: #2e165c;
+  --mat-edge: #15082e;
+  --rail-a: #ff3da6;
+  --rail-b: #9c1662;
+  --mat-trim: rgba(53, 232, 255, 0.65);
+  /* Synthwave cyan & magenta neon laser grid */
+  --mat-motif-ink: rgba(53, 232, 255, 0.48);
   --mat-motif:
-    radial-gradient(circle at 12% 18%, var(--mat-motif-ink) 0 1.4px, transparent 2px),
-    radial-gradient(circle at 68% 8%, var(--mat-motif-ink) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 84% 34%, var(--mat-motif-ink) 0 1.8px, transparent 2.4px),
-    radial-gradient(circle at 32% 52%, var(--mat-motif-ink) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 54% 78%, var(--mat-motif-ink) 0 1.5px, transparent 2px),
-    radial-gradient(circle at 90% 82%, var(--mat-motif-ink) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 8% 88%, var(--mat-motif-ink) 0 1.3px, transparent 1.9px);
-  --mat-motif-size: 360px 320px;
+    linear-gradient(90deg, var(--mat-motif-ink) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255, 61, 166, 0.4) 1px, transparent 1px);
+  --mat-motif-size: 42px 42px;
+  --mat-motif-opacity: 0.6;
+}
+
+[data-mat='sakura'] {
+  --mat-center: #f7cad8;
+  --mat-edge: #e39db5;
+  --rail-a: #d9ac59;
+  --rail-b: #a87b2d;
+  --mat-trim: rgba(217, 172, 89, 0.6);
+  /* Delicate cherry blossom petals & kintsugi gold flecks */
+  --mat-motif-ink: rgba(255, 255, 255, 0.65);
+  --mat-motif:
+    radial-gradient(ellipse 6px 3.5px at 22% 28%, var(--mat-motif-ink) 0 80%, transparent 100%),
+    radial-gradient(ellipse 5px 3px at 74% 66%, var(--mat-motif-ink) 0 80%, transparent 100%),
+    radial-gradient(circle at 52% 18%, rgba(217, 172, 89, 0.65) 0 1.8px, transparent 2.5px);
+  --mat-motif-size: 64px 56px;
   --mat-motif-opacity: 0.7;
 }
 
-[data-mat='walnut'] {
-  --mat-center: #6b4226;
-  --mat-edge: #361f0e;
-  --rail-a: #33200f;
-  --rail-b: #170d05;
-  --mat-trim: rgba(232, 196, 138, 0.3);
-  /* wood-grain inlay ring: concentric arcs around the center */
-  --mat-motif-ink: rgba(60, 34, 16, 0.55);
+[data-mat='havana'] {
+  --mat-center: #1b8a5a;
+  --mat-edge: #0f5c3a;
+  --rail-a: #ff6b52;
+  --rail-b: #c7412b;
+  --mat-trim: rgba(255, 224, 125, 0.55);
+  /* Tropical botanical palm-frond chevron weave */
+  --mat-motif-ink: rgba(142, 240, 180, 0.42);
   --mat-motif:
-    radial-gradient(circle at 50% 46%, transparent 0 132px, var(--mat-motif-ink) 132px 134px, transparent 135px),
-    radial-gradient(circle at 50% 46%, transparent 0 120px, var(--mat-motif-ink) 120px 121px, transparent 122px),
-    repeating-radial-gradient(circle at 50% 46%, transparent 0 5px, var(--mat-motif-ink) 5px 5.6px, transparent 6px 11px);
-  --mat-motif-size: auto;
-  --mat-motif-opacity: 0.45;
-}
-
-[data-mat='teal'] {
-  --mat-center: #1f6f6b;
-  --mat-edge: #0c3231;
-  --rail-a: #6b4f33;
-  --rail-b: #362615;
-  --mat-trim: rgba(255, 255, 255, 0.25);
-  /* rolling wave bands (seigaiha-style) */
-  --mat-motif-ink: rgba(220, 245, 240, 0.45);
-  --mat-motif:
-    radial-gradient(circle at 50% 100%, transparent 0 26px, var(--mat-motif-ink) 26px 27.5px, transparent 28px),
-    radial-gradient(circle at 50% 100%, transparent 0 16px, var(--mat-motif-ink) 16px 17.5px, transparent 18px),
-    radial-gradient(circle at 50% 100%, transparent 0 6px, var(--mat-motif-ink) 6px 7.5px, transparent 8px);
-  --mat-motif-size: 60px 30px;
-  --mat-motif-opacity: 0.55;
-}
-
-[data-mat='horse'] {
-  --mat-center: #8a2f1d;
-  --mat-edge: #45120a;
-  --rail-a: #7a5320;
-  --rail-b: #3a2710;
-  --mat-trim: rgba(240, 200, 110, 0.4);
-  /* Year of the Horse: Chinese fret (key) border + center sun disc.
-     The fret tiles only along the edges; the disc is a separate
-     centered layer. */
-  --mat-motif-ink: rgba(245, 210, 130, 0.55);
-  --mat-motif:
-    radial-gradient(circle at 50% 46%, var(--mat-motif-ink) 0 2px, transparent 3px),
-    radial-gradient(circle at 50% 46%, transparent 0 54px, var(--mat-motif-ink) 54px 56px, transparent 57px),
-    repeating-conic-gradient(from 0deg at 50% 46%,
-      var(--mat-motif-ink) 0deg 2deg, transparent 2deg 13deg);
-  --mat-motif-size: auto;
+    repeating-linear-gradient(30deg, transparent 0 22px, var(--mat-motif-ink) 22px 24px, transparent 24px 44px),
+    repeating-linear-gradient(-30deg, transparent 0 22px, var(--mat-motif-ink) 22px 24px, transparent 24px 44px);
+  --mat-motif-size: 72px 72px;
   --mat-motif-opacity: 0.5;
 }
 
-[data-mat='deco'] {
-  --mat-center: #20312f;
-  --mat-edge: #0c1716;
-  --rail-a: #1c1c1f;
-  --rail-b: #0a0a0c;
-  --mat-trim: rgba(214, 178, 110, 0.5);
-  /* Art Deco Parlor: center sunburst (fan rays) + stepped chevrons */
-  --mat-motif-ink: rgba(214, 178, 110, 0.55);
+[data-mat='marrakech'] {
+  --mat-center: #e08b26;
+  --mat-edge: #b85c14;
+  --rail-a: #159ea3;
+  --rail-b: #0b6b70;
+  --mat-trim: rgba(255, 242, 204, 0.6);
+  /* Moroccan zellige geometric tile stars */
+  --mat-motif-ink: rgba(21, 158, 163, 0.55);
   --mat-motif:
-    conic-gradient(from 0deg at 50% 46%,
-      var(--mat-motif-ink) 0deg 1deg, transparent 1deg 14deg,
-      var(--mat-motif-ink) 14deg 15deg, transparent 15deg 30deg),
-    radial-gradient(circle at 50% 46%, transparent 0 150px, var(--mat-motif-ink) 150px 151px, transparent 152px);
-  --mat-motif-size: auto;
+    radial-gradient(circle at 50% 50%, rgba(255, 242, 204, 0.55) 0 3px, transparent 3.5px),
+    repeating-conic-gradient(from 0deg at 50% 50%, var(--mat-motif-ink) 0deg 15deg, transparent 15deg 45deg);
+  --mat-motif-size: 56px 56px;
   --mat-motif-opacity: 0.5;
+}
+
+[data-mat='disco'] {
+  --mat-center: #c92a76;
+  --mat-edge: #8a164d;
+  --rail-a: #ff8c38;
+  --rail-b: #cc5c10;
+  --mat-trim: rgba(255, 243, 214, 0.65);
+  /* Playful starburst sparkles & tangerine polka dots */
+  --mat-motif-ink: rgba(255, 224, 82, 0.6);
+  --mat-motif:
+    radial-gradient(circle at 25% 25%, var(--mat-motif-ink) 0 2.5px, transparent 3.2px),
+    radial-gradient(circle at 75% 75%, rgba(255, 246, 224, 0.55) 0 2px, transparent 2.8px),
+    radial-gradient(circle at 75% 25%, rgba(255, 140, 56, 0.55) 0 2.2px, transparent 3px);
+  --mat-motif-size: 48px 48px;
+  --mat-motif-opacity: 0.65;
 }
 
 * {

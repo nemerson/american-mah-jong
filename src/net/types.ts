@@ -1,4 +1,5 @@
 import type { CardId, GameState, Tile, WinInfo } from '../types/mahjong';
+import type { MahjongCard } from '../engine/cardData';
 
 // The transport seam between the UI and game authority. In single-player the
 // authority is a LocalTransport running the engine in-process; in multiplayer
@@ -26,6 +27,8 @@ export interface PlayerSeatView {
 /** Everything a single player is allowed to know about the table. */
 export interface PlayerView {
     cardId: CardId;
+    /** Present when playing with a host-uploaded custom card so all clients render it. */
+    customCard?: MahjongCard;
     mySeat: number;
     seats: PlayerSeatView[];
     discards: Tile[];
@@ -86,6 +89,8 @@ export interface LobbySeat {
 export interface LobbyState {
     code: string;
     cardId: CardId;
+    /** Present when a custom card is selected for this room, synced to all seats. */
+    customCard?: MahjongCard;
     mySeat: number;
     seats: LobbySeat[];
     started: boolean;
@@ -113,6 +118,7 @@ export type LobbyRequest =
     | { type: 'removeSeat'; seat: number }
     | { type: 'setEast'; seat: number }
     | { type: 'setCard'; cardId: CardId }
+    | { type: 'setCustomCard'; card: MahjongCard }
     | { type: 'start' };
 
 /**

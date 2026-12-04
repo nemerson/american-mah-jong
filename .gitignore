@@ -18,3 +18,6 @@ out
 
 # Claude Code agent definitions and memory
 .claude/
+
+# User-supplied custom Mah Jongg cards (kept strictly local)
+custom-cards/

@@ -100,6 +100,65 @@
     box-shadow: 0 2px 6px rgba(92, 62, 13, 0.25);
 }
 
+.card-pill-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.card-pill-remove {
+    appearance: none;
+    border: 1px solid rgba(155, 38, 21, 0.35);
+    background: rgba(155, 38, 21, 0.08);
+    color: #9b2615;
+    border-radius: 999px;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    font-size: 0.78rem;
+    line-height: 1;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.card-pill-remove:hover {
+    background: rgba(155, 38, 21, 0.2);
+}
+
+.card-pill-action {
+    border-style: dashed;
+    background: rgba(255, 255, 255, 0.45);
+}
+
+.card-file-input {
+    display: none;
+}
+
+.card-import-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 14px 8px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: rgba(155, 38, 21, 0.12);
+    border: 1px solid rgba(155, 38, 21, 0.4);
+    color: #7c1c0f;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.card-import-error-close {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
 .card-header-right {
     margin-left: auto;
     display: flex;

@@ -56,8 +56,9 @@ export class GameSession {
     private readonly init?: InitOptions;
     private cardId: CardId;
 
-    // Per-seat bot flags, derived once from init (defaults to "seat 0 human").
-    private readonly isBot: boolean[];
+    // Per-seat bot flags, initialized from init (defaults to "seat 0 human")
+    // and promotable at runtime if a disconnected human's seat times out.
+    private isBot: boolean[];
     private paused = false;
     private pausedBySeat: number | undefined;
 
@@ -120,6 +121,64 @@ export class GameSession {
         this.pausedBySeat = paused ? bySeat : undefined;
         if (paused) this.clock.stop();
         else this.clock.start();
+        this.notify();
+    }
+
+    /**
+     * Promote a human seat to bot-controlled at runtime (e.g. after a mid-game
+     * disconnect exceeds the reclaim timeout). Updates both the cached `isBot`
+     * array and `state.players[seat].isBot`, clears any pause held by that seat,
+     * and nudges the active phase/clock so the table never stalls waiting on
+     * the departed human.
+     */
+    promoteToBot(seat: number): void {
+        if (seat < 0 || seat >= this.state.players.length) return;
+        if (this.isBot[seat]) return;
+
+        this.isBot[seat] = true;
+        const players = this.state.players.map((p, i) =>
+            i === seat ? { ...p, isBot: true } : p
+        );
+        this.state = { ...this.state, players };
+
+        const unpaused = this.paused && this.pausedBySeat === seat;
+        if (unpaused) {
+            this.paused = false;
+            this.pausedBySeat = undefined;
+        }
+
+        const state = this.state;
+        if (state.phase === 'charleston') {
+            const prevKey = this.windowKey;
+            this.maybeResolveCharleston();
+            // If still waiting on other humans, notify so clients see `isBot: true`.
+            if (this.windowKey === prevKey) {
+                if (unpaused) this.clock.start();
+                this.notify();
+            }
+            return;
+        }
+
+        if (state.phase === 'call' && state.discards.length > 0) {
+            if (seat !== state.currentPlayerIndex && !this.claims.has(seat)) {
+                this.claims.set(seat, decideBotClaim(state, seat));
+            }
+            if (this.allClaimsIn()) {
+                this.resumeBeforeCommit();
+                this.resolveCallWindow();
+                return;
+            }
+            if (unpaused) this.clock.start();
+            this.notify();
+            return;
+        }
+
+        // On the promoted seat's own discard turn, progressKey didn't change so
+        // clock.onStateChanged() would be a no-op; start() reschedules timers
+        // immediately so the new bot discards instead of stalling forever.
+        if (!this.paused && (unpaused || (state.phase === 'discard' && state.currentPlayerIndex === seat))) {
+            this.clock.start();
+        }
         this.notify();
     }
 
@@ -221,6 +280,7 @@ export class GameSession {
         this.windowKey = '';
         this.state = initializeGame(this.names, {
             ...this.init,
+            isBot: [...this.isBot],
             cardId: this.cardId,
             eastIndex,
             handNumber,
@@ -235,7 +295,7 @@ export class GameSession {
 
     private reset(): void {
         this.windowKey = '';
-        this.state = initializeGame(this.names, { ...this.init, cardId: this.cardId });
+        this.state = initializeGame(this.names, { ...this.init, isBot: [...this.isBot], cardId: this.cardId });
         this.paused = false;
         this.pausedBySeat = undefined;
         this.clock.start();
@@ -345,7 +405,7 @@ export class GameSession {
         for (let seat = 0; seat < state.players.length; seat++) {
             if (this.charlestonPasses.has(seat)) continue;
             if (!this.isBot[seat]) return; // still waiting on a human
-            const count = isCourtesy ? decideBotCourtesyCount() : 3;
+            const count = isCourtesy ? decideBotCourtesyCount(state.players[seat], card) : 3;
             const tiles: Tile[] = decideBotCharlestonPass(state.players[seat], count, card);
             this.charlestonPasses.set(seat, { fromIndex: seat, toIndex: -1, tiles });
         }

@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto';
 import type { Socket } from 'socket.io';
 import type { CardId } from '../src/types/mahjong';
 import type { Intent, LobbySeat, LobbyState, StartResult } from '../src/net/types';
-import { CARDS, DEFAULT_CARD_ID } from '../src/engine/cardData';
+import {
+    CARDS,
+    DEFAULT_CARD_ID,
+    registerCustomCard,
+    unregisterCustomCard,
+    type MahjongCard,
+} from '../src/engine/cardData';
+import { validateCustomCard } from '../src/engine/customCardLoader';
 import { GameSession } from '../src/net/gameSession';
 import { viewFor } from '../src/net/viewFor';
 
@@ -13,6 +20,9 @@ import { viewFor } from '../src/net/viewFor';
 // view — the hidden-information boundary that protects multiple humans.
 
 const SEATS = 4;
+
+/** How long a disconnected human's mid-game seat is held before a bot takes over. */
+export const DEFAULT_SEAT_HOLD_MS = 90_000;
 
 interface Seat {
     socket?: Socket;   // a connected human controls this seat
@@ -26,10 +36,16 @@ export class GameRoom {
     private seats: Seat[] = Array.from({ length: SEATS }, (_, i) => ({ bot: false, name: `Seat ${i + 1}` }));
     private eastIndex = 0;
     private cardId: CardId = DEFAULT_CARD_ID;
+    private customCard?: MahjongCard;
     private session?: GameSession;
     private unsubscribe?: () => void;
+    private holdTimers = new Map<number, ReturnType<typeof setTimeout>>();
 
-    constructor(code: string, private onEmpty: (code: string) => void) {
+    constructor(
+        code: string,
+        private onEmpty: (code: string) => void,
+        private seatHoldMs: number = DEFAULT_SEAT_HOLD_MS,
+    ) {
         this.code = code;
     }
 
@@ -83,7 +99,34 @@ export class GameRoom {
     setCard(cardId: CardId): void {
         if (this.started) return;
         if (!CARDS.some(c => c.id === cardId)) return;
+        if (this.customCard) {
+            unregisterCustomCard(this.customCard.id);
+            this.customCard = undefined;
+        }
         this.cardId = cardId;
+    }
+
+    /**
+     * Validate and attach a host-uploaded custom card to this room before the
+     * game starts. Scopes its registry ID to this room so concurrent tables
+     * with different custom cards never collide.
+     */
+    setCustomCard(rawCard: unknown): { ok: true } | { ok: false; error: string } {
+        if (this.started) return { ok: false, error: 'Cannot change the card after the game has started.' };
+        const res = validateCustomCard(rawCard);
+        if (!res.ok) return res;
+
+        if (this.customCard) {
+            unregisterCustomCard(this.customCard.id);
+        }
+        const scoped: MahjongCard = {
+            ...res.card,
+            id: `room-${this.code.toLowerCase()}-${res.card.id}`,
+        };
+        registerCustomCard(scoped);
+        this.customCard = scoped;
+        this.cardId = scoped.id;
+        return { ok: true };
     }
 
     /**
@@ -150,13 +193,12 @@ export class GameRoom {
                 this.onEmpty(this.code);
             }
         } else {
-            // Mid-game: hold the seat but drop the socket, keeping the seat's
-            // token so the player can `rejoin`. The room is deliberately NOT
-            // reaped when the last human drops — a solo human (1 human + 3 bots)
-            // must be able to reconnect to a game that's still here. A seat-hold
-            // timeout that bots an unreclaimed seat and eventually reaps a truly
-            // abandoned room is the next sub-task.
+            // Mid-game: hold the seat and keep its token for up to `seatHoldMs`
+            // so the player can `rejoin`. If the timer expires without a rejoin,
+            // a bot takes over the seat (and if no human seats remain — neither
+            // connected nor held — the room is disposed and reaped).
             this.seats[seat] = { ...this.seats[seat], socket: undefined };
+            this.startHoldTimer(seat);
         }
     }
 
@@ -164,13 +206,15 @@ export class GameRoom {
      * Re-attach a reconnecting human to the seat they still hold, identified by
      * the secret token minted at `seatHuman` — the socket id changes across a
      * reconnect, so identity can't be by socket. Returns the seat index, or -1
-     * if no seat matches the token. This is the one path allowed to seat a human
-     * into an already-started room (normal `join` is rejected once `started`).
+     * if no seat matches the token (including after a bot takeover cleared it).
+     * This is the one path allowed to seat a human into an already-started room
+     * (normal `join` is rejected once `started`).
      */
     rejoin(socket: Socket, token: string): number {
         if (!token) return -1;
         const seat = this.seats.findIndex(s => s.token === token);
         if (seat === -1) return -1;
+        this.clearHoldTimer(seat);
         // Replace whatever socket the seat had — none if disconnected, or a
         // stale one on a double rejoin (two tabs). Seat membership is by socket
         // identity, so swapping the reference never duplicates the seat.
@@ -179,9 +223,53 @@ export class GameRoom {
     }
 
     dispose(): void {
+        for (const timer of this.holdTimers.values()) clearTimeout(timer);
+        this.holdTimers.clear();
         this.unsubscribe?.();
         this.session?.dispose();
         this.session = undefined;
+        if (this.customCard) {
+            unregisterCustomCard(this.customCard.id);
+            this.customCard = undefined;
+        }
+    }
+
+    private startHoldTimer(seat: number): void {
+        this.clearHoldTimer(seat);
+        const timer = setTimeout(() => {
+            this.holdTimers.delete(seat);
+            this.onSeatHoldExpired(seat);
+        }, this.seatHoldMs);
+        this.holdTimers.set(seat, timer);
+    }
+
+    private clearHoldTimer(seat: number): void {
+        const timer = this.holdTimers.get(seat);
+        if (timer !== undefined) {
+            clearTimeout(timer);
+            this.holdTimers.delete(seat);
+        }
+    }
+
+    private onSeatHoldExpired(seat: number): void {
+        if (!this.session) return;
+        const target = this.seats[seat];
+        if (!target || target.socket || target.bot) return;
+
+        // Bot takes over permanently for this game; clearing `token` ensures
+        // late `rejoin` attempts are rejected.
+        this.seats[seat] = { bot: true, name: target.name };
+
+        // If every seat is now a bot (no human connected AND no human seat
+        // still held with a pending reclaim timer), reap the abandoned room.
+        const anyHumanRemaining = this.seats.some(s => s.socket !== undefined || s.token !== undefined);
+        if (!anyHumanRemaining) {
+            this.dispose();
+            this.onEmpty(this.code);
+            return;
+        }
+
+        this.session.promoteToBot(seat);
     }
 
     /** Push the right snapshot (lobby or game view) to every connected human. */
@@ -190,17 +278,22 @@ export class GameRoom {
         else this.broadcastLobby();
     }
 
-    /** Push a snapshot to one connected human (e.g. right after they join). */
+    /** Push a snapshot to one connected human (e.g. right after they join/rejoin). */
     pushTo(socket: Socket): void {
         const seat = this.seatOf(socket);
         if (seat === -1) return;
         if (this.started && this.session) {
+            // Send the started lobby snapshot first so a freshly-mounted client
+            // rejoining mid-game hands off from Lobby to GameBoard, then send
+            // the live PlayerView for immediate replay.
+            socket.emit('lobby', this.lobbyStateFor(seat));
             socket.emit('view', viewFor(
                 this.session.getState(),
                 seat,
                 this.session.getCallWindowRemainingMs(),
                 this.session.isPaused(),
                 this.session.getPausedBySeat(),
+                this.customCard,
             ));
         } else {
             socket.emit('lobby', this.lobbyStateFor(seat));
@@ -220,7 +313,7 @@ export class GameRoom {
         const paused = this.session.isPaused();
         const pausedBySeat = this.session.getPausedBySeat();
         for (const s of this.seats) {
-            if (s.socket) s.socket.emit('view', viewFor(state, this.seatOf(s.socket), callWindowMs, paused, pausedBySeat));
+            if (s.socket) s.socket.emit('view', viewFor(state, this.seatOf(s.socket), callWindowMs, paused, pausedBySeat, this.customCard));
         }
     }
 
@@ -234,7 +327,15 @@ export class GameRoom {
         }));
         // The token is the recipient's own secret — only ever in their snapshot.
         const token = mySeat >= 0 ? this.seats[mySeat].token : undefined;
-        return { code: this.code, cardId: this.cardId, mySeat, seats, started: this.started, token };
+        return {
+            code: this.code,
+            cardId: this.cardId,
+            ...(this.customCard ? { customCard: this.customCard } : {}),
+            mySeat,
+            seats,
+            started: this.started,
+            token,
+        };
     }
 
     private seatOf(socket: Socket): number {

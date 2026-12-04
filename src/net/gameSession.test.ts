@@ -355,3 +355,57 @@ describe('GameSession newGame guard', () => {
         botSession.dispose();
     });
 });
+
+describe('GameSession.promoteToBot', () => {
+    it('auto-submits and resolves a waiting Charleston phase when the remaining human becomes a bot', () => {
+        const session = new GameSession({
+            names: ['H0', 'H1', 'B2', 'B3'],
+            init: { isBot: [false, false, true, true] },
+        });
+        expect(session.getState().charlestonPhase).toBe('firstRight');
+
+        // Human 0 passes; table is waiting on Human 1.
+        session.applyIntent(0, { type: 'charlestonPass', tileIds: ids(session, 0, 3) });
+        expect(session.getState().charlestonPhase).toBe('firstRight');
+
+        // Promoting Human 1 to bot resolves the phase immediately.
+        session.promoteToBot(1);
+        expect(session.getState().players[1].isBot).toBe(true);
+        expect(session.getState().charlestonPhase).toBe('firstAcross');
+        session.dispose();
+    });
+
+    it('nudges the clock when promoting a human on their own discard turn', () => {
+        vi.useFakeTimers();
+        const session = new GameSession(); // seat 0 human, 1-3 bots
+        playToDiscard(session);
+
+        expect(session.getState().phase).toBe('discard');
+        expect(session.getState().currentPlayerIndex).toBe(0);
+        expect(session.getState().discards).toHaveLength(0);
+
+        session.promoteToBot(0);
+        expect(session.getState().players[0].isBot).toBe(true);
+
+        // Bot discard timer fires after 1000ms without stalling.
+        vi.advanceTimersByTime(1100);
+        expect(session.getState().discards.length).toBeGreaterThan(0);
+        session.dispose();
+    });
+
+    it('clears a pause held by the promoted seat so the game resumes', () => {
+        vi.useFakeTimers();
+        const session = new GameSession({
+            names: ['H0', 'H1', 'B2', 'B3'],
+            init: { isBot: [false, false, true, true] },
+        });
+        session.applyIntent(1, { type: 'setPaused', paused: true });
+        expect(session.isPaused()).toBe(true);
+        expect(session.getPausedBySeat()).toBe(1);
+
+        session.promoteToBot(1);
+        expect(session.isPaused()).toBe(false);
+        expect(session.getPausedBySeat()).toBeUndefined();
+        session.dispose();
+    });
+});

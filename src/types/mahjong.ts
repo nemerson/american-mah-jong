@@ -1,7 +1,8 @@
 export type Suit = 'bams' | 'craks' | 'dots';
 export type Wind = 'north' | 'east' | 'south' | 'west';
 export type Dragon = 'red' | 'green' | 'white';
-export type CardId = 'classic' | 'beginner' | 'blitz' | 'high-stakes';
+export type BuiltInCardId = 'classic' | 'beginner' | 'blitz' | 'high-stakes';
+export type CardId = BuiltInCardId | (string & {});
 
 export interface SuitedTile {
     type: 'suit';

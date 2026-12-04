@@ -1,5 +1,17 @@
-import React, { useState } from 'react';
-import { CARDS, type MahjongCard, type PatternSegment } from '../engine/cardData';
+import React, { useRef, useState } from 'react';
+import {
+    DEFAULT_CARD_ID,
+    getAllCards,
+    isBuiltInCardId,
+    type MahjongCard,
+    type PatternSegment,
+} from '../engine/cardData';
+import {
+    exportCardToJson,
+    removeCustomCardFromStorage,
+    saveCustomCardToStorage,
+} from '../engine/customCardLoader';
+import { parseCustomCardFile } from '../engine/cardTextCompiler';
 import type { CardId } from '../types/mahjong';
 import './WinningHandsReference.css';
 
@@ -61,7 +73,11 @@ export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({
 }) => {
     const [scale, setScale] = useState<CardScale>(() => readSavedCardScale());
     const [hoveredHand, setHoveredHand] = useState<ActiveHandInfo | null>(null);
+    const [importError, setImportError] = useState<string | null>(null);
+    const [, setCustomVersion] = useState(0);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const allCards = getAllCards();
     const hasConcealed = card.sections.some(s => s.hands.some(h => h.concealed));
     const targetHandInfo = findTargetHandInfo(card, targetKey);
 
@@ -70,6 +86,46 @@ export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({
         try {
             localStorage.setItem(CARD_SCALE_STORAGE_KEY, next);
         } catch { /* localStorage unavailable */ }
+    };
+
+    const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const res = parseCustomCardFile(text, file.name);
+            if (!res.ok) {
+                setImportError(res.error);
+                return;
+            }
+            setImportError(null);
+            saveCustomCardToStorage(res.card);
+            setCustomVersion(v => v + 1);
+            onSelectCard?.(res.card.id);
+        } catch {
+            setImportError('Could not read the selected file.');
+        }
+    };
+
+    const handleRemoveCustomCard = (id: CardId, e: React.MouseEvent) => {
+        e.stopPropagation();
+        removeCustomCardFromStorage(id);
+        setCustomVersion(v => v + 1);
+        if (card.id === id) {
+            onSelectCard?.(DEFAULT_CARD_ID);
+        }
+    };
+
+    const handleExportCard = () => {
+        const json = exportCardToJson(card);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${card.id}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
     };
 
     const footerInfo = hoveredHand ?? targetHandInfo;
@@ -89,21 +145,59 @@ export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({
                 </div>
                 {onSelectCard && (
                     <div className="card-selector" role="group" aria-label="Select playing card">
-                        {CARDS.map(option => (
-                            <button
-                                key={option.id}
-                                type="button"
-                                className={`card-pill${option.id === card.id ? ' is-active' : ''}`}
-                                onClick={() => onSelectCard(option.id)}
-                                aria-pressed={option.id === card.id}
-                                title={`${option.name}: ${option.description}`}
-                            >
-                                {option.badge} {option.shortName}
-                            </button>
-                        ))}
+                        {allCards.map(option => {
+                            const isCustom = !isBuiltInCardId(option.id);
+                            return (
+                                <span key={option.id} className="card-pill-wrap">
+                                    <button
+                                        type="button"
+                                        className={`card-pill${option.id === card.id ? ' is-active' : ''}${isCustom ? ' is-custom' : ''}`}
+                                        onClick={() => onSelectCard(option.id)}
+                                        aria-pressed={option.id === card.id}
+                                        title={`${option.name}: ${option.description}`}
+                                    >
+                                        {option.badge} {option.shortName}
+                                    </button>
+                                    {isCustom && (
+                                        <button
+                                            type="button"
+                                            className="card-pill-remove"
+                                            onClick={e => handleRemoveCustomCard(option.id, e)}
+                                            title={`Remove custom card "${option.name}"`}
+                                            aria-label={`Remove ${option.name}`}
+                                        >
+                                            ×
+                                        </button>
+                                    )}
+                                </span>
+                            );
+                        })}
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept=".json,.txt,application/json,text/plain"
+                            className="card-file-input"
+                            onChange={handleImportFile}
+                        />
+                        <button
+                            type="button"
+                            className="card-pill card-pill-action"
+                            onClick={() => fileInputRef.current?.click()}
+                            title="Load a custom card from a local .json or .txt shorthand file"
+                        >
+                            + Import Card
+                        </button>
                     </div>
                 )}
                 <div className="card-header-right">
+                    <button
+                        type="button"
+                        className="card-pill card-pill-action"
+                        onClick={handleExportCard}
+                        title="Download the current card as a .json template"
+                    >
+                        ↓ Export JSON
+                    </button>
                     <span className="card-legend">
                         <span className="suit-a">■ Suit 1</span>
                         <span className="suit-b">■ Suit 2</span>
@@ -153,6 +247,19 @@ export const WinningHandsReference: React.FC<WinningHandsReferenceProps> = ({
                     )}
                 </div>
             </div>
+            {importError && (
+                <div className="card-import-error" role="alert">
+                    <span>{importError}</span>
+                    <button
+                        type="button"
+                        className="card-import-error-close"
+                        onClick={() => setImportError(null)}
+                        aria-label="Dismiss import error"
+                    >
+                        ✕
+                    </button>
+                </div>
+            )}
             <div className="card-columns">
                 {card.sections.map(section => (
                     <div key={section.name} className="card-section">

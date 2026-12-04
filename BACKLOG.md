@@ -2,93 +2,58 @@
 
 Pending work ordered roughly by priority. See `CLAUDE.md` for architecture context.
 
-## Phase 3 — Internet play
+## Upcoming Enhancements
 
-The Phase 3 **polish track** (countdown UI, joker discoverability, lobby QoL) is
-done — see Completed below. Internet play is now underway: tunnel support is
-validated (done), and reconnection is mid-build (session tokens landed). Scoped in
-`multiplayer_plan.md`.
+Phase 3 (**Internet play**, tunnel setup, and mid-game reconnection) is complete —
+see Completed below. Remaining work is optional polish and enhancements:
 
-### Internet connectivity (next up)
-- [ ] **Tunnel support** — expose the local server over the internet via Tailscale or
-  ngrok. Server already reads `HOST`/`PORT`/`CORS_ORIGIN` env vars; no code changes
-  needed beyond documenting the tunnel setup. Cheapest win — gets remote players
-  connecting.
-  - [x] Validate a tunnel end-to-end — Cloudflare quick tunnel (`cloudflared tunnel
-    --url http://localhost:5174`) verified 2026-06-26: HTTP 200 with the
-    `__MAHJONG_REMOTE__` flag injected, a Socket.IO WebSocket round-trip (create room →
-    lobby snapshot) succeeds through the tunnel, and a real remote client reached the
-    game room via the public URL. No server code changes were needed — the existing
-    `HOST`/`PORT`/`CORS_ORIGIN` env config is sufficient. (Still worth a full live
-    two-human hand for latency/feel, but the connectivity path is proven.)
-- [ ] **Reconnection** — session tokens so a disconnected player can rejoin their seat
-  mid-game. The risky one — internet play without it strands a seat on any blip, so
-  pair it with tunnel support. Already in place: `room.ts` `leave()` holds the seat
-  mid-game (drops only the socket, no bot takeover); Socket.IO auto-reconnects the
-  socket; `RemoteTransport` replays the latest `view` to a re-subscribing board. Gap:
-  the reconnected socket is a new identity with no `socket.data.code`, so the server
-  can't tell it owns the held seat. Scoped 2026-06-26 — sequence:
-  - [x] **Stable player identity** — `seatHuman` mints a per-seat `randomUUID()` token
-    stored on the `Seat`; delivered only in that client's own `LobbyState.token`
-    (`lobbyStateFor`). Added the `{ type: 'rejoin'; code: string; token: string }`
-    `LobbyRequest` variant (handler is the next sub-task). 4 new `room.test.ts` cases:
-    token delivered, stable across pushes, distinct per seat / not leaked, bot seats
-    untouched. (`server/room.ts`, `src/net/types.ts`)
-  - [x] **Server rejoin handler** — `lobby.ts` `rejoin` case matches `token` to the held
-    seat via `GameRoom.rejoin`, re-attaches the socket, sets `socket.data.code` /
-    `socket.join(code)`, and `pushTo`s the current view; it bypasses the `room.started`
-    guard that normal `join` enforces. `rejoin()` swaps the seat's socket by identity so
-    a double rejoin (two tabs) never duplicates the seat. **Behavior change:** `leave()`
-    no longer reaps a *mid-game* room when the last human drops — otherwise a solo human
-    (1 human + 3 bots) could never reconnect. This leaves an abandoned mid-game room
-    lingering (clock still running) until the timeout below reaps it. 3 new
-    `room.test.ts` cases. (`server/room.ts`, `server/lobby.ts`)
-  - [ ] **Seat-hold timeout → bot takeover** (`server/room.ts`, `src/net/gameSession.ts`)
-    — on mid-game disconnect start a ~90s reclaim timer; on expiry a bot plays the seat
-    to end of game (chosen over freeing the seat, which would kill everyone's game).
-    Needs a new `GameSession` method to promote a seat to bot-controlled at runtime
-    (`isBot` is currently `readonly`, derived once at init): flip
-    `state.players[seat].isBot` + the cached array, then nudge the clock if it's that
-    seat's turn. Clear the timer on successful rejoin; reject rejoin after takeover.
-    **Must also reap a fully-abandoned mid-game room** — the prior sub-task stopped
-    `leave()` from disposing on the last human's exit, so this timeout is now the only
-    thing that frees an abandoned room's `GameSession`/clock. Close that leak here.
-  - [ ] **Client persistence + auto-rejoin** (`src/components/Lobby.tsx`,
-    `src/net/remoteTransport.ts`) — persist `{ code, token }` to `sessionStorage`;
-    auto-send `rejoin` on the socket's `reconnect` event / on mount with a stored token;
-    the existing `lobby.started` branch hands back to `GameBoard`. Clear the token on
-    intentional leave and game end.
-  - [ ] **Edge cases + tests** — double rejoin / two tabs (replace socket, don't
-    duplicate seat); rejoin to a disposed room (clear token, "game has ended"); rejoin
-    after bot takeover (rejected); pre-start disconnect keeps the current free-the-seat
-    behavior. Extend `server/room.test.ts`'s `FakeSocket` harness.
-
-### Future enhancements
-- [ ] **Individual tile set art redesigns** — tackle and refine each tile set one by one
-  with custom art direction, typography, and readability passes (`src/scene3d/tileFaces/`,
-  `src/scene3d/chinoiserieTileFaces.ts`):
-  - [ ] **Chinoiserie (`Painted Porcelain`)**
-  - [ ] **Palm Springs (`Resort Candy`)**
-  - [ ] **Storybook (`Woodblock Folk`)**
-  - [ ] **Classic Ivory (`ivory`)**
-  - [ ] **Vintage Bakelite (`bakelite`)**
-  - [ ] **Imperial Jade (`jade`)**
-  - [ ] **Onyx & Gold (`onyx`)**
-  - [ ] **Rose Quartz (`rose`)**
-  - [ ] **Neon Arcade (`neon`)**
-  - [ ] **Watercolor Garden (`watercolor`)**
+- [x] **Individual tile set art redesigns** — upgraded Winds, Red/Green Dragons, and Soaps across all 10 tile sets with unique per-set art direction (`src/scene3d/tileFaces/`, `src/scene3d/chinoiserieTileFaces.ts`, `src/components/TileFace.tsx`):
+  - [x] **Chinoiserie (`Painted Porcelain`)** — coiled Ming porcelain dragons, open key-scroll Soap, directional gilded compass Winds.
+  - [x] **Palm Springs (`Resort Candy`)** — mod coiled resort dragons with beach-pearl, open aqua/coral breeze-block Soap, atomic boomerang directional Winds.
+  - [x] **Storybook (`Woodblock Folk`)** — black-inked ukiyo-e folk dragons, open timber-carved Soap, octagonal wind-eddy directional Winds.
+  - [x] **Classic Ivory (`ivory`)** — tournament coiled dragons, open cobalt key-fret Soap, 8-point nautical brass compass Winds.
+  - [x] **Vintage Bakelite (`bakelite`)** — Art Deco angular winged dragons, stepped Deco corner Soap, Art Deco sunburst directional Winds.
+  - [x] **Imperial Jade (`jade`)** — carved jade-relief dragons with bi-disc pearl, open jade-scroll Soap, pierced bi-disc ruyi Winds.
+  - [x] **Onyx & Gold (`onyx`)** — 24K gold-rimmed imperial dragons on obsidian, gold-inlay Soap, celestial astrolabe directional Winds.
+  - [x] **Rose Quartz (`rose`)** — fine-line botanical dragons, rose-gold filigree Soap with corner rosebuds, botanical weathervane Winds.
+  - [x] **Neon Arcade (`neon`)** — glowing synth-tube cyber-dragons with plasma orb, double neon-tube Soap, glowing HUD radar vector Winds.
+  - [x] **Watercolor Garden (`watercolor`)** — layered ink-wash dragons, translucent wash-bordered Soap, painted wind-wash brush arrow Winds.
+- [x] **Unique suit art (Dots, Bams, Craks) for all 10 tile sets** — every tile set now has bespoke Dots (including 1-Dot), Bams (including 1-Bam), and Craks in both 3D canvas (`src/scene3d/tileFaces/boutiqueTileFaces.ts`, `src/scene3d/chinoiserieTileFaces.ts`, `src/scene3d/tileFaces/palmSpringsTileFaces.ts`, `src/scene3d/tileFaces/storybookTileFaces.ts`) and 2D SVG (`src/components/TileFace.tsx`):
+  - [x] **Classic Ivory** — scalloped petal coin-wheel Dots, hourglass bamboo + fanned eye-feather Peacock 1-Bam, scholar-bar & vermilion chop-seal Craks.
+  - [x] **Vintage Bakelite** — 1930s Art Deco sunburst Dots, fluted Deco column Bams + geometric Sunbird 1-Bam, stepped-bracket & brass-chevron Craks.
+  - [x] **Imperial Jade** — pierced bi-disc Dots with archaic bosses, relief-carved jade rods + S-curved Phoenix 1-Bam, intaglio bevel & ruyi cloud-scroll Craks.
+  - [x] **Onyx & Gold** — 24K gold celestial astrolabe Dots, gold-rimmed stalks with diamond nodes + spread-wing Firebird 1-Bam, gold-rimmed calligraphy & diamond filigree Craks.
+  - [x] **Rose Quartz** — fine-line botanical rosette Dots, copperplate reeds with rosebud nodes + hovering Hummingbird 1-Bam, botanical vine-flourish Craks.
+  - [x] **Neon Arcade** — glowing synthwave radar/vinyl Dots, segmented plasma rods + angular Cyber-Phoenix 1-Bam, neon-outlined calligraphy & circuit-trace Craks.
+  - [x] **Watercolor Garden** — wet-on-wet layered blossom wash Dots, sumi brush-stroke bamboo + Watercolor Bluebird 1-Bam, wet-ink calligraphy & gold watercolor-splash Craks.
+- [x] **Vibrant new mat designs & legacy mat cleanup** — retired the 7 legacy mats (`emerald`, `burgundy`, `midnight`, `walnut`, `teal`, `horse`, `deco`), kept the 3 showcase mats (`Garden Linen`, `Poolside Terracotta`, `Indigo Embroidered`), and added 6 vibrant new mats with full 3D tabletop + mat artwork, 2D CSS motifs, and Settings swatches (`src/theme/themes.ts`, `src/scene3d/buildTableEnvironment.ts`, `src/index.css`, `src/components/SettingsPanel.css`):
+  - [x] **Amalfi Lemon Grove (`amalfi`)** — cobalt woven mat, white & lemon majolica tile border pips, corner citrus branches, warm Mediterranean limestone tabletop.
+  - [x] **Miami Synthwave (`miami`)** — electric-violet mat, hot-pink & cyan laser grid + corner chevrons, sunset center ring, dark obsidian grid tabletop.
+  - [x] **Kyoto Sakura Tea (`sakura`)** — blossom-pink woven mat, gold kintsugi branch lines, 5-petal sakura clusters & drifting petals, pale hinoki cypress wood tabletop.
+  - [x] **Havana Botanical (`havana`)** — tropical emerald-lime mat, coral piping, layered corner palm/monstera fronds & hibiscus blooms, warm teak tabletop.
+  - [x] **Marrakech Mosaic (`marrakech`)** — saffron-gold mat, turquoise & cobalt zellige tile border + 8-point mosaic corner stars, sun-baked terracotta stone tabletop.
+  - [x] **Disco Berry Pop (`disco`)** — raspberry-magenta mat, tangerine & cream mod checkerboard inner frame + corner starbursts, blush berry-pop terrazzo tabletop.
+- [x] **Return-to-Lobby / New Game screen** — added `LocalLobby` for solo play (playing card picker, custom card import/export, **Start New Game**), wired `← Lobby` + confirmation modal (with **Return to Lobby**, **Deal New Game**, and **Keep Playing**) and **Back to Lobby** on the end-of-hand screen across both single-player and multiplayer (`src/components/LocalLobby.tsx`, `src/App.tsx`, `src/components/Lobby.tsx`, `src/components/GameBoard.tsx`, `src/components/GameBoard.css`).
+- [x] **Discard pile visibility revamp & latest-discard highlight** — widened the 3D mat discard arena (`9.75 × 5.35`) and replaced the 24-tile stacking grid with a 4-tier never-stacking adaptive grid (`9×4` → `11×5` → `13×6` → `14×7`, supporting 98+ flat visible discards), added an always-on pulsing gold 3D halo + elevation lift on the latest discard, a HUD **Last Discard** pill (mini preview + name + discarder, clickable when claimable), live **Dead Tile Match Radar** (hovering or selecting any tile highlights all matching copies in discards + tooltip discard count), and a **Discards: Order / By Suit** toggle across both 3D and 2D/mobile (`src/scene3d/TableSceneController.ts`, `src/scene3d/buildTableEnvironment.ts`, `src/scene3d/tileGeometry.ts`, `src/components/ThreeTableCanvas.tsx`, `src/components/GameBoard.tsx`, `src/components/GameBoard.css`).
+- [x] **Bot joker swaps** — bots now detect and perform legal joker swaps on their turn (`decideBotJokerSwap` → `exchangeJoker` in `src/engine/gameClock.ts`) before checking for Mah Jongg or discarding, while protecting near-complete no-joker hands (`src/engine/bot.ts`, `src/engine/gameClock.ts`, `src/engine/bot.test.ts`).
+- [ ] **Bot difficulty settings** — add selectable bot difficulty tiers (*Casual* / *Standard* / *Shark*) in both `LocalLobby` and multiplayer `Lobby`, tuning discard safety, joker-assisted calling, dead-tile pivoting, and late-game defense (`src/engine/bot.ts`, `src/net/gameSession.ts`, `src/components/LocalLobby.tsx`, `src/components/Lobby.tsx`).
 - [ ] **Optional "Best Matching Hands" helper** — surface the top 3–5 closest card hands
   in `WinningHandsReference` using `scoreVariantFit` as a toggleable beginner/practice aid.
-- [ ] **Richer bot play** — let bots perform joker swaps on their turn and score discards
-  by safety (preferring tiles already discarded and avoiding opponent exposures) rather
-  than always shedding `unused[0]`.
-- [ ] **Local custom card JSON loader** — optional runtime loader for user-supplied card
-  JSON files (gitignored) so players can use custom/house cards without shipping
-  third-party copyrighted cards in the repository.
+- [x] **Richer bot play** — upgraded bot AI with dead-tile awareness & hand pivoting (`scoreVariantFit` viability + locked exposure checks), joker-assisted Pung/Kong/Quint calling (`chooseBotCallTiles`), discard safety scoring & late-game defensive play (`scoreDiscardSafety` / `decideBotDiscard`), and hand-aware Charleston courtesy counts & stop decisions (`src/engine/bot.ts`, `src/engine/handMatcher.ts`, `src/engine/calls.ts`, `src/net/gameSession.ts`, `src/engine/bot.test.ts`).
 
 ---
 
 ## Completed (for reference)
+
+### Local custom card JSON loader ✅ (2026-12-02)
+- **Runtime custom card registry & strict validator (`src/engine/cardData.ts`, `src/engine/customCardLoader.ts`, `src/types/mahjong.ts`)** — added `registerCustomCard`/`unregisterCustomCard`/`getAllCards`, strict schema + 14-tile hand validation (`validateCustomCard`, `parseCustomCardJson`) with built-in ID collision protection, `exportCardToJson` template export, and `localStorage` persistence (`amj-custom-cards`). Added `custom-cards/` to `.gitignore` so personal/third-party cards stay strictly local.
+- **Single-player & multiplayer UI + room sync (`src/components/WinningHandsReference.tsx`, `src/components/GameBoard.tsx`, `src/components/Lobby.tsx`, `server/room.ts`, `server/lobby.ts`, `src/net/remoteTransport.ts`)** — added **+ Import JSON**, **↓ Export JSON**, and custom card removal in the Reference Card, plus **+ Import JSON** in the multiplayer Lobby; the server validates and scopes custom cards per room and broadcasts them in `LobbyState`/`PlayerView` so all players and bots use the host's custom card without needing the file locally.
+- **Tests** — added `src/engine/customCardLoader.test.ts` and `server/room.test.ts` custom card sync coverage.
+
+### Phase 3 — Internet play & mid-game reconnection ✅ (2026-12-01)
+- **Seat-hold timeout, runtime bot takeover & room reaping (`src/net/gameSession.ts`, `server/room.ts`, `server/lobby.ts`)** — added `GameSession.promoteToBot(seat)` (flips `isBot`, unpauses if that seat held a pause, resolves waiting Charleston/call windows or nudges the clock on the seat's discard turn, and preserves promoted bot flags across `nextHand`/`reset`). Added a 90s reclaim timer (`DEFAULT_SEAT_HOLD_MS`) on mid-game disconnects: rejoining in time cancels the timer and emits both `lobby` (`started: true`) and `view` for fresh-tab handoff; timer expiry promotes the seat to a bot, clears its token so late rejoins are rejected, and disposes/reaps the room once no human seats remain connected or held.
+- **Client persistence & auto-rejoin (`src/net/remoteTransport.ts`, `src/components/Lobby.tsx`)** — persisted `{ code, token }` to `sessionStorage`, auto-emitted `rejoin` on every socket `connect` (covering page refresh and Socket.IO auto-reconnect), cleared the token on intentional leave, game end, and failed rejoin (returning to the Home screen with the server error message), and re-armed persistence if players continue to a Next Hand.
+- **Tunnel setup docs & tests (`MULTIPLAYER_PLAN.md`, `server/room.test.ts`, `src/net/gameSession.test.ts`)** — documented Cloudflare Tunnel, ngrok, and Tailscale Funnel hosting steps alongside `HOST`/`PORT`/`CORS_ORIGIN` env config, and added 11 unit tests covering bot promotion, seat-hold timeouts, multi-human room reaping, double-rejoin tab close, and `Lobby` rejoin errors (648 tests across 14 files).
 
 ### Chinoiserie porcelain depth, translucent Lucite & layout refinement ✅ (2026-12-01)
 - **3D pillowed porcelain & translucent turquoise Lucite tiles (`src/components/Tile.css`, `src/components/TileFace.tsx`)** — added tall backlit sea-glass `.tile-top-lip` rims on standing rack tiles, pillowed ivory-cream ceramic glaze highlights, micro-emboss SVG `<filter>` fired ink look with transparent corner numerals, and chunky two-layer turquoise-over-porcelain discard/exposure blocks casting sunlit shadows.

@@ -190,3 +190,49 @@ correctness — the server must own them:
 - Workspace/monorepo vs simple shared import for the engine.
 - Keep Electron as the host's launcher, or go pure-web for everyone.
 - LAN-only first, or wire up a tunnel from the start.
+
+---
+
+## Hosting Over the Internet (Tunnel Setup)
+
+The multiplayer server serves both the built web client (`dist/`) and the
+Socket.IO backend from a single port (default `5174`), and injects
+`window.__MAHJONG_REMOTE__ = true` automatically. No code changes are needed to
+expose it over the internet.
+
+### 1. Build the client and start the server
+
+```bash
+npm run build
+npm run server
+```
+
+Optional environment variables:
+- `PORT` — listening port (default `5174`)
+- `HOST` — bind address (default `0.0.0.0`)
+- `CORS_ORIGIN` — allowed origin(s) if hosting the client separately (default `*`)
+
+### 2. Expose port `5174` with a tunnel
+
+- **Cloudflare Quick Tunnel (zero config, verified end-to-end):**
+  ```bash
+  cloudflared tunnel --url http://localhost:5174
+  ```
+  Share the printed `https://<random>.trycloudflare.com` URL with players.
+- **ngrok:**
+  ```bash
+  ngrok http 5174
+  ```
+- **Tailscale Funnel (private/persistent URL for friends on or off your tailnet):**
+  ```bash
+  tailscale funnel 5174
+  ```
+
+### Reconnection & Disconnect Behavior
+
+- Each seated human receives a secret per-seat `token` stored in `sessionStorage`.
+- If a player's connection drops or they refresh mid-game, Socket.IO auto-reconnects
+  and automatically sends `rejoin` with `{ code, token }` to reclaim their seat.
+- Unreclaimed mid-game seats are held for **90 seconds**, after which a bot takes
+  over the seat so the table never stalls. If all humans abandon a room and every
+  hold timer expires, the server disposes and reaps the room automatically.

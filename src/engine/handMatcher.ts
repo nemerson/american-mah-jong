@@ -227,13 +227,38 @@ export interface VariantFit {
     usedTileIds: string[]; // the tiles that contribute
 }
 
+export interface ScoreVariantOptions {
+    /** Counts of natural tiles already dead in discards + other seats' exposures. */
+    deadTileCounts?: Map<string, number>;
+    /**
+     * Locked face-up exposures belonging to the player. When provided, `tiles`
+     * should be the player's concealed hand: each exposure must match an exact
+     * `(key, size)` group in the variant, and its tiles count toward `score`.
+     */
+    exposures?: Tile[][];
+}
+
+const maxCopiesForKey = (key: string): number => (key === 'flower' ? 8 : 4);
+
 /**
  * Score how well a partial set of tiles fits a hand variant: the maximum
  * number of tiles (naturals plus joker credit toward groups of 3+) usable
- * across all bindings. Greedy per group, so a guide for bot play rather
- * than an exact completion distance.
+ * across all bindings. Optionally enforces locked exposures and skips
+ * concretizations whose single/pair groups are dead in the discard pile.
  */
-export function scoreVariantFit(tiles: Tile[], variant: HandVariant): VariantFit {
+export function scoreVariantFit(
+    tiles: Tile[],
+    variant: HandVariant,
+    options?: ScoreVariantOptions,
+): VariantFit {
+    const exposedGroups = options?.exposures && options.exposures.length > 0
+        ? extractExposedGroups(options.exposures)
+        : [];
+    if (exposedGroups === null) return { score: 0, usedTileIds: [] };
+    const exposedTileIds = options?.exposures ? options.exposures.flat().map(t => t.id) : [];
+    const exposedScore = exposedTileIds.length;
+    const deadCounts = options?.deadTileCounts;
+
     const byKey = new Map<string, Tile[]>();
     const jokers: Tile[] = [];
     for (const t of tiles) {
@@ -247,11 +272,50 @@ export function scoreVariantFit(tiles: Tile[], variant: HandVariant): VariantFit
         }
     }
 
+    // Track total naturals already committed by this player (concealed + own exposures)
+    // so dead-tile availability math doesn't double-count the player's own tiles.
+    const ownExposedNaturals = new Map<string, number>();
+    if (options?.exposures) {
+        for (const t of options.exposures.flat()) {
+            if (t.type === 'joker') continue;
+            const k = tileKey(t);
+            ownExposedNaturals.set(k, (ownExposedNaturals.get(k) ?? 0) + 1);
+        }
+    }
+
     let best: VariantFit = { score: 0, usedTileIds: [] };
 
     for (const binding of suitBindings(suitsUsed(variant))) {
         for (const base of baseCandidates(variant)) {
             forEachConcretization(variant.groups, binding, base, concrete => {
+                const openGroups = [...concrete];
+                for (const eg of exposedGroups) {
+                    const idx = openGroups.findIndex(g => g.key === eg.key && g.size === eg.size);
+                    if (idx === -1) return false;
+                    openGroups.splice(idx, 1);
+                }
+
+                // Dead-tile viability check: single/pair groups (size <= 2) cannot
+                // use jokers, so if not enough live copies remain in the deck to
+                // finish them, this concretization is dead — pivot away!
+                if (deadCounts) {
+                    const neededNoJoker = new Map<string, number>();
+                    for (const g of openGroups) {
+                        if (g.size <= 2) {
+                            neededNoJoker.set(g.key, (neededNoJoker.get(g.key) ?? 0) + g.size);
+                        }
+                    }
+                    for (const [k, need] of neededNoJoker) {
+                        const held = byKey.get(k)?.length ?? 0;
+                        const ownExp = ownExposedNaturals.get(k) ?? 0;
+                        const dead = deadCounts.get(k) ?? 0;
+                        const maxPossibleForConcealed = maxCopiesForKey(k) - ownExp - dead;
+                        if (Math.max(held, maxPossibleForConcealed) < need) {
+                            return false;
+                        }
+                    }
+                }
+
                 const remaining = new Map<string, number>();
                 for (const [k, arr] of byKey) remaining.set(k, arr.length);
 
@@ -259,7 +323,7 @@ export function scoreVariantFit(tiles: Tile[], variant: HandVariant): VariantFit
                 let naturalsUsed = 0;
                 let jokerSlots = 0; // unfilled spots in groups of 3+ a joker could take
 
-                for (const g of [...concrete].sort((a, b) => b.size - a.size)) {
+                for (const g of openGroups.sort((a, b) => b.size - a.size)) {
                     const avail = remaining.get(g.key) ?? 0;
                     const take = Math.min(avail, g.size);
                     remaining.set(g.key, avail - take);
@@ -269,9 +333,9 @@ export function scoreVariantFit(tiles: Tile[], variant: HandVariant): VariantFit
                 }
 
                 const jokerUse = Math.min(jokers.length, jokerSlots);
-                const score = naturalsUsed + jokerUse;
+                const score = exposedScore + naturalsUsed + jokerUse;
                 if (score > best.score) {
-                    const used: string[] = [];
+                    const used: string[] = [...exposedTileIds];
                     for (const [k, n] of takenByKey) {
                         const arr = byKey.get(k)!;
                         for (let i = 0; i < n; i++) used.push(arr[i].id);

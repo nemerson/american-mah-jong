@@ -20,6 +20,8 @@
     "preview": "vite preview",
     "typecheck:server": "tsc -p server/tsconfig.json",
     "server": "tsx server/index.ts",
+    "online": "tsx server/online.ts",
+    "compile-card": "tsx scripts/compile-card.ts",
     "dev:server": "tsx watch server/index.ts",
     "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/index.mjs",
     "test": "vitest run",

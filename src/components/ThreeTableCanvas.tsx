@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { PlayerView } from '../net/types';
 import type { Tile } from '../types/mahjong';
 import type { UiSkinId } from '../theme/themes';
-import { TableSceneController, type BoardTileHoverInfo } from '../scene3d/TableSceneController';
+import { TableSceneController, type BoardTileHoverInfo, type DiscardSortMode } from '../scene3d/TableSceneController';
 
 export interface ThreeTableCanvasProps {
   view: PlayerView;
@@ -11,6 +11,8 @@ export interface ThreeTableCanvasProps {
   lastDrawnTileId: string | null;
   swappableJokersByOwner: Map<number, Set<number>>;
   canClaimDiscard: boolean;
+  discardSortMode: DiscardSortMode;
+  highlightTileKey: string | null;
   tileSetId: string;
   matId: string;
   uiSkin: UiSkinId;
@@ -72,6 +74,8 @@ export function ThreeTableCanvas(props: ThreeTableCanvasProps) {
     props.lastDrawnTileId,
     props.swappableJokersByOwner,
     props.canClaimDiscard,
+    props.discardSortMode,
+    props.highlightTileKey,
     props.tileSetId,
     props.matId,
     props.uiSkin,

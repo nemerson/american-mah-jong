@@ -152,6 +152,8 @@ export interface SharedTileResources {
   rimSelectedMat: THREE.MeshStandardMaterial;
   rimSwappableMat: THREE.MeshStandardMaterial;
   rimClaimableMat: THREE.MeshStandardMaterial;
+  rimLatestMat: THREE.MeshStandardMaterial;
+  rimMatchMat: THREE.MeshStandardMaterial;
   getBodyMaterials: (tileSetId: string) => {
     front: THREE.MeshPhysicalMaterial;
     back: THREE.MeshPhysicalMaterial;
@@ -212,6 +214,22 @@ export function createSharedTileResources(): SharedTileResources {
     roughness: 0.2,
   });
 
+  const rimLatestMat = new THREE.MeshStandardMaterial({
+    color: '#fbbf24',
+    emissive: '#f59e0b',
+    emissiveIntensity: 0.95,
+    metalness: 0.42,
+    roughness: 0.2,
+  });
+
+  const rimMatchMat = new THREE.MeshStandardMaterial({
+    color: '#38bdf8',
+    emissive: '#0284c7',
+    emissiveIntensity: 0.95,
+    metalness: 0.3,
+    roughness: 0.22,
+  });
+
   const materialCache = new Map<
     string,
     { front: THREE.MeshPhysicalMaterial; back: THREE.MeshPhysicalMaterial }
@@ -258,6 +276,8 @@ export function createSharedTileResources(): SharedTileResources {
     rimSelectedMat.dispose();
     rimSwappableMat.dispose();
     rimClaimableMat.dispose();
+    rimLatestMat.dispose();
+    rimMatchMat.dispose();
     for (const pair of materialCache.values()) {
       pair.front.dispose();
       pair.back.dispose();
@@ -274,6 +294,8 @@ export function createSharedTileResources(): SharedTileResources {
     rimSelectedMat,
     rimSwappableMat,
     rimClaimableMat,
+    rimLatestMat,
+    rimMatchMat,
     getBodyMaterials,
     dispose,
   };

@@ -3,17 +3,46 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { PlayerView } from '../net/types';
 import type { Tile } from '../types/mahjong';
 import type { UiSkinId } from '../theme/themes';
+import { getTileKey } from '../engine/rules';
 import { buildTableEnvironment, type TableEnvironmentHandle } from './buildTableEnvironment';
 import { buildTileRack, type TileRackHandle } from './buildTileRack';
 import {
   TILE_DEPTH,
+  TILE_H,
   TILE_W,
+  createRoundedRectShape,
   createSharedTileResources,
   createTileMeshHandle,
   syncTileMeshAppearance,
   type SharedTileResources,
   type TileMeshHandle,
 } from './tileGeometry';
+
+export type DiscardSortMode = 'chronological' | 'grouped';
+
+const SUIT_ORDER: Record<string, number> = { dots: 0, bams: 1, craks: 2 };
+const WIND_ORDER: Record<string, number> = { north: 0, east: 1, south: 2, west: 3 };
+const DRAGON_ORDER: Record<string, number> = { red: 0, green: 1, white: 2 };
+
+function discardSortRank(tile: Tile): number {
+  switch (tile.type) {
+    case 'suit':
+      return SUIT_ORDER[tile.suit] * 20 + tile.value;
+    case 'wind':
+      return 100 + WIND_ORDER[tile.wind];
+    case 'dragon':
+      return 120 + DRAGON_ORDER[tile.dragon];
+    case 'flower':
+      return 140 + tile.value;
+    case 'joker':
+      return 160;
+  }
+}
+
+export function sortDiscardsForDisplay(discards: Tile[], mode: DiscardSortMode): Tile[] {
+  if (mode === 'chronological') return discards;
+  return [...discards].sort((a, b) => discardSortRank(a) - discardSortRank(b));
+}
 
 export interface BoardTileHoverInfo {
   tile: Tile;
@@ -28,6 +57,8 @@ export interface ThreeTableProps {
   lastDrawnTileId: string | null;
   swappableJokersByOwner: Map<number, Set<number>>;
   canClaimDiscard: boolean;
+  discardSortMode: DiscardSortMode;
+  highlightTileKey: string | null;
   tileSetId: string;
   matId: string;
   uiSkin: UiSkinId;
@@ -89,6 +120,9 @@ export class TableSceneController {
   private readonly rackRoot = new THREE.Group();
   private readonly handRoot = new THREE.Group();
   private readonly boardTilesRoot = new THREE.Group();
+  private readonly latestDiscardHalo: THREE.Mesh;
+  private readonly latestDiscardHaloMat: THREE.MeshStandardMaterial;
+  private latestDiscardBaseScale = 1;
 
   private currentEnvHandle: TableEnvironmentHandle | null = null;
   private currentRackHandle: TileRackHandle | null = null;
@@ -150,6 +184,24 @@ export class TableSceneController {
     this.setupLights();
 
     this.tileResources = createSharedTileResources();
+    const haloOuter = createRoundedRectShape(TILE_W + 0.24, TILE_H + 0.24, 0.16);
+    const haloInner = createRoundedRectShape(TILE_W + 0.04, TILE_H + 0.04, 0.11);
+    haloOuter.holes.push(haloInner);
+    const haloGeom = new THREE.ShapeGeometry(haloOuter, 8);
+    haloGeom.rotateX(-Math.PI / 2);
+    this.latestDiscardHaloMat = new THREE.MeshStandardMaterial({
+      color: '#fde047',
+      emissive: '#f59e0b',
+      emissiveIntensity: 1.15,
+      roughness: 0.2,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.92,
+    });
+    this.latestDiscardHalo = new THREE.Mesh(haloGeom, this.latestDiscardHaloMat);
+    this.latestDiscardHalo.visible = false;
+    this.boardTilesRoot.add(this.latestDiscardHalo);
+
     this.rackRoot.position.set(0, 0.16, RACK_Z);
     this.scene.add(this.envRoot, this.rackRoot, this.boardTilesRoot, this.handRoot);
 
@@ -502,31 +554,80 @@ export class TableSceneController {
       }
     }
 
-    // 3. Center Discards inside/over the center tray at larger readable scale
-    const discScale = 0.96;
-    const cols = 8;
-    const dx = 0.78;
-    const dz = 1.02;
-    const discCount = view.discards.length;
+    // 3. Full-mat never-stacking adaptive discard grid + always-highlighted latest discard + match radar
+    const rawDiscards = view.discards;
+    const discCount = rawDiscards.length;
+    const latestDiscardId = discCount > 0 ? rawDiscards[discCount - 1].id : null;
+    const displayDiscards = sortDiscardsForDisplay(rawDiscards, props.discardSortMode);
+
+    // Determine active match-radar tile key from hovered hand tile, hovered board tile, or selected hand tile
+    let effectiveHighlightKey: string | null = props.highlightTileKey;
+    if (this.hoveredHandId) {
+      const hoveredHandTile = props.orderedHand.find(t => t.id === this.hoveredHandId);
+      if (hoveredHandTile) effectiveHighlightKey = getTileKey(hoveredHandTile);
+    } else if (this.hoveredBoardKey) {
+      const hoveredEntry = this.staticEntries.get(this.hoveredBoardKey);
+      if (hoveredEntry?.tile) effectiveHighlightKey = getTileKey(hoveredEntry.tile);
+    }
+
+    // 4-tier never-stacking grid across the open mat interior (supports up to 98+ discards flat!)
+    let cols = 9;
+    let discScale = 0.94;
+    let dx = 0.86;
+    let dz = 1.12;
+    if (discCount > 78) {
+      cols = 14;
+      discScale = 0.67;
+      dx = 0.65;
+      dz = 0.75;
+    } else if (discCount > 55) {
+      cols = 13;
+      discScale = 0.74;
+      dx = 0.7;
+      dz = 0.85;
+    } else if (discCount > 36) {
+      cols = 11;
+      discScale = 0.84;
+      dx = 0.78;
+      dz = 0.99;
+    }
+
     const rows = Math.max(1, Math.ceil(discCount / cols));
     const yDisc = trayFloorY + (TILE_DEPTH * discScale) / 2;
+    const arenaCenterZ = -0.22;
+    const startZ = arenaCenterZ - ((rows - 1) * dz) / 2;
+    const fullRowStartX = -((Math.min(discCount, cols) - 1) * dx) / 2;
+
+    this.latestDiscardHalo.visible = false;
 
     for (let i = 0; i < discCount; i++) {
-      const tile = view.discards[i];
+      const tile = displayDiscards[i];
       const row = Math.floor(i / cols);
       const col = i % cols;
-      const rowCount = row === rows - 1 ? discCount - row * cols : cols;
-      const rowStartX = -((rowCount - 1) * dx) / 2;
-      const startZ = -((Math.min(rows, 3) - 1) * dz) / 2 - 0.45;
-      const stackLevel = Math.floor(i / (cols * 3));
+      const px = fullRowStartX + col * dx;
+      const pz = startZ + row * dz;
 
-      const px = rowStartX + col * dx;
-      const pz = startZ + (row % 3) * dz;
-      const py = yDisc + stackLevel * (TILE_DEPTH * discScale + 0.02);
-
-      const isLatest = i === discCount - 1;
+      const isLatest = tile.id === latestDiscardId;
       const clickableLatest = isLatest && canClaimDiscard;
-      const key = `discard-${i}-${tile.id}`;
+      const isMatch = !isLatest && effectiveHighlightKey !== null && getTileKey(tile) === effectiveHighlightKey;
+
+      const py = yDisc + (isLatest ? 0.048 : isMatch ? 0.032 : 0);
+      const rimMat = clickableLatest
+        ? this.tileResources.rimClaimableMat
+        : isLatest
+          ? this.tileResources.rimLatestMat
+          : isMatch
+            ? this.tileResources.rimMatchMat
+            : undefined;
+
+      if (isLatest) {
+        this.latestDiscardBaseScale = discScale;
+        this.latestDiscardHalo.position.set(px, trayFloorY + 0.008, pz);
+        this.latestDiscardHalo.scale.setScalar(discScale);
+        this.latestDiscardHalo.visible = true;
+      }
+
+      const key = `discard-${tile.id}`;
       activeKeys.add(key);
 
       this.upsertStaticTile(
@@ -534,10 +635,10 @@ export class TableSceneController {
         tile,
         tileSetId,
         [px, py, pz],
-        [-Math.PI / 2, 0, seededJitter(tile.id)],
+        [-Math.PI / 2, 0, seededJitter(tile.id) * 0.25],
         discScale,
         true,
-        clickableLatest ? this.tileResources.rimClaimableMat : undefined,
+        rimMat,
         clickableLatest ? { kind: 'latest-discard' } : undefined,
       );
     }
@@ -683,16 +784,21 @@ export class TableSceneController {
     if (hoveredHand !== this.hoveredHandId) {
       this.hoveredHandId = hoveredHand;
       this.syncHand(this.latestProps, this.reduceMotion);
+      this.syncStaticBoardTiles(this.latestProps);
     }
 
     if (hoveredBoard?.tile && hoveredBoard.staticKey) {
-      if (this.hoveredBoardKey && this.hoveredBoardKey !== hoveredBoard.staticKey) {
+      const boardHoverChanged = this.hoveredBoardKey !== hoveredBoard.staticKey;
+      if (this.hoveredBoardKey && boardHoverChanged) {
         const prev = this.staticEntries.get(this.hoveredBoardKey);
         if (prev && prev.isDiscard) {
           prev.handle.group.position.y = prev.baseY;
         }
       }
       this.hoveredBoardKey = hoveredBoard.staticKey;
+      if (boardHoverChanged) {
+        this.syncStaticBoardTiles(this.latestProps);
+      }
       const cur = this.staticEntries.get(hoveredBoard.staticKey);
       if (cur && cur.isDiscard) {
         cur.handle.group.position.y = cur.baseY + 0.07;
@@ -702,8 +808,9 @@ export class TableSceneController {
         clientX: e.clientX,
         clientY: e.clientY,
       });
-    } else {
+    } else if (this.hoveredBoardKey !== null) {
       this.clearBoardHover();
+      this.syncStaticBoardTiles(this.latestProps);
     }
 
     const isClickableBoard =
@@ -740,11 +847,15 @@ export class TableSceneController {
   };
 
   private readonly onPointerLeave = (): void => {
+    const hadHover = this.hoveredBoardKey !== null || this.hoveredHandId !== null;
     this.clearBoardHover();
     if (this.hoveredHandId !== null && !this.isDragging) {
       this.hoveredHandId = null;
       this.syncHand(this.latestProps, this.reduceMotion);
       this.canvas.style.cursor = 'default';
+    }
+    if (hadHover) {
+      this.syncStaticBoardTiles(this.latestProps);
     }
   };
 
@@ -758,6 +869,19 @@ export class TableSceneController {
     const pulse = 0.72 + Math.sin(this.elapsedSec * 4.2) * 0.28;
     this.tileResources.rimClaimableMat.emissiveIntensity = 0.75 + pulse * 0.55;
     this.tileResources.rimSwappableMat.emissiveIntensity = 0.65 + pulse * 0.4;
+    this.tileResources.rimLatestMat.emissiveIntensity = 0.7 + pulse * 0.45;
+    this.tileResources.rimMatchMat.emissiveIntensity = 0.7 + pulse * 0.35;
+
+    if (this.latestDiscardHalo.visible) {
+      const claimBoost = this.latestProps.canClaimDiscard ? 1.06 : 1.02;
+      const haloScale = this.reduceMotion
+        ? this.latestDiscardBaseScale
+        : this.latestDiscardBaseScale * (1 + (claimBoost - 1) * pulse);
+      this.latestDiscardHalo.scale.setScalar(haloScale);
+      this.latestDiscardHaloMat.emissiveIntensity = this.latestProps.canClaimDiscard
+        ? 1.0 + pulse * 0.65
+        : 0.75 + pulse * 0.35;
+    }
 
     for (const entry of this.handEntries.values()) {
       const grp = entry.handle.group;
@@ -792,6 +916,8 @@ export class TableSceneController {
     }
     this.staticEntries.clear();
 
+    this.latestDiscardHalo.geometry.dispose();
+    this.latestDiscardHaloMat.dispose();
     this.currentEnvHandle?.dispose();
     this.currentRackHandle?.dispose();
     this.tileResources.dispose();

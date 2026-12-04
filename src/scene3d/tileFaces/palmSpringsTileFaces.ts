@@ -7,7 +7,6 @@ import {
   DOT_LAYOUTS,
   FACE_H,
   FACE_W,
-  WIND_CHARS,
   drawCornerIndex,
   getTileIndexLabel,
 } from './shared';
@@ -339,74 +338,299 @@ function drawPSDots(ctx: CanvasRenderingContext2D, value: number): void {
 }
 
 function drawPSWind(ctx: CanvasRenderingContext2D, wind: string): void {
-  ctx.save();
-  ctx.translate(CX, CY);
+  const letter = wind[0]?.toUpperCase() ?? 'E';
+  const mainCol = wind === 'east' ? PS_CORAL : PS_NAVY;
+  const accentCol = wind === 'east' ? PS_FLAMINGO : PS_TEAL;
+  const dirAngles: Record<string, number> = {
+    north: -Math.PI / 2,
+    east: 0,
+    south: Math.PI / 2,
+    west: Math.PI,
+  };
+  const angle = dirAngles[wind] ?? 0;
 
-  // Mid-century atomic diamond frame
+  ctx.save();
+  ctx.translate(CX, CY + 12);
+
+  // Retro desert-breeze speed waves streaming in the wind's direction
+  ctx.save();
+  ctx.rotate(angle);
+  ctx.strokeStyle = 'rgba(0, 125, 133, 0.24)';
+  ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
+  for (const wy of [-84, 84]) {
+    ctx.beginPath();
+    ctx.moveTo(-162, wy);
+    ctx.quadraticCurveTo(-80, wy - 20, 0, wy);
+    ctx.quadraticCurveTo(70, wy + 18, 126, wy - 8);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Mid-century atomic starburst spokes
+  ctx.strokeStyle = PS_SUN;
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 108, Math.sin(a) * 108);
+    ctx.lineTo(Math.cos(a) * 144, Math.sin(a) * 144);
+    ctx.stroke();
+  }
+
+  // Mid-century atomic diamond ring
   ctx.strokeStyle = PS_TEAL;
-  ctx.lineWidth = 8;
+  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.moveTo(0, -166);
-  ctx.lineTo(166, 0);
-  ctx.lineTo(0, 166);
-  ctx.lineTo(-166, 0);
+  ctx.moveTo(0, -152);
+  ctx.lineTo(152, 0);
+  ctx.lineTo(0, 152);
+  ctx.lineTo(-152, 0);
   ctx.closePath();
   ctx.stroke();
 
-  ctx.strokeStyle = PS_SUN;
-  ctx.lineWidth = 4;
+  // Bold mid-century boomerang directional arrow pointing in this wind's cardinal direction
+  ctx.save();
+  ctx.rotate(angle);
+  ctx.fillStyle = accentCol;
   ctx.beginPath();
-  ctx.arc(0, 0, 146, 0, Math.PI * 2);
+  ctx.moveTo(106, -32);
+  ctx.lineTo(202, 0);
+  ctx.lineTo(106, 32);
+  ctx.lineTo(132, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = PS_SUN;
+  ctx.beginPath();
+  ctx.moveTo(118, -14);
+  ctx.lineTo(174, 0);
+  ctx.lineTo(118, 14);
+  ctx.lineTo(132, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Atomic dot on tail side
+  ctx.fillStyle = PS_SUN;
+  ctx.beginPath();
+  ctx.arc(-158, 0, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Crisp white mod circle badge behind the big letter
+  ctx.fillStyle = PS_WHITE;
+  ctx.beginPath();
+  ctx.arc(0, 0, 108, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = accentCol;
+  ctx.lineWidth = 7;
   ctx.stroke();
 
-  ctx.fillStyle = wind === 'east' ? PS_CORAL : PS_NAVY;
-  ctx.font = '800 206px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", sans-serif';
+  // Retro mod geometric N / E / S / W with coral/aqua offset drop shadow
+  ctx.font = '900 176px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(WIND_CHARS[wind] ?? '東', 0, 8);
+  ctx.fillStyle = PS_SUN;
+  ctx.fillText(letter, 7, 13);
+  ctx.fillStyle = mainCol;
+  ctx.fillText(letter, 0, 6);
   ctx.restore();
 }
 
 function drawPSDragon(ctx: CanvasRenderingContext2D, dragon: string): void {
   ctx.save();
   if (dragon === 'white') {
-    // Mid-century Palm Springs Aqua & Coral Breeze-Block Soap Frame
+    // Open Palm Springs American-style Aqua & Coral Breeze-Block Soap Frame (clean empty interior)
+    const x = CX - 134;
+    const y = CY - 184;
+    const w = 268;
+    const h = 368;
+
     ctx.strokeStyle = PS_TEAL;
     ctx.lineWidth = 18;
     ctx.beginPath();
-    ctx.roundRect(CX - 122, CY - 170, 244, 340, 28);
+    ctx.roundRect(x, y, w, h, 30);
     ctx.stroke();
 
     ctx.strokeStyle = PS_CORAL;
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.roundRect(CX - 94, CY - 142, 188, 284, 18);
+    ctx.roundRect(x + 24, y + 24, w - 48, h - 48, 18);
     ctx.stroke();
 
-    // Inner mid-century breeze-block circle cross
-    ctx.strokeStyle = PS_SUN;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(CX, CY, 54, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = PS_TEAL;
-    ctx.beginPath();
-    ctx.arc(CX, CY, 16, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    const color = dragon === 'red' ? PS_CORAL : PS_LIME;
-    const ch = dragon === 'red' ? '中' : '發';
-    ctx.fillStyle = dragon === 'red' ? 'rgba(255,90,60,0.08)' : 'rgba(36,180,103,0.08)';
-    ctx.beginPath();
-    ctx.arc(CX, CY, 152, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = color;
-    ctx.font = '800 226px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(ch, CX, CY + 8);
+    // Retro mid-century starburst diamonds at the 4 frame midpoints
+    ctx.fillStyle = PS_SUN;
+    for (const [dx, dy] of [
+      [CX, y + 12],
+      [CX, y + h - 12],
+      [x + 12, CY],
+      [x + w - 12, CY],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(dx, dy - 12);
+      ctx.lineTo(dx + 10, dy);
+      ctx.lineTo(dx, dy + 12);
+      ctx.lineTo(dx - 10, dy);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
   }
+
+  // Playful Mid-Century Mod Coiled Resort Dragon (Coral Red vs. Tropical Lime)
+  const isRed = dragon === 'red';
+  const mainCol = isRed ? PS_CORAL : PS_LIME;
+  const trimCol = isRed ? PS_FLAMINGO : PS_TEAL;
+  const pearlCol = isRed ? PS_TEAL : PS_FLAMINGO;
+
+  ctx.translate(CX, CY + 16);
+
+  // Retro sunburst halo behind the mod dragon
+  ctx.fillStyle = isRed ? 'rgba(224, 53, 26, 0.09)' : 'rgba(13, 140, 71, 0.09)';
+  ctx.beginPath();
+  ctx.arc(0, -10, 162, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Retro striped resort beach-pearl in upper-right bend
+  const px = 90;
+  const py = -96;
+  ctx.fillStyle = PS_SUN;
+  ctx.beginPath();
+  ctx.arc(px, py, 32, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = pearlCol;
+  ctx.beginPath();
+  ctx.arc(px, py, 21, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = PS_WHITE;
+  ctx.beginPath();
+  ctx.arc(px - 7, py - 7, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mod geometric S-coil dragon body
+  const pts: Array<[number, number]> = [
+    [-46, -110],
+    [-114, -70],
+    [-118, -4],
+    [-54, 34],
+    [46, 40],
+    [114, 86],
+    [82, 152],
+    [-20, 166],
+    [-116, 154],
+  ];
+
+  const traceBody = () => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+    }
+    ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  };
+
+  // Sunny-gold retro scalloped fin triangles along the coils
+  ctx.fillStyle = PS_SUN;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    const tx = x2 - x0;
+    const ty = y2 - y0;
+    const len = Math.hypot(tx, ty) || 1;
+    const nx = -ty / len;
+    const ny = tx / len;
+    ctx.beginPath();
+    ctx.moveTo(x1 + nx * 24 - (tx / len) * 14, y1 + ny * 24 - (ty / len) * 14);
+    ctx.lineTo(x1 + nx * 50, y1 + ny * 50);
+    ctx.lineTo(x1 + nx * 24 + (tx / len) * 14, y1 + ny * 24 + (ty / len) * 14);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = trimCol;
+  ctx.lineWidth = 64;
+  traceBody();
+  ctx.stroke();
+
+  ctx.strokeStyle = mainCol;
+  ctx.lineWidth = 50;
+  traceBody();
+  ctx.stroke();
+
+  // Retro polka-dot / dashed belly stripes
+  ctx.strokeStyle = PS_WHITE;
+  ctx.lineWidth = 10;
+  ctx.setLineDash([4, 22]);
+  traceBody();
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Mod spade tail
+  ctx.fillStyle = PS_SUN;
+  ctx.beginPath();
+  ctx.moveTo(-116, 154);
+  ctx.lineTo(-162, 126);
+  ctx.lineTo(-144, 160);
+  ctx.lineTo(-164, 186);
+  ctx.closePath();
+  ctx.fill();
+
+  // Stylized mid-century dragon head facing the pearl
+  ctx.save();
+  ctx.translate(-30, -124);
+  // Sweeping sun-gold horns
+  ctx.strokeStyle = PS_SUN;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(-18, -30);
+  ctx.lineTo(-76, -68);
+  ctx.moveTo(2, -34);
+  ctx.lineTo(-42, -82);
+  ctx.stroke();
+
+  // Geometric snout + jaw
+  ctx.fillStyle = mainCol;
+  ctx.strokeStyle = trimCol;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.roundRect(-42, -38, 114, 52, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cheeky mod smile / teeth
+  ctx.fillStyle = PS_WHITE;
+  ctx.beginPath();
+  ctx.moveTo(22, 12);
+  ctx.lineTo(34, 26);
+  ctx.lineTo(44, 12);
+  ctx.lineTo(54, 24);
+  ctx.lineTo(64, 12);
+  ctx.closePath();
+  ctx.fill();
+
+  // Big bright mod eye
+  ctx.fillStyle = PS_WHITE;
+  ctx.beginPath();
+  ctx.arc(8, -14, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = PS_NAVY;
+  ctx.beginPath();
+  ctx.arc(12, -14, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Curled gold whisker
+  ctx.strokeStyle = PS_SUN;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(64, -4);
+  ctx.quadraticCurveTo(96, -18, 108, 6);
+  ctx.stroke();
+  ctx.restore();
+
   ctx.restore();
 }
 

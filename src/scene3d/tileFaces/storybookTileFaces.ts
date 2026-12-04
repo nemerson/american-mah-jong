@@ -8,7 +8,6 @@ import {
   FACE_H,
   FACE_W,
   FLOWER_KANJI,
-  WIND_CHARS,
   drawCornerIndex,
   getTileIndexLabel,
 } from './shared';
@@ -369,72 +368,321 @@ function drawSBDots(ctx: CanvasRenderingContext2D, value: number): void {
 }
 
 function drawSBWind(ctx: CanvasRenderingContext2D, wind: string): void {
-  ctx.save();
-  ctx.translate(CX, CY);
+  const letter = wind[0]?.toUpperCase() ?? 'E';
+  const mainCol = wind === 'east' ? SB_VERMILION : SB_INDIGO;
+  const dirAngles: Record<string, number> = {
+    north: -Math.PI / 2,
+    east: 0,
+    south: Math.PI / 2,
+    west: Math.PI,
+  };
+  const angle = dirAngles[wind] ?? 0;
 
-  // Carved octagonal woodblock crest
+  ctx.save();
+  ctx.translate(CX, CY + 12);
+
+  // Swirling woodcut wind-eddy clouds drifting along the wind direction
+  ctx.save();
+  ctx.rotate(angle);
+  ctx.strokeStyle = 'rgba(23, 50, 86, 0.25)';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  for (const wy of [-78, 78]) {
+    ctx.beginPath();
+    ctx.moveTo(-160, wy);
+    ctx.bezierCurveTo(-90, wy - 28, -10, wy + 28, 76, wy - 10);
+    ctx.stroke();
+    // Woodblock curl eddy
+    ctx.beginPath();
+    ctx.arc(92, wy - 10, 14, 0, Math.PI * 1.6);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Carved octagonal timber crest
   ctx.strokeStyle = SB_INK;
-  ctx.lineWidth = 7;
+  ctx.lineWidth = 8;
   ctx.beginPath();
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4 + Math.PI / 8;
-    const px = Math.cos(a) * 158;
-    const py = Math.sin(a) * 158;
+    const px = Math.cos(a) * 150;
+    const py = Math.sin(a) * 150;
     if (i === 0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   }
   ctx.closePath();
   ctx.stroke();
 
-  ctx.fillStyle = wind === 'east' ? SB_VERMILION : SB_INK;
-  ctx.font = '800 208px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
+  // Carved woodblock directional spearhead pointing in this wind's direction
+  ctx.save();
+  ctx.rotate(angle);
+  ctx.fillStyle = mainCol;
+  ctx.strokeStyle = SB_INK;
+  ctx.lineWidth = 5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(108, -28);
+  ctx.lineTo(204, 0);
+  ctx.lineTo(108, 28);
+  ctx.lineTo(128, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Gold woodcut feather fletching on the opposite tail
+  ctx.fillStyle = SB_GOLD;
+  ctx.beginPath();
+  ctx.moveTo(-124, 0);
+  ctx.lineTo(-168, -20);
+  ctx.lineTo(-152, 0);
+  ctx.lineTo(-168, 20);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Warm parchment carved inner medallion
+  ctx.fillStyle = SB_PARCHMENT_TOP;
+  ctx.beginPath();
+  ctx.arc(0, 0, 108, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = SB_INK;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = SB_GOLD;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 96, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Bold carved serif N / E / S / W
+  ctx.font = '900 176px Georgia, "Palatino Linotype", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(WIND_CHARS[wind] ?? '東', 0, 8);
+  ctx.fillStyle = SB_INK;
+  ctx.fillText(letter, 4, 10);
+  ctx.fillStyle = mainCol;
+  ctx.fillText(letter, 0, 6);
   ctx.restore();
 }
 
 function drawSBDragon(ctx: CanvasRenderingContext2D, dragon: string): void {
   ctx.save();
   if (dragon === 'white') {
-    // Indigo & Gold Woodblock Wave Frame Soap
+    // Open Woodblock Wave-Carved American Soap Frame (clean empty parchment center)
+    const x = CX - 134;
+    const y = CY - 184;
+    const w = 268;
+    const h = 368;
+
     ctx.strokeStyle = SB_INK;
     ctx.lineWidth = 18;
     ctx.beginPath();
-    ctx.roundRect(CX - 122, CY - 170, 244, 340, 22);
+    ctx.roundRect(x, y, w, h, 20);
     ctx.stroke();
 
     ctx.strokeStyle = SB_INDIGO;
     ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.roundRect(CX - 102, CY - 150, 204, 300, 14);
+    ctx.roundRect(x + 20, y + 20, w - 40, h - 40, 12);
     ctx.stroke();
 
     ctx.strokeStyle = SB_GOLD;
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.roundRect(CX - 86, CY - 134, 172, 268, 10);
+    ctx.roundRect(x + 34, y + 34, w - 68, h - 68, 8);
     ctx.stroke();
 
-    ctx.fillStyle = SB_VERMILION;
-    ctx.beginPath();
-    ctx.arc(CX, CY, 22, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    const color = dragon === 'red' ? SB_VERMILION : SB_MOSS;
-    const ch = dragon === 'red' ? '中' : '發';
-    ctx.strokeStyle = SB_GOLD;
+    // Carved timber joinery notches
+    ctx.strokeStyle = SB_INK;
     ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(CX, CY, 150, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = color;
-    ctx.font = '800 226px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(ch, CX, CY + 8);
+    for (const my of [CY - 66, CY + 66]) {
+      ctx.beginPath();
+      ctx.moveTo(x + 4, my);
+      ctx.lineTo(x + 22, my);
+      ctx.moveTo(x + w - 22, my);
+      ctx.lineTo(x + w - 4, my);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
   }
+
+  // Ukiyo-e Woodblock Folk Dragon (Vermilion vs. Moss Green, bold black ink outlines)
+  const isRed = dragon === 'red';
+  const fillCol = isRed ? SB_VERMILION : SB_MOSS;
+  const pearlCol = isRed ? SB_GOLD : SB_VERMILION;
+
+  ctx.translate(CX, CY + 14);
+
+  // Carved moon-pearl in upper-right coil
+  const px = 92;
+  const py = -96;
+  ctx.fillStyle = pearlCol;
+  ctx.strokeStyle = SB_INK;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(px, py, 28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Woodcut rays around pearl
+  ctx.strokeStyle = SB_GOLD;
+  ctx.lineWidth = 4;
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    ctx.beginPath();
+    ctx.moveTo(px + Math.cos(a) * 34, py + Math.sin(a) * 34);
+    ctx.lineTo(px + Math.cos(a) * 48, py + Math.sin(a) * 48);
+    ctx.stroke();
+  }
+
+  // Bold ukiyo-e dragon body coil
+  const pts: Array<[number, number]> = [
+    [-44, -108],
+    [-112, -72],
+    [-120, -10],
+    [-64, 34],
+    [34, 42],
+    [110, 82],
+    [94, 144],
+    [10, 168],
+    [-98, 164],
+    [-142, 134],
+  ];
+
+  const trace = () => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+    }
+    ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  };
+
+  // Carved gold flame dorsal spikes with ink outline
+  ctx.fillStyle = SB_GOLD;
+  ctx.strokeStyle = SB_INK;
+  ctx.lineWidth = 4;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    const tx = x2 - x0;
+    const ty = y2 - y0;
+    const len = Math.hypot(tx, ty) || 1;
+    const nx = -ty / len;
+    const ny = tx / len;
+    ctx.beginPath();
+    ctx.moveTo(x1 + nx * 24 - (tx / len) * 12, y1 + ny * 24 - (ty / len) * 12);
+    ctx.lineTo(x1 + nx * 52, y1 + ny * 52);
+    ctx.lineTo(x1 + nx * 24 + (tx / len) * 12, y1 + ny * 24 + (ty / len) * 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = SB_INK;
+  ctx.lineWidth = 68;
+  trace();
+  ctx.stroke();
+
+  ctx.strokeStyle = fillCol;
+  ctx.lineWidth = 52;
+  trace();
+  ctx.stroke();
+
+  // Carved woodcut belly ribbing
+  ctx.strokeStyle = SB_GOLD;
+  ctx.lineWidth = 10;
+  ctx.setLineDash([10, 16]);
+  trace();
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Forked woodblock cloud-tail
+  ctx.fillStyle = SB_GOLD;
+  ctx.strokeStyle = SB_INK;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-136, 136);
+  ctx.lineTo(-172, 102);
+  ctx.lineTo(-150, 142);
+  ctx.lineTo(-170, 174);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Fierce carved woodblock dragon head
+  ctx.save();
+  ctx.translate(-32, -124);
+  // Antlers
+  ctx.strokeStyle = SB_INK;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(-14, -30);
+  ctx.lineTo(-82, -68);
+  ctx.moveTo(4, -34);
+  ctx.lineTo(-48, -86);
+  ctx.stroke();
+  ctx.strokeStyle = SB_GOLD;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // Snout
+  ctx.fillStyle = fillCol;
+  ctx.strokeStyle = SB_INK;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(-42, -26);
+  ctx.lineTo(24, -42);
+  ctx.lineTo(74, -18);
+  ctx.lineTo(66, 10);
+  ctx.lineTo(14, 6);
+  ctx.lineTo(-38, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Lower jaw & fangs
+  ctx.fillStyle = SB_INK;
+  ctx.beginPath();
+  ctx.moveTo(-8, 12);
+  ctx.lineTo(58, 28);
+  ctx.lineTo(44, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = SB_PARCHMENT_TOP;
+  ctx.beginPath();
+  ctx.moveTo(42, 6);
+  ctx.lineTo(50, 18);
+  ctx.lineTo(56, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Woodcut eye
+  ctx.fillStyle = SB_GOLD;
+  ctx.strokeStyle = SB_INK;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.ellipse(10, -18, 12, 8, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = SB_INK;
+  ctx.beginPath();
+  ctx.arc(13, -18, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Flowing woodcut whiskers
+  ctx.strokeStyle = SB_INK;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(60, -6);
+  ctx.bezierCurveTo(90, -24, 96, 12, 120, 2);
+  ctx.stroke();
+  ctx.restore();
+
   ctx.restore();
 }
 

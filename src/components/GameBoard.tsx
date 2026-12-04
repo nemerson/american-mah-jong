@@ -3,16 +3,21 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { CardId, Player, Tile } from '../types/mahjong';
 import type { GameTransport, PlayerView, PlayerSeatView } from '../net/types';
 import { createLocalTransport } from '../net/createTransport';
-import { CARDS, DEFAULT_CARD_ID, getCardById } from '../engine/cardData';
+import { DEFAULT_CARD_ID, getAllCards, getCardById } from '../engine/cardData';
+import { loadSavedCustomCards } from '../engine/customCardLoader';
 import { checkMahJong, getTileKey } from '../engine/rules';
-import { canCallDiscard, exposureKey, isValidExposure, resolveCallTiles } from '../engine/calls';
+import { canCallDiscard, exposureKey, getCallOptions, isValidExposure, resolveCallTiles } from '../engine/calls';
 import { BLIND_PASS_PHASES } from '../engine/charleston';
 import { soundEngine } from '../audio/soundEngine';
 import { useMatId, useTileSetId, useUiSkin } from '../theme/TileStyleContext';
 import type { UiSkinId } from '../theme/themes';
-import { ChinoiserieDiscardDish, DealerCoin, MatDecorationLayer, OpponentAvatar } from './EnvironmentArt';
+import { DealerCoin, MatDecorationLayer, OpponentAvatar } from './EnvironmentArt';
 import { PlayerHand } from './PlayerHand';
-import type { BoardTileHoverInfo } from '../scene3d/TableSceneController';
+import {
+    sortDiscardsForDisplay,
+    type BoardTileHoverInfo,
+    type DiscardSortMode,
+} from '../scene3d/TableSceneController';
 import { getTilePreviewDataUrl } from '../scene3d/tileFacePreview';
 import { MahJongTile } from './Tile';
 import { WinningHandsReference } from './WinningHandsReference';
@@ -53,9 +58,10 @@ const CARD_STORAGE_KEY = 'amj-card-id';
 const TARGET_STORAGE_KEY = 'amj-target-hand';
 
 function readSavedCardId(): CardId {
+    loadSavedCustomCards();
     try {
         const saved = localStorage.getItem(CARD_STORAGE_KEY);
-        if (saved && CARDS.some(c => c.id === saved)) return saved as CardId;
+        if (saved && getAllCards().some(c => c.id === saved)) return saved as CardId;
     } catch { /* localStorage unavailable */ }
     return DEFAULT_CARD_ID;
 }
@@ -205,6 +211,12 @@ interface GameBoardProps {
      * multiplayer the App passes the RemoteConnection's transport.
      */
     transport?: GameTransport;
+    /** Initial card selected in the solo Lobby before starting the game. */
+    initialCardId?: CardId;
+    /** Callback to leave the current table and return to the Lobby screen. */
+    onReturnToLobby?: () => void;
+    /** Whether this board is connected to a remote multiplayer room. */
+    isMultiplayer?: boolean;
 }
 
 function formatTileLabel(tile: Tile): string {
@@ -222,7 +234,12 @@ function formatTileLabel(tile: Tile): string {
     }
 }
 
-export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => {
+export const GameBoard: React.FC<GameBoardProps> = ({
+    transport: injected,
+    initialCardId,
+    onReturnToLobby,
+    isMultiplayer = false,
+}) => {
     const uiSkin = useUiSkin();
     const matId = useMatId();
     const tileSetId = useTileSetId();
@@ -231,11 +248,13 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
     const use3dScene = !isNarrow && !webglFailed;
     // One stable transport for this board's lifetime (lazy init runs once). A
     // provided transport (multiplayer) is reused; otherwise we run locally.
-    const [transport] = useState<GameTransport>(() => injected ?? createLocalTransport(readSavedCardId()));
+    const [transport] = useState<GameTransport>(() => injected ?? createLocalTransport(initialCardId ?? readSavedCardId()));
 
     const [view, setView] = useState<PlayerView | null>(null);
     const [selectedTileIds, setSelectedTileIds] = useState<string[]>([]);
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
+    const [showLobbyConfirm, setShowLobbyConfirm] = useState(false);
+    const [discardSortMode, setDiscardSortMode] = useState<DiscardSortMode>('chronological');
     const [handOrder, setHandOrder] = useState<string[]>([]);
     const [showCard, setShowCard] = useState(false);
     const [targetKey, setTargetKey] = useState<string | null>(() => readSavedTargetKey());
@@ -494,7 +513,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     if (!view || !mySeatView) return null;
 
-    const activeCard = getCardById(view.cardId);
+    const activeCard = view.customCard ?? getCardById(view.cardId);
     const humanPlayer = seatAsPlayer(mySeatView);
     const acrossSeat = view.seats[(view.mySeat + 2) % 4];
     const rightSeat = view.seats[(view.mySeat + 1) % 4];
@@ -572,18 +591,25 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
         const jokers = myHand.filter(t => t.type === 'joker').slice(0, 2);
         return jokers.length === 2 ? jokers : null;
     })();
+    const callOptions = canInspectCall && latestDiscard
+        ? getCallOptions(humanPlayer, latestDiscard)
+        : [];
     const effectiveCallTiles = callTiles ?? twoJokerFallback;
     const canHumanCall = effectiveCallTiles !== null;
     const canHumanWinOnDiscard = canInspectCall
         && latestDiscard !== null
         && checkMahJong(humanPlayer, latestDiscard, activeCard.sections) !== null;
 
-    const handleCall = () => {
-        if (!effectiveCallTiles) return;
+    const submitCallTiles = (tilesToCommit: Tile[]) => {
         pendingHumanCallDiscardCountRef.current = view.discards.length;
-        transport.send({ type: 'call', handTileIds: effectiveCallTiles.map(t => t.id) });
+        transport.send({ type: 'call', handTileIds: tilesToCommit.map(t => t.id) });
         setSelectedTileIds([]);
         setStatusMessage(null);
+    };
+
+    const handleCall = () => {
+        if (!effectiveCallTiles) return;
+        submitCallTiles(effectiveCallTiles);
     };
 
     // Decline the discard: bots get their chance, then play moves on
@@ -804,9 +830,17 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
     const canClaimDiscardIn3d =
         view.phase === 'call' && (canHumanWinOnDiscard || canHumanCall);
+    const highlightTileKey = selectedTile ? getTileKey(selectedTile) : null;
+    const displayDiscards2d = sortDiscardsForDisplay(view.discards, discardSortMode);
+    const latestDiscardPreviewUrl = latestDiscard
+        ? getTilePreviewDataUrl(latestDiscard, tileSetId)
+        : '';
     const hoveredTooltipPreviewUrl = hoveredBoardTile
         ? getTilePreviewDataUrl(hoveredBoardTile.tile, tileSetId)
         : '';
+    const hoveredDiscardCount = hoveredBoardTile
+        ? view.discards.filter(d => getTileKey(d) === getTileKey(hoveredBoardTile.tile)).length
+        : 0;
 
     return (
         <div className={`game-board${isPaused ? ' is-paused' : ''}${use3dScene ? ' has-3d-scene' : ''}`}>
@@ -821,6 +855,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 lastDrawnTileId={lastDrawnTileId}
                                 swappableJokersByOwner={swappableJokersByOwner}
                                 canClaimDiscard={canClaimDiscardIn3d}
+                                discardSortMode={discardSortMode}
+                                highlightTileKey={highlightTileKey}
                                 tileSetId={tileSetId}
                                 matId={matId}
                                 uiSkin={uiSkin}
@@ -848,7 +884,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                             ) : (
                                 <MahJongTile tile={hoveredBoardTile.tile} />
                             )}
-                            <span className="three-tile-tooltip-label">{formatTileLabel(hoveredBoardTile.tile)}</span>
+                            <span className="three-tile-tooltip-label">
+                                {formatTileLabel(hoveredBoardTile.tile)}
+                                {hoveredDiscardCount > 0 ? ` · ${hoveredDiscardCount} discarded` : ''}
+                            </span>
                         </div>
                     )}
                     <div className="three-opponent-hud">
@@ -929,7 +968,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
 
                         <div className="center-table">
                             <div className="discard-pile">
-                                {matId === 'chinoiserie' && <ChinoiserieDiscardDish />}
                                 <AnimatePresence>
                                     {tableCallout && (
                                         <motion.div
@@ -948,18 +986,23 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 {view.discards.length === 0 ? (
                                     <div className="empty-discards">No Discards Yet</div>
                                 ) : (
-                                    <div className="recent-discards-container" ref={discardsContainerRef}>
-                                        {view.discards.map((tile, i) => {
-                                            const isLatestClaimable = i === view.discards.length - 1 && view.phase === 'call';
+                                    <div
+                                        className={`recent-discards-container${view.discards.length > 42 ? ' is-dense' : ''}`}
+                                        ref={discardsContainerRef}
+                                    >
+                                        {displayDiscards2d.map((tile) => {
+                                            const isLatest = latestDiscard !== null && tile.id === latestDiscard.id;
+                                            const isLatestClaimable = isLatest && view.phase === 'call';
                                             const clickable = isLatestClaimable && (canHumanWinOnDiscard || canHumanCall);
+                                            const isMatch = !isLatest && highlightTileKey !== null && getTileKey(tile) === highlightTileKey;
                                             return (
                                                 <motion.div
-                                                    key={`${tile.id}-${i}`}
+                                                    key={tile.id}
                                                     layout="position"
                                                     initial={{ opacity: 0, scale: 0.65, y: -14 }}
                                                     animate={{ opacity: 1, scale: 1, y: 0 }}
                                                     transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-                                                    className={`discarded-tile-wrapper ${isLatestClaimable ? 'latest-discard' : ''} ${clickable ? 'is-clickable' : ''}`.trim()}
+                                                    className={`discarded-tile-wrapper${isLatest ? ' is-latest-discard' : ''}${isLatestClaimable ? ' latest-discard' : ''}${clickable ? ' is-clickable' : ''}${isMatch ? ' is-match-discard' : ''}`}
                                                 >
                                                     <MahJongTile
                                                         tile={tile}
@@ -998,7 +1041,38 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                 </div>
                 <div className="session-meta">
                     <span className="wall-counter">Hand #{view.handNumber}</span>
-                    <span className="wall-counter">Tiles remaining: {view.wallCount}</span>
+                    <span className="wall-counter">Wall: {view.wallCount}</span>
+                    {latestDiscard && (
+                        <button
+                            type="button"
+                            className={`last-discard-pill${canClaimDiscardIn3d ? ' is-claimable' : ''}`}
+                            onClick={canClaimDiscardIn3d ? (canHumanWinOnDiscard ? handleCallMahJong : handleCall) : undefined}
+                            disabled={!canClaimDiscardIn3d}
+                            title={canClaimDiscardIn3d
+                                ? `Click to claim ${formatTileLabel(latestDiscard)}`
+                                : `Most recent discard: ${formatTileLabel(latestDiscard)}`}
+                        >
+                            {latestDiscardPreviewUrl && (
+                                <img src={latestDiscardPreviewUrl} alt="" className="last-discard-thumb" />
+                            )}
+                            <span className="last-discard-text">
+                                Last: <strong>{formatTileLabel(latestDiscard)}</strong>
+                                {view.phase === 'call' && view.seats[view.currentPlayerIndex]
+                                    ? ` · ${view.seats[view.currentPlayerIndex].name}`
+                                    : ''}
+                            </span>
+                        </button>
+                    )}
+                    {view.discards.length > 1 && (
+                        <button
+                            type="button"
+                            className={`discard-sort-btn${discardSortMode === 'grouped' ? ' is-grouped' : ''}`}
+                            onClick={() => setDiscardSortMode(m => (m === 'chronological' ? 'grouped' : 'chronological'))}
+                            title="Switch between chronological discard order and grouped by suit"
+                        >
+                            {discardSortMode === 'grouped' ? 'Discards: By Suit' : 'Discards: Order'}
+                        </button>
+                    )}
                 </div>
                 <AnimatePresence>
                     {isPaused && (
@@ -1020,15 +1094,33 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                 </AnimatePresence>
             </div>
 
-            <button
-                type="button"
-                className="action-btn reference-btn"
-                onClick={() => setShowCard(s => !s)}
-                aria-expanded={showCard}
-                title="View winning hands reference card & switch cards"
-            >
-                {activeCard.badge} {activeCard.shortName} Card
-            </button>
+            <div className="top-right-controls">
+                {onReturnToLobby && (
+                    <button
+                        type="button"
+                        className="action-btn lobby-nav-btn"
+                        onClick={() => {
+                            if (view.phase === 'end') {
+                                onReturnToLobby();
+                            } else {
+                                setShowLobbyConfirm(true);
+                            }
+                        }}
+                        title="Return to the Lobby or start a new game"
+                    >
+                        ← Lobby
+                    </button>
+                )}
+                <button
+                    type="button"
+                    className="action-btn reference-btn"
+                    onClick={() => setShowCard(s => !s)}
+                    aria-expanded={showCard}
+                    title="View winning hands reference card & switch cards"
+                >
+                    {activeCard.badge} {activeCard.shortName} Card
+                </button>
+            </div>
 
             {/* Status Message */}
             <AnimatePresence>
@@ -1070,6 +1162,70 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 onSelectTarget={handleSelectTarget}
                                 onClose={() => setShowCard(false)}
                             />
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Return-to-Lobby / New Game confirmation modal */}
+            <AnimatePresence>
+                {showLobbyConfirm && onReturnToLobby && (
+                    <motion.div
+                        className="end-overlay"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Return to lobby or start new game"
+                        onClick={() => setShowLobbyConfirm(false)}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.16 }}
+                    >
+                        <motion.div
+                            className="end-panel lobby-confirm-panel"
+                            onClick={e => e.stopPropagation()}
+                            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                            transition={{ type: 'spring', stiffness: 340, damping: 26 }}
+                        >
+                            <h2 className="end-title">Leave this hand?</h2>
+                            <p className="end-detail">
+                                {isMultiplayer
+                                    ? 'Leaving disconnects you from this table and returns to the lobby to create or join a new room.'
+                                    : 'Return to the lobby to pick a different card or start fresh, or deal a brand-new game right away.'}
+                            </p>
+                            <div className="end-actions">
+                                <button
+                                    type="button"
+                                    className="action-btn primary-btn"
+                                    onClick={() => {
+                                        setShowLobbyConfirm(false);
+                                        onReturnToLobby();
+                                    }}
+                                >
+                                    Return to Lobby
+                                </button>
+                                {!isMultiplayer && (
+                                    <button
+                                        type="button"
+                                        className="action-btn"
+                                        onClick={() => {
+                                            setShowLobbyConfirm(false);
+                                            handleResetSession();
+                                        }}
+                                    >
+                                        Deal New Game
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    className="action-btn"
+                                    onClick={() => setShowLobbyConfirm(false)}
+                                >
+                                    Keep Playing
+                                </button>
+                            </div>
                         </motion.div>
                     </motion.div>
                 )}
@@ -1165,6 +1321,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 <button className="action-btn" onClick={handleResetSession}>
                                     Reset Session
                                 </button>
+                                {onReturnToLobby && (
+                                    <button className="action-btn" onClick={onReturnToLobby}>
+                                        Back to Lobby
+                                    </button>
+                                )}
                             </div>
                         </motion.div>
                     </motion.div>
@@ -1248,26 +1409,43 @@ export const GameBoard: React.FC<GameBoardProps> = ({ transport: injected }) => 
                                 Discard Selected
                             </button>
                             <div className="call-btn-wrap">
-                                <button
-                                    className={`action-btn call-btn ${canHumanCall ? 'call-ready' : ''}`}
-                                    disabled={!canHumanCall}
-                                    onClick={handleCall}
-                                    title={canHumanCall
-                                        ? 'Click to call, or select 2–4 matching tiles/jokers first to choose a Pung, Kong, or Quint'
-                                        : view.phase === 'call'
-                                            ? 'Need 2+ matching tiles/jokers in hand to call this discard'
-                                            : undefined}
-                                >
-                                    {selectedCallTiles
-                                        ? selectedCallTiles.length === 2
-                                            ? 'Call Pung'
-                                            : selectedCallTiles.length === 3
-                                                ? 'Call Kong'
-                                                : 'Call Quint'
-                                        : twoJokerFallback && !callTiles
-                                            ? 'Call Pung (2 Jokers)'
-                                            : 'Call Discard'}
-                                </button>
+                                {!selectedCallTiles && callOptions.length > 1 ? (
+                                    <div className="call-options-row" role="group" aria-label="Call exposure options">
+                                        {callOptions.map(opt => (
+                                            <button
+                                                key={opt.kind}
+                                                className="action-btn call-btn call-ready"
+                                                onClick={() => submitCallTiles(opt.handTiles)}
+                                                title={opt.jokersUsed > 0
+                                                    ? `Call ${opt.kind} using ${opt.jokersUsed} joker${opt.jokersUsed > 1 ? 's' : ''}`
+                                                    : `Call ${opt.kind} using natural tiles`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <button
+                                        className={`action-btn call-btn ${canHumanCall ? 'call-ready' : ''}`}
+                                        disabled={!canHumanCall}
+                                        onClick={handleCall}
+                                        title={canHumanCall
+                                            ? 'Click to call, or select 2–4 matching tiles/jokers first to choose a Pung, Kong, or Quint'
+                                            : view.phase === 'call'
+                                                ? 'Need 2+ matching tiles/jokers in hand to call this discard'
+                                                : undefined}
+                                    >
+                                        {selectedCallTiles
+                                            ? selectedCallTiles.length === 2
+                                                ? 'Call Pung'
+                                                : selectedCallTiles.length === 3
+                                                    ? 'Call Kong'
+                                                    : 'Call Quint'
+                                            : callOptions.length === 1
+                                                ? callOptions[0].label
+                                                : 'Call Discard'}
+                                    </button>
+                                )}
                                 {showCallCountdown && (
                                     <span
                                         key={`call-${view.discards.length}-${callBarDurationMs}`}

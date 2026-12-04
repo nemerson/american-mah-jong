@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { callDiscard, canCallDiscard, defaultCallTiles, exchangeJoker, findExposedJokers, isValidExposure, resolveBotClaims, resolveCallTiles } from './calls';
+import { callDiscard, canCallDiscard, defaultCallTiles, exchangeJoker, findExposedJokers, getCallOptions, isValidExposure, resolveBotClaims, resolveCallTiles } from './calls';
 import { DEFAULT_CARD_ID } from './cardData';
 import type { GameState, Player, Tile, Suit, Dragon } from '../types/mahjong';
 
@@ -234,5 +234,35 @@ describe('joker exchange', () => {
         const matching = state.players[0].hand[0];
 
         expect(() => exchangeJoker(state, 0, matching.id, 1, 0)).toThrow();
+    });
+});
+
+describe('getCallOptions', () => {
+    it('returns Pung and Kong (1J) when holding 2 naturals + 1 joker', () => {
+        const player: Player = {
+            id: 'p0',
+            name: 'You',
+            isBot: false,
+            exposures: [],
+            hand: [suit('dots', 4), suit('dots', 4), joker(), suit('bams', 1)],
+        };
+        const options = getCallOptions(player, suit('dots', 4));
+        expect(options.map(o => o.label)).toEqual(['Call Pung', 'Call Kong (1J)']);
+        expect(options[0].handTiles).toHaveLength(2);
+        expect(options[0].jokersUsed).toBe(0);
+        expect(options[1].handTiles).toHaveLength(3);
+        expect(options[1].jokersUsed).toBe(1);
+    });
+
+    it('returns Pung, Kong (1J), and Quint (2J) when holding 2 naturals + 2 jokers', () => {
+        const player: Player = {
+            id: 'p0',
+            name: 'You',
+            isBot: false,
+            exposures: [],
+            hand: [suit('dots', 4), suit('dots', 4), joker(), joker()],
+        };
+        const options = getCallOptions(player, suit('dots', 4));
+        expect(options.map(o => o.label)).toEqual(['Call Pung', 'Call Kong (1J)', 'Call Quint (2J)']);
     });
 });

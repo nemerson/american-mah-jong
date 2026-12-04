@@ -1063,6 +1063,32 @@ export const CARDS: readonly MahjongCard[] = [
     highStakesCard,
 ];
 
+const BUILT_IN_IDS = new Set<string>(CARDS.map(c => c.id));
+const customCards = new Map<string, MahjongCard>();
+
+export function isBuiltInCardId(id: string): boolean {
+    return BUILT_IN_IDS.has(id);
+}
+
+/** Register a validated custom card so `getCardById` and `getAllCards` resolve it. */
+export function registerCustomCard(card: MahjongCard): MahjongCard {
+    customCards.set(card.id, card);
+    return card;
+}
+
+export function unregisterCustomCard(id: string): void {
+    customCards.delete(id);
+}
+
+export function getCustomCards(): MahjongCard[] {
+    return Array.from(customCards.values());
+}
+
+export function getAllCards(): MahjongCard[] {
+    return [...CARDS, ...customCards.values()];
+}
+
 export function getCardById(id?: string): MahjongCard {
-    return CARDS.find(c => c.id === id) ?? CARDS[0];
+    if (!id) return CARDS[0];
+    return CARDS.find(c => c.id === id) ?? customCards.get(id) ?? CARDS[0];
 }

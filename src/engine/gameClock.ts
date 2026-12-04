@@ -1,8 +1,8 @@
 import type { GameState } from '../types/mahjong';
 import { getCardById } from './cardData';
 import { drawTile, discardTile, advanceTurn } from './game';
-import { decideBotDiscard } from './bot';
-import { resolveBotClaims } from './calls';
+import { contextFromState, decideBotDiscard, decideBotJokerSwap } from './bot';
+import { exchangeJoker, resolveBotClaims } from './calls';
 import { applyWin, checkMahJong } from './rules';
 
 // The game clock: timed, authority-side progression — automatic draws, bot
@@ -105,20 +105,30 @@ export function createGameClock(deps: GameClockDeps): GameClock {
             const currentPlayer = state.players[state.currentPlayerIndex];
             if (currentPlayer.isBot) {
                 timeoutId = setTimeout(() => {
-                    const s = getState();
+                    let s = getState();
                     if (s.phase !== 'discard') return;
-                    const bot = s.players[s.currentPlayerIndex];
-
-                    // A bot with a complete hand declares mahjong instead of discarding
+                    const seatIndex = s.currentPlayerIndex;
                     const card = getCardById(s.cardId).sections;
+
+                    // Perform any legal joker swaps on the bot's turn before checking win / discarding
+                    let swapGuard = 0;
+                    while (swapGuard < 8) {
+                        const swap = decideBotJokerSwap(s, seatIndex, card);
+                        if (!swap) break;
+                        s = exchangeJoker(s, seatIndex, swap.handTileId, swap.ownerIndex, swap.exposureIndex);
+                        swapGuard++;
+                    }
+
+                    const bot = s.players[seatIndex];
+                    // A bot with a complete hand declares mahjong instead of discarding
                     const win = checkMahJong(bot, undefined, card);
                     if (win) {
-                        setState(applyWin(s, s.currentPlayerIndex, win));
+                        setState(applyWin(s, seatIndex, win));
                         return;
                     }
 
-                    const discard = decideBotDiscard(bot, card);
-                    setState(discardTile(s, s.currentPlayerIndex, discard.id));
+                    const discard = decideBotDiscard(bot, card, contextFromState(s, seatIndex));
+                    setState(discardTile(s, seatIndex, discard.id));
                 }, 1000);
             }
         } else if (state.phase === 'call') {

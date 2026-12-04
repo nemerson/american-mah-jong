@@ -1,7 +1,7 @@
 import type { GameState, Player, Tile } from '../types/mahjong';
 import { getCardById } from './cardData';
 import { getTileKey, checkMahJong, applyWin } from './rules';
-import { decideBotCall } from './bot';
+import { chooseBotCallTiles, contextFromState } from './bot';
 
 // Calling a discard: the claimed tile plus matching tiles from the caller's
 // hand form a face-up exposure (pung/kong/quint). Jokers may stand in for
@@ -35,6 +35,47 @@ export function canCallDiscard(player: Player, discard: Tile): boolean {
         if (tile.type === 'joker' || getTileKey(tile) === key) usable++;
     }
     return usable >= 2;
+}
+
+export interface CallOption {
+    kind: 'pung' | 'kong' | 'quint';
+    label: string;
+    handTiles: Tile[];
+    jokersUsed: number;
+}
+
+/**
+ * Enumerate every distinct exposure size (Pung / Kong / Quint) the player can
+ * legally form with `discard`, always preferring matching naturals over jokers
+ * for each size. Lets the UI offer one-click buttons (e.g. "Call Pung" and
+ * "Call Kong (1J)") without forcing manual multi-tile selection under a timer.
+ */
+export function getCallOptions(player: Player, discard: Tile): CallOption[] {
+    if (discard.type === 'joker') return [];
+    const key = getTileKey(discard);
+    const naturals = player.hand.filter(t => t.type !== 'joker' && getTileKey(t) === key);
+    const jokers = player.hand.filter(t => t.type === 'joker');
+    const usable = naturals.length + jokers.length;
+    if (usable < 2) return [];
+
+    const specs: Array<{ kind: CallOption['kind']; name: string; needed: number }> = [
+        { kind: 'pung', name: 'Pung', needed: 2 },
+        { kind: 'kong', name: 'Kong', needed: 3 },
+        { kind: 'quint', name: 'Quint', needed: 4 },
+    ];
+
+    const options: CallOption[] = [];
+    for (const spec of specs) {
+        if (usable < spec.needed) break;
+        const natCount = Math.min(naturals.length, spec.needed);
+        const jokerCount = spec.needed - natCount;
+        const handTiles = [...naturals.slice(0, natCount), ...jokers.slice(0, jokerCount)];
+        const label = jokerCount > 0
+            ? `Call ${spec.name} (${jokerCount}J)`
+            : `Call ${spec.name}`;
+        options.push({ kind: spec.kind, label, handTiles, jokersUsed: jokerCount });
+    }
+    return options;
 }
 
 /**
@@ -147,9 +188,9 @@ export function resolveBotClaims(state: GameState): GameState | null {
             );
         }
 
-        if (decideBotCall(bot, discard, card)) {
-            const tiles = defaultCallTiles(bot, discard);
-            if (tiles) return callDiscard(state, idx, tiles.map(t => t.id));
+        const callTiles = chooseBotCallTiles(bot, discard, card, contextFromState(state, idx));
+        if (callTiles) {
+            return callDiscard(state, idx, callTiles.map(t => t.id));
         }
     }
     return null;
@@ -244,9 +285,9 @@ export function decideBotClaim(state: GameState, seat: number): Claim {
 
     if (checkMahJong(bot, discard, card)) return { seat, kind: 'mahjong' };
 
-    if (decideBotCall(bot, discard, card)) {
-        const tiles = defaultCallTiles(bot, discard);
-        if (tiles) return { seat, kind: 'exposure', handTileIds: tiles.map(t => t.id) };
+    const callTiles = chooseBotCallTiles(bot, discard, card, contextFromState(state, seat));
+    if (callTiles) {
+        return { seat, kind: 'exposure', handTileIds: callTiles.map(t => t.id) };
     }
     return { seat, kind: 'pass' };
 }

@@ -1,7 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { findBestTarget, decideBotDiscard, decideBotCall, decideBotCharlestonPass } from './bot';
+import {
+    findBestTarget,
+    decideBotDiscard,
+    decideBotCall,
+    chooseBotCallTiles,
+    decideBotJokerSwap,
+    decideBotCourtesyCount,
+    decideBotStopCharleston,
+    decideBotCharlestonPass,
+    scoreDiscardSafety,
+    type BotTableContext,
+} from './bot';
 import { getCardById, type CardSection } from './cardData';
-import type { Player, Tile, Suit } from '../types/mahjong';
+import type { GameState, Player, Tile, Suit } from '../types/mahjong';
 
 let nextId = 0;
 const suit = (s: Suit, value: number): Tile =>
@@ -124,5 +135,133 @@ describe('card-aware bot', () => {
             suit('dots', 1), suit('dots', 9),
         ];
         expect(decideBotCall(makeBot(blitzHand), suit('craks', 8), getCardById('blitz').sections)).toBe(true);
+    });
+
+    it('performs a legal joker swap on its turn when holding the matching natural tile', () => {
+        const naturalFiveBam = suit('bams', 5);
+        const bot = makeBot([
+            ...repeat(3, () => suit('bams', 2)),
+            ...repeat(4, () => suit('bams', 4)),
+            ...repeat(4, () => suit('craks', 6)),
+            ...repeat(2, () => suit('craks', 8)),
+            naturalFiveBam,
+        ]);
+        const opponent = makeBot([], [[suit('bams', 5), suit('bams', 5), joker()]]);
+        const state: GameState = {
+            cardId: 'classic',
+            players: [opponent, bot, makeBot([]), makeBot([])],
+            wall: [],
+            discards: [],
+            currentPlayerIndex: 1,
+            eastPlayerIndex: 0,
+            phase: 'discard',
+            handNumber: 1,
+            scores: [0, 0, 0, 0],
+        };
+        const swap = decideBotJokerSwap(state, 1);
+        expect(swap).toEqual({
+            handTileId: naturalFiveBam.id,
+            ownerIndex: 0,
+            exposureIndex: 0,
+        });
+    });
+
+    it('uses a joker to call a Kong or Pung when it advances a live exposable target', () => {
+        // 222 4444 6666 888 (Classic 2468 #1): holding 2x 4-Bam + 1 Joker -> calling 4-Bam forms a 4-tile Kong!
+        const hand = [
+            ...repeat(3, () => suit('bams', 2)),
+            ...repeat(2, () => suit('bams', 4)),
+            joker(),
+            ...repeat(4, () => suit('craks', 6)),
+            ...repeat(3, () => suit('craks', 8)),
+        ];
+        const bot = makeBot(hand);
+        const callTiles = chooseBotCallTiles(bot, suit('bams', 4));
+        expect(callTiles).not.toBeNull();
+        expect(callTiles).toHaveLength(3); // 2 naturals + 1 joker -> 4-tile Kong with discard
+        expect(callTiles!.some(t => t.type === 'joker')).toBe(true);
+    });
+
+    it('prefers discarding safe already-discarded tiles over tiles matching opponent exposures', () => {
+        const safeJunk = suit('dots', 9);
+        const dangerousJunk = suit('dots', 5);
+        const hand = [
+            ...repeat(3, () => suit('bams', 2)),
+            ...repeat(3, () => suit('bams', 4)),
+            ...repeat(3, () => suit('craks', 6)),
+            ...repeat(3, () => suit('craks', 8)),
+            dangerousJunk,
+            safeJunk,
+        ];
+        const bot = makeBot(hand);
+        const opponent = makeBot([], [[suit('dots', 5), suit('dots', 5), suit('dots', 5)]]);
+        const ctx: BotTableContext = {
+            discards: [suit('dots', 9), suit('dots', 9)],
+            players: [bot, opponent, makeBot([]), makeBot([])],
+            botIndex: 0,
+            wallCount: 20,
+        };
+        expect(scoreDiscardSafety(safeJunk, ctx)).toBeGreaterThan(scoreDiscardSafety(dangerousJunk, ctx));
+        expect(decideBotDiscard(bot, getCardById('classic').sections, ctx).id).toBe(safeJunk.id);
+    });
+
+    it('pivots away from a hand whose required pair is dead in the discard pile', () => {
+        // Two-hand custom card: Hand A needs a pair of 1-Dots; Hand B needs a pair of 9-Dots.
+        const customCard: CardSection[] = [{
+            name: 'PivotTest',
+            hands: [
+                {
+                    points: 50,
+                    description: 'Dead pair hand',
+                    segments: [],
+                    variants: [{
+                        groups: [
+                            { size: 2, tile: { t: 'num', v: { lit: 1 }, suit: 'A' } },
+                            { size: 4, tile: { t: 'num', v: { lit: 2 }, suit: 'A' } },
+                            { size: 4, tile: { t: 'num', v: { lit: 4 }, suit: 'A' } },
+                            { size: 4, tile: { t: 'num', v: { lit: 6 }, suit: 'A' } },
+                        ],
+                    }],
+                },
+                {
+                    points: 25,
+                    description: 'Live pair hand',
+                    segments: [],
+                    variants: [{
+                        groups: [
+                            { size: 2, tile: { t: 'num', v: { lit: 9 }, suit: 'A' } },
+                            { size: 4, tile: { t: 'num', v: { lit: 2 }, suit: 'A' } },
+                            { size: 4, tile: { t: 'num', v: { lit: 4 }, suit: 'A' } },
+                            { size: 4, tile: { t: 'num', v: { lit: 6 }, suit: 'A' } },
+                        ],
+                    }],
+                },
+            ],
+        }];
+        const oneDot = suit('dots', 1);
+        const nineDot = suit('dots', 9);
+        const hand = [
+            ...repeat(4, () => suit('dots', 2)),
+            ...repeat(4, () => suit('dots', 4)),
+            ...repeat(4, () => suit('dots', 6)),
+            oneDot,
+            nineDot,
+        ];
+        const bot = makeBot(hand);
+        // 3 copies of 1-Dot are already dead in discards -> pair of 1-Dots is impossible!
+        const ctx: BotTableContext = {
+            discards: [suit('dots', 1), suit('dots', 1), suit('dots', 1)],
+            players: [bot, makeBot([]), makeBot([]), makeBot([])],
+            botIndex: 0,
+        };
+        // Bot should pivot to Hand B (9-Dot) and shed the dead 1-Dot
+        expect(decideBotDiscard(bot, customCard, ctx).id).toBe(oneDot.id);
+    });
+
+    it('chooses Charleston courtesy count and stop decision from hand strength', () => {
+        const { hand } = near2468(); // score 13, only 1 junk tile
+        const strongBot = makeBot(hand);
+        expect(decideBotCourtesyCount(strongBot)).toBe(1);
+        expect(decideBotStopCharleston(strongBot)).toBe(true);
     });
 });

@@ -108,53 +108,275 @@ const CornerNum: React.FC<{ value: number; color: string; transparentBg?: boolea
     </g>
 );
 
-const Dot: React.FC<{ x: number; y: number; r: number; color: string }> = ({ x, y, r, color }) => (
-    <g>
-        {/* solid ring + filled core reads clearly even when tiny */}
-        <circle cx={x} cy={y} r={r} fill="none" stroke={color} strokeWidth={r * 0.42} />
-        <circle cx={x} cy={y} r={r * 0.58} fill={color} opacity={0.18} />
-        <circle cx={x} cy={y} r={r * 0.32} fill={color} />
-    </g>
-);
-
-// A single bamboo cane: rounded shaft, two node bands, and a pair of
-// leaves so it reads as bamboo (not a plain bar) at small sizes.
-const BambooStick: React.FC<{ x: number; y: number; h: number; color: string }> = ({ x, y, h, color }) => {
-    const w = 7.5;
-    return (
-        <g transform={`translate(${x},${y})`}>
-            <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={w / 2.4} fill={color} />
-            {/* node bands at the upper & lower third */}
-            <rect x={-w / 2 - 1.4} y={-h / 6 - 1.6} width={w + 2.8} height={3.2} rx={1.6} fill={color} />
-            <rect x={-w / 2 - 1.4} y={h / 6 - 1.6} width={w + 2.8} height={3.2} rx={1.6} fill={color} />
-            {/* leaves at the crown */}
-            <path d={`M0 ${-h / 2} q-7 -3 -9 -9 q7 1 9 6z`} fill={color} opacity={0.9} />
-            <path d={`M0 ${-h / 2} q7 -3 9 -9 q-7 1 -9 6z`} fill={color} opacity={0.9} />
-            {/* center sheen */}
-            <line x1={0} y1={-h / 2 + 4} x2={0} y2={h / 2 - 4} stroke="var(--tile-face-flat)" strokeWidth={1.3} opacity={0.45} strokeLinecap="round" />
-        </g>
-    );
+const Dot: React.FC<{ x: number; y: number; r: number; color: string; artStyle: TileArtStyle; isOneDot?: boolean }> = ({
+    x,
+    y,
+    r,
+    color,
+    artStyle,
+    isOneDot = false,
+}) => {
+    switch (artStyle) {
+        case 'retro': // Bakelite: Art Deco sunburst disc + diamond core
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <circle r={r} fill={color} />
+                    {Array.from({ length: isOneDot ? 12 : 8 }).map((_, i) => (
+                        <line key={i} x1={0} y1={-r * 0.4} x2={0} y2={-r * 0.88}
+                            stroke={GOLD} strokeWidth={Math.max(0.9, r * 0.12)}
+                            transform={`rotate(${(360 / (isOneDot ? 12 : 8)) * i})`} />
+                    ))}
+                    <circle r={r * 0.65} fill="none" stroke={GOLD} strokeWidth={Math.max(0.9, r * 0.1)} />
+                    <path d={`M0 ${-r * 0.34} L${r * 0.34} 0 L0 ${r * 0.34} L${-r * 0.34} 0 Z`} fill={GOLD} />
+                </g>
+            );
+        case 'engraved': // Jade: Pierced bi-disc with bosses & center aperture
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <circle r={r} fill={color} />
+                    <circle r={r * 0.72} fill="none" stroke="var(--tile-face-flat)" strokeWidth={Math.max(0.8, r * 0.1)} opacity={0.75} />
+                    {Array.from({ length: 6 }).map((_, i) => {
+                        const a = (i * Math.PI) / 3;
+                        return <circle key={i} cx={Math.cos(a) * r * 0.56} cy={Math.sin(a) * r * 0.56} r={Math.max(0.8, r * 0.1)} fill={GOLD} />;
+                    })}
+                    <circle r={r * 0.32} fill="var(--tile-face-flat)" stroke={color} strokeWidth={0.7} />
+                </g>
+            );
+        case 'inlay': // Onyx & Gold: Celestial gold filigree starburst + cabochon
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <circle r={r * 0.94} fill="none" stroke={GOLD} strokeWidth={Math.max(1.1, r * 0.14)} />
+                    {Array.from({ length: isOneDot ? 8 : 6 }).map((_, i) => (
+                        <line key={i} x1={0} y1={-r * 0.88} x2={0} y2={r * 0.88}
+                            stroke={GOLD} strokeWidth={Math.max(0.8, r * 0.1)}
+                            transform={`rotate(${(180 / (isOneDot ? 8 : 6)) * i})`} />
+                    ))}
+                    <circle r={r * 0.54} fill={color} stroke={GOLD} strokeWidth={0.8} />
+                    <circle r={r * 0.2} fill={GOLD} />
+                </g>
+            );
+        case 'linework': // Rose Quartz: Fine-line botanical rosette
+            return (
+                <g transform={`translate(${x},${y})`} fill="none">
+                    <circle r={r * 0.94} stroke={color} strokeWidth={Math.max(0.9, r * 0.12)} />
+                    {Array.from({ length: 6 }).map((_, i) => (
+                        <ellipse key={i} cx={0} cy={-r * 0.48} rx={r * 0.22} ry={r * 0.34}
+                            stroke={color} strokeWidth={Math.max(0.75, r * 0.1)}
+                            transform={`rotate(${60 * i})`} />
+                    ))}
+                    <circle r={r * 0.22} fill={GOLD} />
+                </g>
+            );
+        case 'neon': // Neon Arcade: Synthwave glowing radar ring + reticle
+            return (
+                <g transform={`translate(${x},${y})`} fill="none">
+                    <circle r={r * 0.92} stroke={color} strokeWidth={Math.max(1.2, r * 0.16)} />
+                    <circle r={r * 0.62} stroke={color} strokeWidth={Math.max(0.8, r * 0.1)} strokeDasharray={`${r * 0.35} ${r * 0.22}`} />
+                    <circle r={r * 0.28} stroke={GOLD} strokeWidth={Math.max(1, r * 0.14)} />
+                </g>
+            );
+        case 'watercolor': // Watercolor Garden: Layered soft wash blossom
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <circle cx={r * 0.08} cy={r * 0.08} r={r} fill={color} opacity={0.28} />
+                    {Array.from({ length: 5 }).map((_, i) => {
+                        const a = (i * Math.PI * 2) / 5;
+                        return <circle key={i} cx={Math.cos(a) * r * 0.34} cy={Math.sin(a) * r * 0.34} r={r * 0.58} fill={color} opacity={0.72} />;
+                    })}
+                    <circle r={r * 0.42} fill="var(--tile-face-flat)" opacity={0.78} />
+                    <circle r={r * 0.22} fill={GOLD} />
+                </g>
+            );
+        default: // Classic Ivory: Carved tournament coin-wheel with scalloped petal ring
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <circle r={r} fill={color} />
+                    <circle r={r * 0.68} fill="none" stroke="var(--tile-face-flat)" strokeWidth={Math.max(0.9, r * 0.13)} />
+                    {Array.from({ length: isOneDot ? 8 : 6 }).map((_, i) => {
+                        const a = (i * Math.PI * 2) / (isOneDot ? 8 : 6);
+                        return <circle key={i} cx={Math.cos(a) * r * 0.48} cy={Math.sin(a) * r * 0.48} r={Math.max(0.8, r * 0.12)} fill="var(--tile-face-flat)" />;
+                    })}
+                    <circle r={r * 0.26} fill={GOLD} />
+                </g>
+            );
+    }
 };
 
-// The classic 1-Bam bird (sparrow) instead of a single cane.
-const OneBamBird: React.FC<{ color: string }> = ({ color }) => (
-    <g transform="translate(30,44)" fill={color}>
-        {/* body */}
-        <ellipse cx={0} cy={2} rx={11} ry={14} />
-        {/* head */}
-        <circle cx={1} cy={-13} r={7} />
-        {/* beak */}
-        <path d="M7 -14 l9 -2 l-8 5z" fill={GOLD} />
-        {/* tail */}
-        <path d="M-9 12 l-11 12 l8 -3 l-3 8 l13 -13z" />
-        {/* wing detail */}
-        <path d="M-2 -2 q9 2 11 13 q-9 -1 -13 -7z" fill="var(--tile-face-flat)" opacity={0.4} />
-        {/* eye */}
-        <circle cx={3} cy={-14} r={1.6} fill="var(--tile-face-flat)" />
-    </g>
-);
+// A single bamboo cane tailored to each boutique artStyle so every set has a
+// distinct silhouette while staying unmistakably a bamboo stick.
+const BambooStick: React.FC<{ x: number; y: number; h: number; color: string; artStyle: TileArtStyle }> = ({
+    x,
+    y,
+    h,
+    color,
+    artStyle,
+}) => {
+    const w = artStyle === 'linework' ? 5.6 : 7.5;
+    switch (artStyle) {
+        case 'retro': // Bakelite: Fluted Art Deco stepped column + diamond brass collar
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <polygon
+                        points={`${-w * 0.62},${-h / 2} ${w * 0.62},${-h / 2} ${w * 0.46},${-h * 0.34} ${w * 0.46},${h * 0.34} ${w * 0.62},${h / 2} ${-w * 0.62},${h / 2} ${-w * 0.46},${h * 0.34} ${-w * 0.46},${-h * 0.34}`}
+                        fill={color}
+                    />
+                    <line x1={-1.2} y1={-h * 0.34} x2={-1.2} y2={h * 0.34} stroke={GOLD} strokeWidth={0.9} />
+                    <line x1={1.2} y1={-h * 0.34} x2={1.2} y2={h * 0.34} stroke={GOLD} strokeWidth={0.9} />
+                    <polygon points={`0,-3 ${w * 0.72},0 0,3 ${-w * 0.72},0`} fill={GOLD} />
+                </g>
+            );
+        case 'engraved': // Jade: Carved stone rod with beveled sheen + oval ruyi collars
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <rect x={-w / 2 - 0.8} y={-h / 2 - 0.8} width={w} height={h} rx={w / 2.2} fill="var(--tile-face-flat)" opacity={0.6} />
+                    <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={w / 2.2} fill={color} />
+                    {[-h * 0.36, 0, h * 0.36].map((ny, i) => (
+                        <ellipse key={i} cx={0} cy={ny} rx={w * 0.72} ry={1.8} fill="var(--tile-face-flat)" stroke={color} strokeWidth={1.1} />
+                    ))}
+                </g>
+            );
+        case 'inlay': // Onyx & Gold: Gold-rimmed stalk with faceted diamond nodes
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <rect x={-w * 0.45} y={-h / 2} width={w * 0.9} height={h} rx={w * 0.45} fill={color} stroke={GOLD} strokeWidth={1.1} />
+                    {[-h * 0.36, 0, h * 0.36].map((ny, i) => (
+                        <polygon key={i} points={`0,${ny - 2.4} ${w * 0.68},${ny} 0,${ny + 2.4} ${-w * 0.68},${ny}`} fill={GOLD} />
+                    ))}
+                </g>
+            );
+        case 'linework': // Rose Quartz: Copperplate open reed with leaves & rosebud center
+            return (
+                <g transform={`translate(${x},${y})`} fill="none">
+                    <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={w / 2} stroke={color} strokeWidth={1.3} />
+                    <line x1={0} y1={-h * 0.42} x2={0} y2={h * 0.42} stroke={GOLD} strokeWidth={0.8} />
+                    <path d={`M${-w / 2} ${-h * 0.16} q-4 -3 -2 -6`} stroke={color} strokeWidth={1.1} />
+                    <path d={`M${w / 2} ${h * 0.16} q4 -3 2 -6`} stroke={color} strokeWidth={1.1} />
+                    <circle cx={0} cy={0} r={2.3} fill={RED} stroke={GOLD} strokeWidth={0.7} />
+                </g>
+            );
+        case 'neon': // Neon Arcade: Glowing plasma rod + circuit collars
+            return (
+                <g transform={`translate(${x},${y})`} fill="none">
+                    <rect x={-w * 0.44} y={-h / 2} width={w * 0.88} height={h} rx={w * 0.44} stroke={color} strokeWidth={1.5} />
+                    <line x1={0} y1={-h * 0.36} x2={0} y2={h * 0.36} stroke={GOLD} strokeWidth={1} />
+                    <line x1={-w * 0.72} y1={-h * 0.25} x2={w * 0.72} y2={-h * 0.25} stroke={GOLD} strokeWidth={1.2} />
+                    <line x1={-w * 0.72} y1={h * 0.25} x2={w * 0.72} y2={h * 0.25} stroke={GOLD} strokeWidth={1.2} />
+                </g>
+            );
+        case 'watercolor': // Watercolor Garden: Two-segment brush bamboo with ink joint + wash leaf
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <rect x={-w * 0.56} y={-h / 2} width={w * 1.12} height={h} rx={w * 0.56} fill={color} opacity={0.25} />
+                    <rect x={-w * 0.44} y={-h / 2} width={w * 0.88} height={h / 2 - 1.2} rx={w * 0.38} fill={color} opacity={0.86} />
+                    <rect x={-w * 0.44} y={1.2} width={w * 0.88} height={h / 2 - 1.2} rx={w * 0.38} fill={color} opacity={0.86} />
+                    <path d={`M${-w * 0.65} -0.5 Q0 2 ${w * 0.65} -0.5`} stroke={INK} strokeWidth={1.2} fill="none" strokeLinecap="round" />
+                    <ellipse cx={w * 0.65} cy={-h * 0.14} rx={3.6} ry={1.4} fill={color} opacity={0.75} transform={`rotate(-30 ${w * 0.65} ${-h * 0.14})`} />
+                </g>
+            );
+        default: // Classic Ivory: Heirloom hourglass bamboo with crisp collar rings & crown leaves
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={w / 2.4} fill={color} />
+                    <rect x={-w / 2 - 1.4} y={-h / 6 - 1.6} width={w + 2.8} height={3.2} rx={1.6} fill="var(--tile-face-flat)" stroke={color} strokeWidth={1.2} />
+                    <rect x={-w / 2 - 1.4} y={h / 6 - 1.6} width={w + 2.8} height={3.2} rx={1.6} fill="var(--tile-face-flat)" stroke={color} strokeWidth={1.2} />
+                    <path d={`M0 ${-h / 2} q-7 -3 -9 -9 q7 1 9 6z`} fill={color} opacity={0.9} />
+                    <path d={`M0 ${-h / 2} q7 -3 9 -9 q-7 1 -9 6z`} fill={color} opacity={0.9} />
+                    <line x1={0} y1={-h / 2 + 4} x2={0} y2={h / 2 - 4} stroke="var(--tile-face-flat)" strokeWidth={1.3} opacity={0.45} strokeLinecap="round" />
+                </g>
+            );
+    }
+};
 
-const WIND_CHARS: Record<string, string> = { north: '北', east: '東', south: '南', west: '西' };
+// The 1-Bam signature bird tailored to each boutique artStyle.
+const OneBamBird: React.FC<{ color: string; artStyle: TileArtStyle }> = ({ color, artStyle }) => {
+    switch (artStyle) {
+        case 'retro': // Bakelite Art Deco geometric sunbird
+            return (
+                <g transform="translate(30,44)">
+                    <polygon points="0,4 -16,24 16,24" fill={RED} opacity={0.85} />
+                    <rect x={-18} y={19} width={36} height={3} fill={INK} />
+                    <polygon points="-9,14 -13,-2 -2,-14 10,-6 8,14" fill={color} />
+                    <rect x={-10} y={-4} width={12} height={2.5} fill={GOLD} />
+                    <rect x={-8} y={1} width={10} height={2.5} fill={GOLD} />
+                    <circle cx={5} cy={-15} r={6.5} fill={BLUE} />
+                    <polygon points="10,-17 20,-15 10,-12" fill={GOLD} />
+                    <polygon points="1,-21 5,-28 9,-21" fill={RED} />
+                </g>
+            );
+        case 'engraved': // Jade carved relief phoenix
+            return (
+                <g transform="translate(30,44)">
+                    <path d="M-20 20 Q0 12 20 18" stroke={color} strokeWidth={2.4} fill="none" strokeLinecap="round" />
+                    <path d="M-5 8 C-22 14 -24 -6 -10 -20" stroke={GOLD} strokeWidth={3} fill="none" strokeLinecap="round" />
+                    <ellipse cx={1} cy={2} rx={10} ry={13} fill={color} stroke="var(--tile-face-flat)" strokeWidth={1.2} />
+                    <circle cx={6} cy={-15} r={6.5} fill={BLUE} />
+                    <path d="M12 -16 l9 2 l-9 2z" fill={GOLD} />
+                    <circle cx={8} cy={-16} r={1.4} fill="var(--tile-face-flat)" />
+                </g>
+            );
+        case 'inlay': // Onyx & Gold imperial spread-wing firebird
+            return (
+                <g transform="translate(30,44)">
+                    <path d="M-2 -2 Q-22 -20 -24 -2 Q-18 8 -4 8 Z" fill={RED} stroke={GOLD} strokeWidth={1.2} />
+                    <path d="M2 -2 Q22 -20 24 -2 Q18 8 4 8 Z" fill={RED} stroke={GOLD} strokeWidth={1.2} />
+                    <polygon points="0,8 8,24 0,20 -8,24" fill={color} stroke={GOLD} strokeWidth={1.1} />
+                    <ellipse cx={0} cy={2} rx={7} ry={11} fill={BLUE} stroke={GOLD} strokeWidth={1.2} />
+                    <circle cx={0} cy={-14} r={5.5} fill={GOLD} />
+                    <polygon points="-5,-19 -7,-25 0,-21 7,-25 5,-19" fill={GOLD} />
+                </g>
+            );
+        case 'linework': // Rose Quartz fine-line botanical hummingbird
+            return (
+                <g transform="translate(30,44)" fill="none" strokeLinecap="round">
+                    <path d="M-20 20 Q0 10 19 -8" stroke={color} strokeWidth={1.4} />
+                    <circle cx={19} cy={-10} r={4} stroke={RED} strokeWidth={1.3} />
+                    <ellipse cx={-3} cy={1} rx={6.5} ry={11} transform="rotate(24 -3 1)" stroke={RED} strokeWidth={1.4} />
+                    <path d="M-5 -4 Q-24 -22 -21 -4 Q-14 2 -4 2" stroke={GOLD} strokeWidth={1.3} />
+                    <circle cx={3} cy={-10} r={4.5} stroke={color} strokeWidth={1.4} />
+                    <line x1={7} y1={-10} x2={16} y2={-10} stroke={color} strokeWidth={1.4} />
+                </g>
+            );
+        case 'neon': // Neon Arcade cyber-phoenix
+            return (
+                <g transform="translate(30,44)" fill="none" strokeLinejoin="round">
+                    <path d="M-20 19 L-7 13 L7 13 L20 19" stroke={color} strokeWidth={1.6} />
+                    <polygon points="-2,3 -22,-13 -16,1 -20,8 -4,9" stroke={BLUE} strokeWidth={1.5} />
+                    <polygon points="-4,11 -2,-9 5,-17 16,-14 8,-9 9,7" stroke={RED} strokeWidth={1.5} />
+                    <line x1={4} y1={-14} x2={9} y2={-14} stroke={GOLD} strokeWidth={1.4} />
+                </g>
+            );
+        case 'watercolor': // Watercolor Garden bluebird on blossom twig
+            return (
+                <g transform="translate(30,44)">
+                    <path d="M-21 19 Q0 12 21 16" stroke={INK} strokeWidth={2} fill="none" opacity={0.7} strokeLinecap="round" />
+                    <ellipse cx={-2} cy={3} rx={12} ry={10} fill={BLUE} opacity={0.82} />
+                    <ellipse cx={3} cy={6} rx={7.5} ry={6} fill={RED} opacity={0.72} />
+                    <ellipse cx={-14} cy={9} rx={7} ry={3.5} transform="rotate(-25 -14 9)" fill={color} opacity={0.82} />
+                    <circle cx={7} cy={-9} r={6.5} fill={BLUE} opacity={0.88} />
+                    <polygon points="12,-10 20,-8 12,-6" fill={GOLD} />
+                    <circle cx={9} cy={-10} r={1.2} fill={INK} />
+                </g>
+            );
+        default: // Classic Ivory: Traditional perched peacock with fanned tail
+            return (
+                <g transform="translate(30,44)">
+                    <path d="M-20 20 Q0 16 20 20" stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" />
+                    {[-28, 0, 28].map((deg, i) => (
+                        <g key={i} transform={`rotate(${deg})`}>
+                            <ellipse cx={0} cy={-14} rx={4} ry={13} fill={color} />
+                            <circle cx={0} cy={-21} r={2.5} fill={GOLD} />
+                        </g>
+                    ))}
+                    <ellipse cx={1} cy={6} rx={9} ry={11} fill={BLUE} />
+                    <ellipse cx={-1} cy={7} rx={5} ry={7} fill={RED} />
+                    <circle cx={5} cy={-14} r={5.5} fill={BLUE} />
+                    <path d="M10 -15 l8 2 l-8 2z" fill={GOLD} />
+                    <circle cx={7} cy={-15} r={1.3} fill="var(--tile-face-flat)" />
+                </g>
+            );
+    }
+};
+
 const WIND_LETTERS: Record<string, string> = { north: 'N', east: 'E', south: 'S', west: 'W' };
 // Each wind points its arrow at its cardinal direction (degrees clockwise
 // from north). The compass-rose frame + directional arrow give winds a
@@ -345,20 +567,6 @@ function styleEnvelope(style: TileArtStyle, id: string): StyleEnvelope {
             return { filter: () => null, groupProps: {} };
     }
 }
-
-const CornerBadge: React.FC<{ label: string | number; color: string; transparentBg?: boolean }> = ({
-    label,
-    color,
-    transparentBg = false,
-}) => (
-    <g>
-        {!transparentBg && (
-            <rect x={2} y={2.5} width={13} height={15} rx={3.5}
-                fill="var(--tile-face-flat)" opacity={0.9} />
-        )}
-        <text x={8.5} y={14.5} textAnchor="middle" fontSize={12} fontWeight={800} fill={color}>{label}</text>
-    </g>
-);
 
 // ---- Environment-specific bespoke SVG tileset artwork ----------------------
 
@@ -893,40 +1101,67 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
                     south: '#db2777',
                 };
                 if (style === 'palm-springs') {
+                    const dirDeg =
+                        tile.wind === 'north' ? -90 : tile.wind === 'east' ? 0 : tile.wind === 'south' ? 90 : 180;
                     art = (
                         <>
-                            <text x={32} y={60} textAnchor="middle" fontSize={40} fontWeight={900}
-                                fill="#cbd5e1" opacity={0.75}>
+                            <g transform={`translate(30 43) rotate(${dirDeg})`}>
+                                <polygon points="15,-6 27,0 15,6 19,0" fill="#f6b128" />
+                                <circle cx={-21} cy={0} r={2.5} fill="#007d85" />
+                            </g>
+                            <text x={32} y={55} textAnchor="middle" fontSize={36} fontWeight={900}
+                                fill="#f6b128" opacity={0.8}>
                                 {WIND_LETTERS[tile.wind]}
                             </text>
-                            <text x={30} y={58} textAnchor="middle" fontSize={40} fontWeight={900}
+                            <text x={30} y={53} textAnchor="middle" fontSize={36} fontWeight={900}
                                 fill={windPalette[tile.wind]}>
                                 {WIND_LETTERS[tile.wind]}
                             </text>
-                            <CornerBadge label={WIND_CHARS[tile.wind]} color={windPalette[tile.wind]} />
                         </>
                     );
                 } else if (style === 'storybook') {
+                    const dirDeg =
+                        tile.wind === 'north' ? -90 : tile.wind === 'east' ? 0 : tile.wind === 'south' ? 90 : 180;
+                    const windColor = tile.wind === 'east' ? '#b83221' : '#173256';
                     art = (
                         <>
-                            <circle cx={30} cy={43} r={22} fill="none" stroke="#8c5f14" strokeWidth={1.8} opacity={0.4} />
-                            <circle cx={30} cy={43} r={19} fill="none" stroke="#b83221" strokeWidth={1} opacity={0.25} />
-                            <text x={30} y={54} textAnchor="middle" fontSize={34} fontWeight={900} fill="#241d17">
-                                {WIND_CHARS[tile.wind]}
+                            <g transform={`translate(30 43) rotate(${dirDeg})`}>
+                                <circle cx={0} cy={0} r={20} fill="none" stroke="#241d17" strokeWidth={1.6} opacity={0.5} />
+                                <polygon points="15,-5 27,0 15,5 18,0" fill={windColor} stroke="#241d17" strokeWidth={0.8} />
+                                <polygon points="-17,0 -23,-3.5 -21,0 -23,3.5" fill="#b27a18" />
+                            </g>
+                            <circle cx={30} cy={43} r={15} fill="#fcf4de" stroke="#241d17" strokeWidth={1.4} />
+                            <text x={30} y={52} textAnchor="middle" fontSize={26} fontWeight={900}
+                                fontFamily='Georgia, "Palatino Linotype", serif' fill={windColor}>
+                                {WIND_LETTERS[tile.wind]}
                             </text>
-                            <CornerBadge label={WIND_LETTERS[tile.wind]} color="#b83221" />
                         </>
                     );
                 } else {
+                    const dirDeg =
+                        tile.wind === 'north' ? -90 : tile.wind === 'east' ? 0 : tile.wind === 'south' ? 90 : 180;
+                    const windColor = tile.wind === 'east' ? RED : BLUE;
                     art = (
                         <>
-                            <circle cx={30} cy={42} r={22} fill="none" stroke={BLUE} strokeWidth={1.5} opacity={0.28} />
-                            <circle cx={30} cy={42} r={18} fill="none" stroke={INK} strokeWidth={0.9} opacity={0.2} />
-                            <text x={30} y={53} textAnchor="middle" fontSize={34} fontWeight={800}
-                                fontFamily='"KaiTi", "STKaiti", Georgia, serif' fill={INK}>
-                                {WIND_CHARS[tile.wind]}
+                            <g transform={`translate(30 43) rotate(${dirDeg})`}>
+                                <circle cx={0} cy={0} r={20} fill="none" stroke={BLUE} strokeWidth={1.3} opacity={0.35} />
+                                <polygon points="15,-5 27,0 18,0" fill={windColor} />
+                                <polygon points="15,5 27,0 18,0" fill={GOLD} />
+                                <polygon points="-17,0 -23,-3.5 -21,0 -23,3.5" fill={windColor} opacity={0.6} />
+                            </g>
+                            <circle cx={30} cy={43} r={15.5} fill="#fdf9f0" stroke={windColor} strokeWidth={1.6} />
+                            <circle cx={30} cy={43} r={13.5} fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.8} />
+                            <text
+                                x={30}
+                                y={52}
+                                textAnchor="middle"
+                                fontSize={26}
+                                fontWeight={900}
+                                fontFamily='Georgia, "Times New Roman", serif'
+                                fill={windColor}
+                            >
+                                {WIND_LETTERS[tile.wind]}
                             </text>
-                            <CornerBadge label={WIND_LETTERS[tile.wind]} color={BLUE} transparentBg />
                         </>
                     );
                 }
@@ -956,21 +1191,16 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
                         <StorybookDragonMask main="#e09a2b" trim="#236647" />
                     );
                 } else {
-                    // Chinoiserie painted seal dragons
+                    // Chinoiserie painted coiled porcelain dragons + open American Soap
                     art = tile.dragon === 'red' ? (
-                        <>
-                            <rect x={9} y={10} width={42} height={60} rx={6} fill="none" stroke={RED} strokeWidth={1.8} opacity={0.42} />
-                            <text x={30} y={53} textAnchor="middle" fontSize={36} fontWeight={800} fill={RED}>中</text>
-                        </>
+                        <PalmSpringsCoiledDragon color={RED} accent={GOLD} />
                     ) : tile.dragon === 'green' ? (
-                        <>
-                            <text x={30} y={51} textAnchor="middle" fontSize={35} fontWeight={800} fill={GREEN}>發</text>
-                            <path d="M18 62 Q30 57 42 62" stroke={GOLD} strokeWidth={1.8} fill="none" strokeLinecap="round" />
-                        </>
+                        <PalmSpringsCoiledDragon color={GREEN} accent={GOLD} />
                     ) : (
                         <g stroke={BLUE} fill="none">
                             <rect x={14} y={14} width={32} height={52} rx={4} strokeWidth={3.4} />
-                            <path d="M14 31 h7 M39 31 h7 M14 49 h7 M39 49 h7" strokeWidth={2.2} opacity={0.85} />
+                            <rect x={18.5} y={18.5} width={23} height={43} rx={2.5} stroke={GOLD} strokeWidth={1} opacity={0.8} />
+                            <path d="M14 31 h5 M41 31 h5 M14 49 h5 M41 49 h5" strokeWidth={2.2} opacity={0.85} />
                         </g>
                     );
                 }
@@ -1013,32 +1243,75 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
                     <>
                         {pts.map((p, i) => (
                             <Dot key={i} x={p.x} y={p.y} r={r}
-                                color={pts.length >= 5 ? DOT_COLORS[i % 3] : BLUE} />
+                                color={pts.length >= 5 ? DOT_COLORS[i % 3] : BLUE}
+                                artStyle={style}
+                                isOneDot={tile.value === 1} />
                         ))}
                     </>
                 );
             } else if (tile.suit === 'bams') {
                 if (tile.value === 1) {
-                    suitArt = <OneBamBird color={GREEN} />;
+                    suitArt = <OneBamBird color={GREEN} artStyle={style} />;
                 } else {
                     const { h, pts } = BAM_LAYOUTS[tile.value];
                     suitArt = (
                         <>
                             {pts.map((p, i) => (
                                 <BambooStick key={i} x={p.x} y={p.y} h={h}
-                                    color={tile.value === 5 && i === 2 ? RED : GREEN} />
+                                    color={tile.value === 5 && i === 2 ? RED : GREEN}
+                                    artStyle={style} />
                             ))}
                         </>
                     );
                 }
             } else {
-                // craks: Chinese numeral over the character 萬 (10,000)
+                // craks: Chinese numeral over 萬 with per-set divider & typographic flair
+                const crakDivider =
+                    style === 'retro' ? (
+                        <g>
+                            <path d="M14 17 V12 H46 V17 M14 73 V77 H46 V73" fill="none" stroke={INK} strokeWidth={1.3} opacity={0.75} />
+                            <polygon points="15,45 30,42 45,45 30,48" fill={GOLD} stroke={INK} strokeWidth={0.7} />
+                        </g>
+                    ) : style === 'engraved' ? (
+                        <path d="M14 45 Q22 41 30 45 Q38 49 46 45" fill="none" stroke={GOLD} strokeWidth={1.6} strokeLinecap="round" />
+                    ) : style === 'inlay' ? (
+                        <g>
+                            <line x1={14} y1={45} x2={46} y2={45} stroke={GOLD} strokeWidth={1.1} />
+                            <polygon points="30,42 33.5,45 30,48 26.5,45" fill={GOLD} />
+                        </g>
+                    ) : style === 'linework' ? (
+                        <g>
+                            <path d="M14 45 Q21 42 27 45 M33 45 Q39 48 46 45" fill="none" stroke={GOLD} strokeWidth={1.1} />
+                            <circle cx={30} cy={45} r={2} fill={RED} />
+                        </g>
+                    ) : style === 'neon' ? (
+                        <g stroke={GOLD} strokeWidth={1.2} fill="none">
+                            <path d="M14 45 H25 L28 42.5 L32 47.5 L35 45 H46" />
+                            <circle cx={14} cy={45} r={1.4} fill={GOLD} />
+                            <circle cx={46} cy={45} r={1.4} fill={GOLD} />
+                        </g>
+                    ) : style === 'watercolor' ? (
+                        <path d="M16 45.5 Q30 43 44 45" fill="none" stroke={GOLD} strokeWidth={2.4} opacity={0.7} strokeLinecap="round" />
+                    ) : (
+                        <g>
+                            <line x1={15} y1={45} x2={25} y2={45} stroke={GOLD} strokeWidth={1.2} />
+                            <line x1={35} y1={45} x2={45} y2={45} stroke={GOLD} strokeWidth={1.2} />
+                            <rect x={28} y={43} width={4} height={4} rx={0.8} fill={RED} />
+                        </g>
+                    );
                 suitArt = (
                     <>
-                        <text x={30} y={40} textAnchor="middle" fontSize={32} fontWeight={800} fill={INK}>
+                        <text x={30} y={38} textAnchor="middle" fontSize={30} fontWeight={800}
+                            fill={style === 'neon' ? 'none' : INK}
+                            stroke={style === 'neon' ? BLUE : style === 'inlay' ? GOLD : 'none'}
+                            strokeWidth={style === 'neon' ? 1.4 : style === 'inlay' ? 0.5 : 0}>
                             {CRAK_NUMERALS[tile.value]}
                         </text>
-                        <text x={30} y={70} textAnchor="middle" fontSize={26} fontWeight={700} fill={RED}>
+                        {crakDivider}
+                        <text x={30} y={71} textAnchor="middle" fontSize={26} fontWeight={700}
+                            fill={style === 'neon' ? 'none' : RED}
+                            stroke={style === 'neon' ? RED : style === 'inlay' ? GOLD : 'none'}
+                            strokeWidth={style === 'neon' ? 1.4 : style === 'inlay' ? 0.45 : 0}>
                             萬
                         </text>
                     </>
@@ -1053,17 +1326,21 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
             break;
         }
         case 'wind': {
+            const windColor = tile.wind === 'east' ? RED : INK;
             art = (
                 <>
                     {/* compass rose + directional arrow — a wind silhouette, never a crak */}
                     <CompassRose rotation={WIND_ROTATION[tile.wind]} />
-                    {/* hero CJK glyph centered in the rose */}
-                    <text x={30} y={46} textAnchor="middle" fontSize={24} fontWeight={800} fill={INK}>
-                        {WIND_CHARS[tile.wind]}
-                    </text>
-                    {/* bold Latin direction letter below */}
-                    <text x={30} y={74} textAnchor="middle" fontSize={15} fontWeight={800} fill={RED}
-                        letterSpacing={1}>
+                    <circle cx={30} cy={40} r={14} fill="#fdf9f0" stroke={windColor} strokeWidth={1.5} />
+                    <text
+                        x={30}
+                        y={48}
+                        textAnchor="middle"
+                        fontSize={24}
+                        fontWeight={900}
+                        fontFamily='Georgia, "Times New Roman", serif'
+                        fill={windColor}
+                    >
                         {WIND_LETTERS[tile.wind]}
                     </text>
                 </>
@@ -1072,19 +1349,9 @@ export const TileFace: React.FC<{ tile: Tile }> = ({ tile }) => {
         }
         case 'dragon':
             if (tile.dragon === 'red') {
-                art = (
-                    <>
-                        <circle cx={30} cy={42} r={24} fill="none" stroke={RED} strokeWidth={2.4} opacity={0.5} />
-                        <text x={30} y={54} textAnchor="middle" fontSize={36} fontWeight={700} fill={RED}>中</text>
-                    </>
-                );
+                art = <PalmSpringsCoiledDragon color={RED} accent={GOLD} />;
             } else if (tile.dragon === 'green') {
-                art = (
-                    <>
-                        <circle cx={30} cy={42} r={24} fill="none" stroke={GREEN} strokeWidth={2.4} opacity={0.5} />
-                        <text x={30} y={54} textAnchor="middle" fontSize={34} fontWeight={700} fill={GREEN}>發</text>
-                    </>
-                );
+                art = <PalmSpringsCoiledDragon color={GREEN} accent={GOLD} />;
             } else {
                 // white dragon "soap" — the classic empty blue frame
                 art = (

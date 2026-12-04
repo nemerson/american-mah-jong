@@ -1,4 +1,5 @@
 import type { GameState } from '../types/mahjong';
+import type { MahjongCard } from '../engine/cardData';
 import type { PlayerView, PlayerSeatView } from './types';
 
 /**
@@ -18,6 +19,7 @@ export function viewFor(
     callWindowMs?: number,
     paused = false,
     pausedBySeat?: number,
+    customCard?: MahjongCard,
 ): PlayerView {
     // At showdown the game is over, so every hand is revealed (the end overlay
     // shows the winner's full hand, which may be an opponent's).
@@ -33,6 +35,7 @@ export function viewFor(
 
     return {
         cardId: state.cardId,
+        ...(customCard ? { customCard } : {}),
         mySeat: seat,
         seats,
         discards: state.discards,

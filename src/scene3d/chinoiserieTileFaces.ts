@@ -17,12 +17,6 @@ const C_GOLD_BRIGHT = '#d9a73b';
 const C_BARK = '#5c3b1f';
 
 const CHINESE_NUMS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
-const WIND_CHARS: Record<string, string> = {
-  north: '北',
-  east: '東',
-  south: '南',
-  west: '西',
-};
 const FLOWER_KANJI = ['', '梅', '蘭', '竹', '菊', '春', '夏', '秋', '冬'];
 
 export function drawChinoiserieTileFace(ctx: CanvasRenderingContext2D, tile: Tile): void {
@@ -70,10 +64,11 @@ export function drawChinoiserieTileFace(ctx: CanvasRenderingContext2D, tile: Til
     drawChinoiserieIndex(ctx, tile.wind[0].toUpperCase(), color);
     drawChinoiserieWind(ctx, tile.wind);
   } else if (tile.type === 'dragon') {
-    const label = tile.dragon === 'red' ? 'R' : tile.dragon === 'green' ? 'G' : '0';
-    const color =
-      tile.dragon === 'red' ? C_CRIMSON : tile.dragon === 'green' ? C_JADE : C_COBALT;
-    drawChinoiserieIndex(ctx, label, color);
+    if (tile.dragon !== 'white') {
+      const label = tile.dragon === 'red' ? 'R' : 'G';
+      const color = tile.dragon === 'red' ? C_CRIMSON : C_JADE;
+      drawChinoiserieIndex(ctx, label, color);
+    }
     drawChinoiserieDragon(ctx, tile.dragon);
   } else if (tile.type === 'flower') {
     drawChinoiserieIndex(ctx, `F${tile.value}`, C_CRIMSON);
@@ -520,93 +515,475 @@ function drawChinoiserieDots(ctx: CanvasRenderingContext2D, value: number): void
 
 function drawChinoiserieWind(ctx: CanvasRenderingContext2D, wind: string): void {
   const cx = CHINOISERIE_W / 2;
-  const cy = CHINOISERIE_H / 2 + 24;
-  ctx.save();
+  const cy = CHINOISERIE_H / 2 + 30;
+  const letter = wind[0]?.toUpperCase() ?? 'E';
+  const mainColor = wind === 'east' ? C_CRIMSON : C_COBALT;
+  const softColor = wind === 'east' ? C_PEONY : C_COBALT_LIGHT;
+  const dirAngles: Record<string, number> = {
+    north: -Math.PI / 2,
+    east: 0,
+    south: Math.PI / 2,
+    west: Math.PI,
+  };
+  const angle = dirAngles[wind] ?? 0;
 
-  // Ming Blue-and-White Quatrefoil / Double Medallion
-  ctx.strokeStyle = C_COBALT;
-  ctx.lineWidth = 6;
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Swirling Ming porcelain wind-gust ribbons behind the compass, streaming from the active direction
+  ctx.save();
+  ctx.rotate(angle);
+  ctx.strokeStyle = wind === 'east' ? 'rgba(184, 24, 42, 0.22)' : 'rgba(13, 54, 107, 0.22)';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  for (const offsetY of [-72, 72]) {
+    ctx.beginPath();
+    ctx.moveTo(-170, offsetY);
+    ctx.bezierCurveTo(-110, offsetY - 26, -30, offsetY + 26, 60, offsetY - 12);
+    ctx.bezierCurveTo(105, offsetY - 28, 138, offsetY - 4, 118, offsetY + 18);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Outer compass-rose ring & subtle diagonal star points
+  ctx.strokeStyle = 'rgba(13, 54, 107, 0.35)';
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.arc(cx, cy, 154, 0, Math.PI * 2);
+  ctx.arc(0, 0, 146, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(181, 128, 30, 0.55)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 134, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 4 diagonal compass rose star points
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.fillStyle = 'rgba(181, 128, 30, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(102, -10);
+    ctx.lineTo(148, 0);
+    ctx.lineTo(102, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Quiet diamond ticks on the 3 non-active cardinal points
+  for (const [, a] of Object.entries(dirAngles)) {
+    if (Math.abs(a - angle) < 0.01) continue;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.fillStyle = 'rgba(13, 54, 107, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(126, 0);
+    ctx.lineTo(146, -11);
+    ctx.lineTo(164, 0);
+    ctx.lineTo(146, 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Bold split-faceted directional pointer arrow pointing in this wind's cardinal direction
+  ctx.save();
+  ctx.rotate(angle);
+  // Top facet (main ink)
+  ctx.fillStyle = mainColor;
+  ctx.beginPath();
+  ctx.moveTo(106, -24);
+  ctx.lineTo(206, 0);
+  ctx.lineTo(126, 0);
+  ctx.closePath();
+  ctx.fill();
+  // Bottom facet (bright gold)
+  ctx.fillStyle = C_GOLD_BRIGHT;
+  ctx.beginPath();
+  ctx.moveTo(106, 24);
+  ctx.lineTo(206, 0);
+  ctx.lineTo(126, 0);
+  ctx.closePath();
+  ctx.fill();
+  // Crisp outline around arrow
+  ctx.strokeStyle = mainColor;
+  ctx.lineWidth = 3.5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(106, -24);
+  ctx.lineTo(206, 0);
+  ctx.lineTo(106, 24);
+  ctx.lineTo(126, 0);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Small gilded tail fletching on the opposite side to reinforce directionality
+  ctx.fillStyle = softColor;
+  ctx.beginPath();
+  ctx.moveTo(-124, 0);
+  ctx.lineTo(-162, -16);
+  ctx.lineTo(-150, 0);
+  ctx.lineTo(-162, 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Porcelain center medallion behind the big letter
+  const medGrad = ctx.createRadialGradient(-20, -24, 12, 0, 0, 112);
+  medGrad.addColorStop(0, '#fffefb');
+  medGrad.addColorStop(1, '#f4e9d4');
+  ctx.fillStyle = medGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, 110, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = mainColor;
+  ctx.lineWidth = 5;
   ctx.stroke();
 
   ctx.strokeStyle = C_GOLD;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(cx, cy, 140, 0, Math.PI * 2);
+  ctx.arc(0, 0, 99, 0, Math.PI * 2);
   ctx.stroke();
 
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2;
-    ctx.fillStyle = C_COBALT_LIGHT;
-    ctx.beginPath();
-    ctx.arc(cx + Math.cos(a) * 154, cy + Math.sin(a) * 154, 9, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = wind === 'east' ? C_CRIMSON : C_COBALT;
-  ctx.font = '700 212px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
+  // Big bold serif directional letter (N / E / S / W)
+  ctx.font = '900 176px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(WIND_CHARS[wind] ?? '東', cx, cy + 8);
+  ctx.fillStyle = 'rgba(181, 128, 30, 0.28)';
+  ctx.fillText(letter, 4, 10);
+  ctx.fillStyle = mainColor;
+  ctx.fillText(letter, 0, 6);
+
   ctx.restore();
 }
 
 function drawChinoiserieDragon(ctx: CanvasRenderingContext2D, dragon: string): void {
   const cx = CHINOISERIE_W / 2;
-  const cy = CHINOISERIE_H / 2 + 22;
+  const cy = CHINOISERIE_H / 2 + 18;
   ctx.save();
 
   if (dragon === 'white') {
-    // Classic Ming Blue-and-White Porcelain Key-Scroll Soap Frame
+    // Classic American Mah Jongg open Ming Blue-and-White Porcelain Soap frame
+    // Clean empty porcelain center with ornate cobalt key-scroll border
+    const x = cx - 134;
+    const y = cy - 188;
+    const w = 268;
+    const h = 376;
+
+    // Outer heavy cobalt border
     ctx.strokeStyle = C_COBALT;
     ctx.lineWidth = 18;
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.roundRect(cx - 122, cy - 170, 244, 340, 34);
+    ctx.roundRect(x, y, w, h, 24);
     ctx.stroke();
 
-    ctx.strokeStyle = C_GOLD;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(cx - 98, cy - 146, 196, 292, 22);
-    ctx.stroke();
-
+    // Inner cobalt key-scroll decorative frame
     ctx.strokeStyle = C_COBALT_LIGHT;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.roundRect(cx - 82, cy - 130, 164, 260, 16);
+    ctx.roundRect(x + 22, y + 22, w - 44, h - 44, 14);
     ctx.stroke();
 
-    // Inner lotus bud corners
-    for (const [bx, by] of [
-      [cx - 58, cy - 104],
-      [cx + 58, cy - 104],
-      [cx - 58, cy + 104],
-      [cx + 58, cy + 104],
-    ]) {
-      ctx.fillStyle = C_COBALT;
-      ctx.beginPath();
-      ctx.arc(bx, by, 10, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    drawMingRosette(ctx, cx, cy, 34, C_COBALT, C_PEONY, 6);
-  } else {
-    const color = dragon === 'red' ? C_CRIMSON : C_JADE;
-    const ch = dragon === 'red' ? '中' : '發';
-
+    // Delicate antique gold inner hairline
     ctx.strokeStyle = C_GOLD;
-    ctx.lineWidth = 4.5;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(cx, cy, 152, 0, Math.PI * 2);
+    ctx.roundRect(x + 34, y + 34, w - 68, h - 68, 10);
     ctx.stroke();
 
-    ctx.fillStyle = color;
-    ctx.font = '700 226px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(ch, cx, cy + 8);
+    // Traditional porcelain key-fret brackets at the 4 corners & side midpoints
+    ctx.strokeStyle = C_COBALT;
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    // Side bars bridging outer and inner frame
+    for (const my of [cy - 68, cy + 68]) {
+      ctx.beginPath();
+      ctx.moveTo(x + 4, my);
+      ctx.lineTo(x + 22, my);
+      ctx.moveTo(x + w - 22, my);
+      ctx.lineTo(x + w - 4, my);
+      ctx.stroke();
+    }
+    // Top & bottom midpoint brackets
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, y + 4);
+    ctx.lineTo(cx - 28, y + 22);
+    ctx.moveTo(cx + 28, y + 4);
+    ctx.lineTo(cx + 28, y + 22);
+    ctx.moveTo(cx - 28, y + h - 22);
+    ctx.lineTo(cx - 28, y + h - 4);
+    ctx.moveTo(cx + 28, y + h - 22);
+    ctx.lineTo(cx + 28, y + h - 4);
+    ctx.stroke();
+
+    ctx.restore();
+    return;
   }
+
+  // Painted Imperial Coiled Porcelain Dragon (Red or Green)
+  const isRed = dragon === 'red';
+  const bodyDeep = isRed ? '#9e1120' : '#084c30';
+  const bodyMain = isRed ? C_CRIMSON : C_JADE;
+  const bodyBright = isRed ? '#df3442' : '#1b8c5a';
+  const pearlMain = isRed ? '#1b9968' : '#d63344';
+  const pearlGlow = isRed ? 'rgba(27, 153, 104, 0.25)' : 'rgba(214, 51, 68, 0.24)';
+
+  ctx.translate(cx, cy + 16);
+
+  // Soft Ming cloud-scroll backdrop behind the dragon
+  ctx.fillStyle = isRed ? 'rgba(184, 24, 42, 0.08)' : 'rgba(10, 87, 56, 0.08)';
+  ctx.beginPath();
+  ctx.ellipse(-60, -70, 95, 50, -0.3, 0, Math.PI * 2);
+  ctx.ellipse(55, 40, 105, 58, 0.2, 0, Math.PI * 2);
+  ctx.ellipse(-30, 130, 90, 42, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Flaming Pearl of Wisdom in the upper-right coil
+  const px = 86;
+  const py = -94;
+  ctx.fillStyle = pearlGlow;
+  ctx.beginPath();
+  ctx.arc(px, py, 44, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden flame wisps rising from the pearl
+  ctx.strokeStyle = C_GOLD_BRIGHT;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  for (const [fx, fy, tx, ty] of [
+    [px - 18, py - 24, px - 30, py - 54],
+    [px, py - 28, px + 6, py - 62],
+    [px + 18, py - 22, px + 36, py - 48],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.quadraticCurveTo((fx + tx) / 2 - 8, (fy + ty) / 2, tx, ty);
+    ctx.stroke();
+  }
+
+  const pearlGrad = ctx.createRadialGradient(px - 8, py - 8, 4, px, py, 26);
+  pearlGrad.addColorStop(0, '#fff7d6');
+  pearlGrad.addColorStop(0.45, pearlMain);
+  pearlGrad.addColorStop(1, isRed ? '#0a5738' : '#8f1120');
+  ctx.fillStyle = pearlGrad;
+  ctx.beginPath();
+  ctx.arc(px, py, 25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = C_GOLD_BRIGHT;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Serpentine S-coiled dragon spine curve (from neck down to tail tip)
+  const spinePts: Array<[number, number, number]> = [
+    // [x, y, radius]
+    [-52, -108, 28],
+    [-108, -74, 32],
+    [-124, -18, 34],
+    [-86, 26, 33],
+    [-14, 34, 32],
+    [62, 42, 31],
+    [114, 78, 28],
+    [102, 134, 24],
+    [42, 162, 20],
+    [-34, 158, 16],
+    [-98, 174, 11],
+    [-138, 152, 6],
+  ];
+
+  // 1. Gold serrated dorsal ridge spikes along the outer spine
+  ctx.fillStyle = C_GOLD_BRIGHT;
+  for (let i = 1; i < spinePts.length - 1; i++) {
+    const [x0, y0] = spinePts[i - 1];
+    const [x1, y1, r] = spinePts[i];
+    const [x2, y2] = spinePts[i + 1];
+    const tx = x2 - x0;
+    const ty = y2 - y0;
+    const len = Math.hypot(tx, ty) || 1;
+    const nx = -ty / len;
+    const ny = tx / len;
+    ctx.beginPath();
+    ctx.moveTo(x1 + nx * (r * 0.7) - (tx / len) * 10, y1 + ny * (r * 0.7) - (ty / len) * 10);
+    ctx.lineTo(x1 + nx * (r + 18), y1 + ny * (r + 18));
+    ctx.lineTo(x1 + nx * (r * 0.7) + (tx / len) * 10, y1 + ny * (r * 0.7) + (ty / len) * 10);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 2. Main muscular dragon body stroke (deep outline -> vibrant fill -> gold belly highlight)
+  const traceSpine = () => {
+    ctx.beginPath();
+    ctx.moveTo(spinePts[0][0], spinePts[0][1]);
+    for (let i = 1; i < spinePts.length - 1; i++) {
+      const [x1, y1] = spinePts[i];
+      const [x2, y2] = spinePts[i + 1];
+      ctx.quadraticCurveTo(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2);
+    }
+    const last = spinePts[spinePts.length - 1];
+    ctx.lineTo(last[0], last[1]);
+  };
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = bodyDeep;
+  ctx.lineWidth = 64;
+  traceSpine();
+  ctx.stroke();
+
+  ctx.strokeStyle = bodyMain;
+  ctx.lineWidth = 52;
+  traceSpine();
+  ctx.stroke();
+
+  ctx.strokeStyle = bodyBright;
+  ctx.lineWidth = 30;
+  traceSpine();
+  ctx.stroke();
+
+  // Golden belly scales along the curve
+  ctx.strokeStyle = C_GOLD_BRIGHT;
+  ctx.lineWidth = 10;
+  ctx.setLineDash([12, 14]);
+  traceSpine();
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Tapered forked tail flame tuft at bottom-left
+  ctx.fillStyle = C_GOLD_BRIGHT;
+  ctx.beginPath();
+  ctx.moveTo(-132, 154);
+  ctx.quadraticCurveTo(-168, 140, -166, 114);
+  ctx.quadraticCurveTo(-146, 134, -138, 144);
+  ctx.quadraticCurveTo(-168, 166, -148, 192);
+  ctx.quadraticCurveTo(-140, 170, -126, 162);
+  ctx.closePath();
+  ctx.fill();
+
+  // Two 3-clawed imperial dragon legs reaching toward the pearl & lower coil
+  const drawClawLeg = (sx: number, sy: number, ex: number, ey: number) => {
+    ctx.strokeStyle = bodyDeep;
+    ctx.lineWidth = 16;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo((sx + ex) / 2, sy - 16, ex, ey);
+    ctx.stroke();
+
+    ctx.strokeStyle = bodyBright;
+    ctx.lineWidth = 9;
+    ctx.stroke();
+
+    // 3 gold talons
+    ctx.strokeStyle = C_GOLD_BRIGHT;
+    ctx.lineWidth = 4.5;
+    for (const a of [-0.45, 0, 0.45]) {
+      const baseAngle = Math.atan2(ey - sy, ex - sx) + a;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex + Math.cos(baseAngle) * 18, ey + Math.sin(baseAngle) * 18);
+      ctx.stroke();
+    }
+  };
+  drawClawLeg(-18, -8, 42, -52);   // upper foreleg reaching toward the pearl
+  drawClawLeg(64, 96, 14, 112);    // lower leg gripping the coil
+
+  // Expressive Ming Dragon Head at upper-left/center facing right toward the pearl
+  ctx.save();
+  ctx.translate(-34, -124);
+
+  // Flowing golden mane tufts behind the head
+  ctx.fillStyle = C_GOLD_BRIGHT;
+  for (const [mx, my, ang] of [
+    [-46, -12, -2.6],
+    [-54, 10, -3.0],
+    [-40, 32, 2.7],
+  ]) {
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.quadraticCurveTo(28, -14, 42, 0);
+    ctx.quadraticCurveTo(24, 12, 0, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Sweeping gold dragon antlers/horns
+  ctx.strokeStyle = C_GOLD_BRIGHT;
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-18, -32);
+  ctx.bezierCurveTo(-48, -68, -88, -76, -106, -54);
+  ctx.moveTo(-58, -58);
+  ctx.lineTo(-74, -84);
+  ctx.moveTo(-2, -36);
+  ctx.bezierCurveTo(-22, -74, -52, -90, -76, -82);
+  ctx.stroke();
+
+  // Upper snout & skull
+  ctx.fillStyle = bodyMain;
+  ctx.strokeStyle = bodyDeep;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-42, -24);
+  ctx.bezierCurveTo(-20, -48, 22, -46, 56, -26);
+  ctx.bezierCurveTo(78, -22, 84, -4, 68, 6);
+  ctx.lineTo(14, 4);
+  ctx.bezierCurveTo(-10, 12, -32, 8, -42, -24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Open lower jaw
+  ctx.fillStyle = bodyDeep;
+  ctx.beginPath();
+  ctx.moveTo(-14, 10);
+  ctx.quadraticCurveTo(28, 36, 62, 22);
+  ctx.quadraticCurveTo(44, 10, 10, 8);
+  ctx.closePath();
+  ctx.fill();
+
+  // White fangs
+  ctx.fillStyle = '#fffdf8';
+  ctx.beginPath();
+  ctx.moveTo(46, 4);
+  ctx.lineTo(52, 16);
+  ctx.lineTo(58, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Fierce golden-rimmed eye
+  ctx.fillStyle = '#fffdf8';
+  ctx.beginPath();
+  ctx.ellipse(8, -18, 12, 8, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = C_GOLD_BRIGHT;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#1b1410';
+  ctx.beginPath();
+  ctx.arc(11, -18, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Long curling Ming dragon whiskers
+  ctx.strokeStyle = C_GOLD_BRIGHT;
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(58, -8);
+  ctx.bezierCurveTo(88, -22, 92, 12, 118, 4);
+  ctx.moveTo(52, 2);
+  ctx.bezierCurveTo(78, 16, 70, 46, 98, 42);
+  ctx.stroke();
+
+  ctx.restore();
   ctx.restore();
 }
 

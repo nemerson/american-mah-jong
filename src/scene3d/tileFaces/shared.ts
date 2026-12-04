@@ -180,6 +180,7 @@ export function drawCornerIndex(
   label: string,
   opts: CornerIndexOptions,
 ): void {
+  if (!label) return;
   const x = opts.x ?? 34;
   const y = opts.y ?? 24;
   ctx.save();
@@ -208,7 +209,7 @@ export function getTileIndexLabel(tile: Tile): string {
     case 'wind':
       return tile.wind[0].toUpperCase();
     case 'dragon':
-      return tile.dragon === 'red' ? 'R' : tile.dragon === 'green' ? 'G' : '0';
+      return tile.dragon === 'red' ? 'R' : tile.dragon === 'green' ? 'G' : '';
     case 'flower':
       return `F${tile.value}`;
     case 'joker':
